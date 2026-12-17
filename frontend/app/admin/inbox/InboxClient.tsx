@@ -1,0 +1,514 @@
+"use client";
+
+
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  MessageCircle,
+  Search,
+  Send,
+  RefreshCw,
+  CheckCheck,
+  Clock,
+  AlertCircle,
+} from "lucide-react";
+
+import {
+  whatsAppAccountApi,
+  type WhatsAppAccount,
+} from "@/lib/whatsapp-account-api";
+
+import {
+  inboxApi,
+  type InboxConversation,
+  type InboxMessage,
+} from "@/lib/whatsapp-inbox-api";
+
+function getError(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong";
+}
+
+function timeLabel(value?: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function messagePreview(message?: InboxMessage): string {
+  if (!message) return "No messages";
+  return (
+    message.textBody ||
+    (message.templateName ? `Template: ${message.templateName}` : "") ||
+    `[${message.messageType || "Message"}]`
+  );
+}
+
+export default function WhatsAppInboxPage() {
+  const [accounts, setAccounts] = useState<WhatsAppAccount[]>([]);
+  const [accountId, setAccountId] = useState("");
+  const [conversations, setConversations] = useState<InboxConversation[]>([]);
+  const [selectedContact, setSelectedContact] = useState("");
+  const [messages, setMessages] = useState<InboxMessage[]>([]);
+  const [search, setSearch] = useState("");
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const endRef = useRef<HTMLDivElement>(null);
+  const selectedRef = useRef("");
+  const accountRef = useRef("");
+
+  useEffect(() => {
+    selectedRef.current = selectedContact;
+    accountRef.current = accountId;
+  }, [selectedContact, accountId]);
+
+  useEffect(() => {
+    let active = true;
+
+    whatsAppAccountApi.list()
+      .then((data) => {
+        if (!active) return;
+        setAccounts(data.accounts || []);
+        const connected = (data.accounts || []).find(
+          (account) => account.status === "connected" && account.isActive,
+        );
+        setAccountId(connected?._id || data.accounts?.[0]?._id || "");
+      })
+      .catch((err) => {
+        if (active) setError(getError(err));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const loadConversations = useCallback(
+    async (id: string, silent = false) => {
+      if (!id) return;
+
+      try {
+        if (!silent) setLoading(true);
+        const data = await inboxApi.conversations(id);
+
+        if (accountRef.current !== id) return;
+
+        setConversations(data.conversations || []);
+        setError("");
+      } catch (err) {
+        if (accountRef.current === id) setError(getError(err));
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [],
+  );
+
+  const loadMessages = useCallback(
+    async (id: string, contact: string, silent = false) => {
+      if (!id || !contact) return;
+
+      try {
+        if (!silent) setLoadingMessages(true);
+
+        const data = await inboxApi.messages(id, contact);
+
+        if (
+          accountRef.current !== id ||
+          selectedRef.current !== contact
+        ) return;
+
+        setMessages(data.messages || []);
+        if (!silent) setError("");
+      } catch (err) {
+        if (
+          accountRef.current === id &&
+          selectedRef.current === contact
+        ) setError(getError(err));
+      } finally {
+        if (!silent) setLoadingMessages(false);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    accountRef.current = accountId;
+    setConversations([]);
+    setSelectedContact("");
+    setMessages([]);
+    setDraft("");
+    setNotice("");
+
+    if (!accountId) return;
+
+    void loadConversations(accountId);
+
+    const interval = setInterval(() => {
+      void loadConversations(accountId, true);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [accountId, loadConversations]);
+
+  useEffect(() => {
+    selectedRef.current = selectedContact;
+    setMessages([]);
+    setDraft("");
+    setNotice("");
+
+    if (!accountId || !selectedContact) return;
+
+    void loadMessages(accountId, selectedContact);
+
+    // Only mark as read after opening the conversation.
+    inboxApi.markRead(accountId, selectedContact)
+      .then(() => loadConversations(accountId, true))
+      .catch((err) => setError(getError(err)));
+
+    const interval = setInterval(() => {
+      void loadMessages(accountId, selectedContact, true);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [
+    accountId,
+    selectedContact,
+    loadMessages,
+    loadConversations,
+  ]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length, selectedContact]);
+
+  const filtered = useMemo(
+    () =>
+      conversations.filter((conversation) =>
+        conversation.contactWaId.includes(search.trim()),
+      ),
+    [conversations, search],
+  );
+
+  const selectedAccount = accounts.find(
+    (account) => account._id === accountId,
+  );
+
+  const lastInbound = messages
+    .filter(
+      (message) =>
+        message.direction === "incoming" && message.receivedAt,
+    )
+    .reduce<number>((latest, message) => {
+      const timestamp = new Date(message.receivedAt!).getTime();
+      return Number.isFinite(timestamp)
+        ? Math.max(latest, timestamp)
+        : latest;
+    }, 0);
+
+  const windowOpen =
+    lastInbound > 0 &&
+    lastInbound <= Date.now() &&
+    Date.now() - lastInbound < 23 * 60 * 60 * 1000 + 58 * 60 * 1000;
+
+  const canReply =
+    !!selectedContact &&
+    !!selectedAccount &&
+    selectedAccount.status === "connected" &&
+    windowOpen &&
+    !sending;
+
+  async function sendReply() {
+    const text = draft.trim();
+
+    if (!canReply || !text || text.length > 4096) return;
+
+    setSending(true);
+    setError("");
+    setNotice("");
+
+    try {
+      await inboxApi.reply(accountId, selectedContact, text);
+      setDraft("");
+      await Promise.all([
+        loadMessages(accountId, selectedContact, true),
+        loadConversations(accountId, true),
+      ]);
+      setNotice("Reply submitted to WhatsApp.");
+    } catch (err) {
+      setError(getError(err));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="flex h-[calc(100vh-8rem)] min-h-[550px] flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">WhatsApp Inbox</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage customer conversations in SurelySend
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="WhatsApp account"
+            value={accountId}
+            onChange={(event) => setAccountId(event.target.value)}
+            className="max-w-[250px] rounded-md border bg-background px-3 py-2 text-sm"
+          >
+            {accounts.length === 0 && (
+              <option value="">No WhatsApp accounts</option>
+            )}
+            {accounts.map((account) => (
+              <option key={account._id} value={account._id}>
+                {account.name} ({account.displayPhoneNumber})
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            aria-label="Refresh conversations"
+            title="Refresh"
+            onClick={() => {
+              void loadConversations(accountId);
+              if (selectedContact) {
+                void loadMessages(accountId, selectedContact);
+              }
+            }}
+            className="rounded-md border p-2 hover:bg-muted"
+          >
+            <RefreshCw className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div role="alert" className="flex items-center gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {error}
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="rounded-md border p-2 text-sm">
+          {notice}
+        </div>
+      )}
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-xl border bg-background md:grid-cols-[310px_minmax(0,1fr)]">
+        <aside className="flex min-h-0 flex-col border-b md:border-b-0 md:border-r">
+          <div className="border-b p-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search phone number"
+                className="w-full rounded-lg border bg-background py-2 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {loading && (
+              <p className="p-5 text-sm text-muted-foreground">
+                Loading conversations...
+              </p>
+            )}
+
+            {!loading && filtered.length === 0 && (
+              <p className="p-5 text-sm text-muted-foreground">
+                No conversations found.
+              </p>
+            )}
+
+            {filtered.map((conversation) => (
+              <button
+                key={conversation.contactWaId}
+                type="button"
+                onClick={() =>
+                  setSelectedContact(conversation.contactWaId)
+                }
+                className={`flex w-full items-start gap-3 border-b p-4 text-left hover:bg-muted/60 ${
+                  selectedContact === conversation.contactWaId
+                    ? "bg-green-50 dark:bg-green-950/30"
+                    : ""
+                }`}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
+                  <MessageCircle className="h-5 w-5" />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-semibold">
+                      +{conversation.contactWaId}
+                    </span>
+                    {conversation.unreadCount > 0 && (
+                      <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">
+                        {conversation.unreadCount}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="truncate text-xs text-muted-foreground">
+                    {messagePreview(conversation.lastMessage)}
+                  </p>
+
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {timeLabel(conversation.lastMessage?.createdAt)}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        <section className="flex min-h-0 flex-col">
+          {!selectedContact ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground">
+              <MessageCircle className="h-12 w-12 text-green-600" />
+              <h2 className="text-lg font-medium text-foreground">
+                Select a conversation
+              </h2>
+              <p className="text-sm">
+                Choose a customer from the list to view messages.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between border-b px-5 py-4">
+                <div>
+                  <h2 className="font-semibold">
+                    +{selectedContact}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedAccount?.displayPhoneNumber || "WhatsApp"}
+                  </p>
+                </div>
+
+                <span className={`flex items-center gap-1 text-xs ${
+                  windowOpen ? "text-green-600" : "text-amber-600"
+                }`}>
+                  <Clock className="h-4 w-4" />
+                  {windowOpen ? "Reply window open" : "Template required"}
+                </span>
+              </div>
+
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#f6f7f5] p-5 dark:bg-zinc-950">
+                {loadingMessages && (
+                  <p className="text-center text-sm text-muted-foreground">
+                    Loading messages...
+                  </p>
+                )}
+
+                {messages.map((message) => {
+                  const outgoing = message.direction === "outgoing";
+
+                  return (
+                    <div
+                      key={message._id}
+                      className={`flex ${
+                        outgoing ? "justify-end" : "justify-start"
+                      }`}
+                    >
+                      <div className={`max-w-[80%] rounded-xl px-4 py-3 shadow-sm ${
+                        outgoing
+                          ? "bg-[#dcf8c6] text-zinc-900"
+                          : "bg-white text-zinc-900"
+                      }`}>
+                        <p className="whitespace-pre-wrap break-words text-sm">
+                          {messagePreview(message)}
+                        </p>
+
+                        <div className="mt-2 flex items-center justify-end gap-2 text-[10px] text-zinc-500">
+                          {timeLabel(message.createdAt)}
+                          {outgoing && (
+                            <>
+                              <span>{message.status || "pending"}</span>
+                              <CheckCheck className="h-3 w-3" />
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={endRef} />
+              </div>
+
+              {!windowOpen && (
+                <div className="border-t bg-amber-50 px-4 py-2 text-xs text-amber-800">
+                  The 24-hour customer-service window is closed or
+                  cannot be verified. An approved template is required.
+                </div>
+              )}
+
+              <div className="border-t p-3">
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void sendReply();
+                  }}
+                  className="flex items-end gap-3"
+                >
+                  <textarea
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    placeholder={
+                      windowOpen
+                        ? "Type a WhatsApp reply..."
+                        : "Free-form replies unavailable"
+                    }
+                    disabled={!canReply}
+                    maxLength={4096}
+                    rows={2}
+                    className="min-h-[48px] flex-1 resize-none rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-60"
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
+                        void sendReply();
+                      }
+                    }}
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={!canReply || !draft.trim()}
+                    className="flex h-11 items-center gap-2 rounded-lg bg-green-600 px-4 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Send className="h-4 w-4" />
+                    {sending ? "Sending..." : "Send"}
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

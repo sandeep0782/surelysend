@@ -1,0 +1,787 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { campaignApi, type Campaign } from "@/lib/campaign-api";
+import {
+  campaignRecipientApi,
+  type CampaignRecipient,
+  type CampaignImportResult,
+} from "@/lib/campaign-recipient-api";
+import { Button } from "@/components/ui/button";
+import { contactApi, type Contact } from "@/lib/contact-api";
+
+function CampaignRecipientsContent() {
+  const searchParams = useSearchParams();
+  const requestedCampaignId = searchParams.get("campaignId");
+  const [consentContact, setConsentContact] = useState<Contact | null>(null);
+  const [consentSource, setConsentSource] = useState("");
+  const [consentDate, setConsentDate] = useState("");
+  const [savingConsent, setSavingConsent] = useState(false);
+
+  const [masterContacts, setMasterContacts] = useState<Contact[]>([]);
+  const [contactSearch, setContactSearch] = useState("");
+  const [contactPage, setContactPage] = useState(1);
+  const [contactPages, setContactPages] = useState(1);
+  const [contactTotal, setContactTotal] = useState(0);
+  const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [addingContacts, setAddingContacts] = useState(false);
+  const [contactError, setContactError] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+
+  const [editingId, setEditingId] = useState("");
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingId, setDeletingId] = useState("");
+
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [campaignId, setCampaignId] = useState("");
+  const [recipients, setRecipients] = useState<CampaignRecipient[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [name, setName] = useState("");
+  const [optInSource, setOptInSource] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importResult, setImportResult] =
+    useState<CampaignImportResult | null>(null);
+  const [importing, setImporting] = useState(false);
+
+
+  useEffect(() => {
+    campaignApi.list().then((result) => {
+      setCampaigns(result.campaigns);
+      if (result.campaigns.length) {
+        setCampaignId(
+          result.campaigns.find((c) => c._id === requestedCampaignId)?._id
+          || result.campaigns[0]._id
+        );
+      }
+    }).catch((err) => setError(err.message));
+  }, []);
+
+  async function loadRecipients(id: string, pageNumber = 1) {
+    const result = await campaignRecipientApi.list(id, pageNumber);
+    setRecipients(result.recipients);
+    setTotal(result.pagination.total);
+    setTotalPages(result.pagination.totalPages);
+    setPage(result.pagination.page);
+  }
+
+  useEffect(() => {
+    if (!campaignId) return;
+    setRecipients([]);
+    setEditingId("");
+    setTotal(0);
+    setPage(1);
+    setTotalPages(0);
+    loadRecipients(campaignId, 1).catch((err) => setError(err.message));
+  }, [campaignId]);
+
+  const selectedCampaign = campaigns.find((c) => c._id === campaignId);
+
+  useEffect(() => {
+    const organizationId = selectedCampaign?.organization?._id;
+    if (!organizationId) {
+      setMasterContacts([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingContacts(true);
+    setContactError("");
+
+    contactApi.list({
+      organizationId,
+      page: contactPage,
+      limit: 20,
+      search: contactSearch,
+    }).then((result) => {
+      if (cancelled) return;
+      setMasterContacts(result.contacts);
+      setContactTotal(result.pagination.total);
+      setContactPages(result.pagination.totalPages);
+    }).catch((err) => {
+      if (!cancelled) setContactError(err.message);
+    }).finally(() => {
+      if (!cancelled) setLoadingContacts(false);
+    });
+
+    return () => { cancelled = true; };
+  }, [selectedCampaign?.organization, contactPage, contactSearch]);
+
+  useEffect(() => {
+    setSelectedContacts([]);
+    setContactPage(1);
+    setContactMessage("");
+  }, [campaignId]);
+
+  const eligibleContacts = masterContacts.filter(
+    (c) => c.isActive && c.optedIn &&
+      Boolean(c.optInSource?.trim()) &&
+      Boolean(c.optedInAt) &&
+      !Number.isNaN(new Date(c.optedInAt || "").getTime()) &&
+      new Date(c.optedInAt || "").getTime() <= Date.now()
+  );
+
+  const allPageSelected = eligibleContacts.length > 0 &&
+    eligibleContacts.every((c) => selectedContacts.includes(c._id));
+
+  async function saveContactConsent() {
+    if (!consentContact || !consentSource.trim() || !consentDate) return;
+
+    setSavingConsent(true);
+    setContactError("");
+
+    try {
+      const date = new Date(consentDate);
+
+      if (Number.isNaN(date.getTime()) || date > new Date()) {
+        throw new Error("Enter a valid past consent date");
+      }
+
+      const result = await contactApi.update(consentContact._id, {
+        optedIn: true,
+        optInSource: consentSource.trim(),
+        optedInAt: date.toISOString(),
+      });
+
+      setMasterContacts((previous) =>
+        previous.map((c) =>
+          c._id === consentContact._id ? result.contact : c
+        )
+      );
+
+      setContactMessage("WhatsApp consent updated successfully");
+      setConsentContact(null);
+      setConsentSource("");
+      setConsentDate("");
+    } catch (err) {
+      setContactError(
+        err instanceof Error ? err.message : "Unable to update consent"
+      );
+    } finally {
+      setSavingConsent(false);
+    }
+  }
+
+  async function addSelectedMasterContacts() {
+    if (!campaignId || selectedContacts.length === 0) return;
+    setAddingContacts(true);
+    setContactError("");
+    setContactMessage("");
+
+    try {
+      const result = await campaignRecipientApi.fromContacts(
+        campaignId,
+        selectedContacts
+      );
+      setContactMessage(
+        `Added: ${result.inserted}, Duplicates: ${result.duplicates}, Eligible: ${result.eligible}`
+      );
+      setSelectedContacts([]);
+      await loadRecipients(campaignId, 1);
+    } catch (err) {
+      setContactError(
+        err instanceof Error ? err.message : "Unable to add contacts"
+      );
+    } finally {
+      setAddingContacts(false);
+    }
+  }
+
+  async function addRecipient(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!campaignId || !consent) return;
+
+    setLoading(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await campaignRecipientApi.add(campaignId, [{
+        phoneNumber: phoneNumber.trim(),
+        name: name.trim(),
+        optedIn: true,
+        optInSource: optInSource.trim(),
+        optedInAt: new Date().toISOString(),
+      }]);
+
+      setPhoneNumber("");
+      setName("");
+      setOptInSource("");
+      setConsent(false);
+      setMessage("Recipient added successfully.");
+      await loadRecipients(campaignId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to add recipient");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function startEdit(recipient: CampaignRecipient) {
+    setEditingId(recipient._id);
+    setEditName(recipient.name || "");
+    setEditPhone(recipient.phoneNumber);
+    setError("");
+    setMessage("");
+  }
+
+  async function saveEdit() {
+    if (!campaignId || !editingId || savingEdit) return;
+
+    setSavingEdit(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await campaignRecipientApi.update(campaignId, editingId, {
+        name: editName.trim(),
+        phoneNumber: editPhone.trim(),
+      });
+
+      setEditingId("");
+      setMessage("Recipient updated successfully.");
+      await loadRecipients(campaignId, page);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to update recipient."
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function deleteRecipient(recipient: CampaignRecipient) {
+    if (!campaignId || deletingId) return;
+
+    const confirmed = window.confirm(
+      `Remove ${recipient.name || recipient.phoneNumber} from this campaign?\n\nThe Master Contact and historical reports will remain unchanged.`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(recipient._id);
+    setError("");
+    setMessage("");
+
+    try {
+      const result = await campaignRecipientApi.delete(
+        campaignId,
+        recipient._id
+      );
+
+      setMessage(result.message);
+
+      const nextPage =
+        recipients.length === 1 && page > 1 ? page - 1 : page;
+
+      await loadRecipients(campaignId, nextPage);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to delete recipient."
+      );
+    } finally {
+      setDeletingId("");
+    }
+  }
+
+  function downloadTemplate() {
+    const headers = [
+      "phoneNumber",
+      "name",
+      "optedIn",
+      "optInSource",
+      "optedInAt",
+    ];
+
+    const csv = headers.join(",") + "\n";
+    const blob = new Blob([csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "surelysend_recipient_template.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleImport(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!campaignId || !importFile) return;
+
+    setImporting(true);
+    setError("");
+    setMessage("");
+    setImportResult(null);
+
+    try {
+      const result = await campaignRecipientApi.importFile(
+        campaignId,
+        importFile
+      );
+
+      setImportResult(result);
+      setImportFile(null);
+      await loadRecipients(campaignId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Import failed");
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  return (
+    <div className="w-full space-y-6 p-6">
+      <h1 className="text-2xl font-bold">Campaign Recipients</h1>
+
+      <select
+        className="w-full rounded-md border bg-background p-3"
+        value={campaignId}
+        onChange={(e) => setCampaignId(e.target.value)}
+      >
+        {campaigns.map((campaign) => (
+          <option key={campaign._id} value={campaign._id}>
+            {campaign.name || campaign._id} — {campaign.status}
+          </option>
+        ))}
+      </select>
+
+      {consentContact && (
+        <section className="space-y-3 rounded-lg border p-5">
+          <h2 className="font-semibold">Confirm WhatsApp Consent</h2>
+          <p className="text-sm">
+            {consentContact.name} — {consentContact.phoneNumber}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Record consent only if this customer has already agreed
+            to receive WhatsApp messages.
+          </p>
+          <input
+            className="w-full rounded border p-2"
+            placeholder="Consent source (e.g. website signup)"
+            value={consentSource}
+            onChange={(e) => setConsentSource(e.target.value)}
+          />
+          <input
+            type="datetime-local"
+            className="w-full rounded border p-2"
+            value={consentDate}
+            onChange={(e) => setConsentDate(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              disabled={savingConsent || consentSource.trim().length < 2 || !consentDate}
+              onClick={() => void saveContactConsent()}
+            >
+              {savingConsent ? "Saving..." : "Confirm & Save Consent"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConsentContact(null)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {campaignId && (
+        <div className="flex justify-end">
+          <a
+            href={`/admin/campaigns/${campaignId}`}
+            className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            Next →
+          </a>
+        </div>
+      )}
+
+      {/* Master Contacts Selection */}
+      <section className="space-y-4 rounded-lg border p-5">
+        <h2 className="text-lg font-semibold">
+          Select from Master Contacts
+        </h2>
+
+        <input
+          className="w-full rounded-md border bg-background p-3"
+          placeholder="Search contacts by name or phone"
+          value={contactSearch}
+          onChange={(e) => {
+            setContactSearch(e.target.value);
+            setContactPage(1);
+            setSelectedContacts([]);
+          }}
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Total contacts: {contactTotal} | Selected: {selectedContacts.length}
+          </p>
+          <Button
+            type="button"
+            disabled={addingContacts || selectedContacts.length === 0}
+            onClick={() => void addSelectedMasterContacts()}
+          >
+            {addingContacts
+              ? "Adding..."
+              : `Add Selected (${selectedContacts.length}) to Campaign`}
+          </Button>
+        </div>
+
+        {contactError && <p className="text-sm text-red-600">{contactError}</p>}
+        {contactMessage && <p className="text-sm text-green-600">{contactMessage}</p>}
+
+        <div className="overflow-x-auto rounded-md border">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted/50">
+              <tr>
+                <th className="p-3">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all eligible contacts on this page"
+                    checked={allPageSelected}
+                    onChange={(e) => {
+                      const ids = eligibleContacts.map((c) => c._id);
+                      setSelectedContacts((previous) =>
+                        e.target.checked
+                          ? [...new Set([...previous, ...ids])]
+                          : previous.filter((id) => !ids.includes(id))
+                      );
+                    }}
+                  />
+                </th>
+                <th className="p-3">Name</th>
+                <th className="p-3">Phone</th>
+                <th className="p-3">WhatsApp Consent</th>
+              </tr>
+            </thead>
+            <tbody>
+              {masterContacts.map((contact) => {
+                const eligible = eligibleContacts.some(
+                  (c) => c._id === contact._id
+                );
+                return (
+                  <tr key={contact._id} className="border-t">
+                    <td className="p-3">
+                      <input
+                        type="checkbox"
+                        disabled={!eligible}
+                        checked={selectedContacts.includes(contact._id)}
+                        onChange={(e) =>
+                          setSelectedContacts((previous) =>
+                            e.target.checked
+                              ? [...new Set([...previous, contact._id])]
+                              : previous.filter((id) => id !== contact._id)
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="p-3">{contact.name || "—"}</td>
+                    <td className="p-3">{contact.phoneNumber}</td>
+                    <td className="p-3">
+                      {eligible ? (
+                        "Eligible"
+                      ) : !contact.optedIn && contact.isActive ? (
+                        <button
+                          type="button"
+                          className="text-blue-600 underline"
+                          onClick={() => {
+                            setConsentContact(contact);
+                            setConsentSource("");
+                            setConsentDate("");
+                            setContactError("");
+                          }}
+                        >
+                          Not Opted In
+                        </button>
+                      ) : (
+                        "Not eligible"
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {!loadingContacts && masterContacts.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="p-5 text-center">
+                    No Master Contacts found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {loadingContacts && <p>Loading contacts...</p>}
+
+        <div className="flex items-center justify-between">
+          <span className="text-sm">
+            Page {contactPage} of {Math.max(contactPages, 1)}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={contactPage <= 1}
+              onClick={() => setContactPage((p) => p - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={contactPage >= contactPages}
+              onClick={() => setContactPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <form onSubmit={addRecipient} className="space-y-4 rounded-lg border p-5">
+        <h2 className="text-lg font-semibold">Add Recipient</h2>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <input
+            className="rounded-md border bg-background p-3"
+            placeholder="Phone: 919876543210"
+            value={phoneNumber}
+            onChange={(e) => setPhoneNumber(e.target.value)}
+            pattern="[1-9][0-9]{7,14}"
+            required
+          />
+          <input
+            className="rounded-md border bg-background p-3"
+            placeholder="Contact Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+
+        <input
+          className="w-full rounded-md border bg-background p-3"
+          placeholder="Opt-in source (e.g. Website signup form)"
+          value={optInSource}
+          onChange={(e) => setOptInSource(e.target.value)}
+          minLength={2}
+          required
+        />
+
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            required
+          />
+          I confirm this recipient has explicitly opted in to WhatsApp messages.
+        </label>
+
+        <Button type="submit" disabled={loading || !campaignId || !consent}>
+          {loading ? "Adding..." : "Add Recipient"}
+        </Button>
+      </form>
+
+      <form
+        onSubmit={handleImport}
+        className="space-y-4 rounded-lg border p-5"
+      >
+        <h2 className="text-lg font-semibold">
+          Import Recipients (CSV / Excel)
+        </h2>
+
+        <p className="text-sm text-muted-foreground">
+          Required columns: phoneNumber, name, optedIn,
+          optInSource, optedInAt.
+          Only upload contacts with documented WhatsApp consent.
+        </p>
+
+        <Button
+          type="button"
+          variant="outline"
+          onClick={downloadTemplate}
+        >
+          Download CSV Template
+        </Button>
+
+        <input
+          type="file"
+          accept=".csv,.xlsx"
+          className="w-full rounded-md border p-3"
+          onChange={(e) => {
+            setImportFile(e.target.files?.[0] || null);
+            setImportResult(null);
+          }}
+        />
+
+        <Button
+          type="submit"
+          disabled={!campaignId || !importFile || importing}
+        >
+          {importing ? "Importing..." : "Upload Recipients"}
+        </Button>
+
+        {importResult && (
+          <div className="grid gap-3 rounded-md border p-4 md:grid-cols-3">
+            <p>Total Rows: {importResult.totalRows}</p>
+            <p>Inserted: {importResult.inserted}</p>
+            <p>Duplicates: {importResult.duplicates}</p>
+            <p>Invalid: {importResult.invalid}</p>
+            <p>Valid Unique: {importResult.validUnique}</p>
+            <p>Total Recipients: {importResult.totalRecipients}</p>
+          </div>
+        )}
+      </form>
+
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      {message && <p className="text-sm text-green-600">{message}</p>}
+
+      <div className="overflow-x-auto rounded-lg border">
+        <div className="border-b p-4 font-semibold">
+          Recipients ({total})
+        </div>
+        <table className="w-full text-left text-sm">
+          <thead className="border-b bg-muted/50">
+            <tr>
+              <th className="p-3">Name</th>
+              <th className="p-3">Phone</th>
+              <th className="p-3">Status</th>
+              <th className="p-3">Opt-in Source</th>
+              <th className="p-3">Added</th>
+              <th className="p-3">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recipients.map((recipient) => (
+              <tr key={recipient._id} className="border-b">
+                <td className="p-3">
+                  {editingId === recipient._id ? (
+                    <input
+                      className="w-full rounded-md border bg-background p-2"
+                      value={editName}
+                      maxLength={150}
+                      onChange={(e) => setEditName(e.target.value)}
+                    />
+                  ) : recipient.name || "—"}
+                </td>
+                <td className="p-3">
+                  {editingId === recipient._id ? (
+                    <input
+                      className="w-full rounded-md border bg-background p-2"
+                      value={editPhone}
+                      pattern="[1-9][0-9]{7,14}"
+                      onChange={(e) => setEditPhone(e.target.value)}
+                    />
+                  ) : recipient.phoneNumber}
+                </td>
+                <td className="p-3">{recipient.status}</td>
+                <td className="p-3">{recipient.optInSource}</td>
+                <td className="p-3">
+                  {new Date(recipient.createdAt).toLocaleDateString()}
+                </td>
+                <td className="p-3">
+                  {editingId === recipient._id ? (
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        disabled={
+                          savingEdit ||
+                          !/^[1-9]\d{7,14}$/.test(editPhone.trim())
+                        }
+                        onClick={() => void saveEdit()}
+                      >
+                        {savingEdit ? "Saving..." : "Save"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={savingEdit}
+                        onClick={() => setEditingId("")}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => startEdit(recipient)}
+                        disabled={!!deletingId}
+                      >
+                        Edit
+                      </Button>
+
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={!!deletingId}
+                        onClick={() => void deleteRecipient(recipient)}
+                      >
+                        {deletingId === recipient._id ? "Deleting..." : "Delete"}
+                      </Button>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {recipients.length === 0 && (
+              <tr>
+                <td colSpan={6} className="p-5 text-center text-muted-foreground">
+                  No recipients found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          Page {page} of {Math.max(totalPages, 1)}
+        </p>
+
+        <div className="flex gap-3">
+          <Button
+            variant="outline"
+            disabled={page <= 1 || loading}
+            onClick={() => void loadRecipients(campaignId, page - 1)}
+          >
+            Previous
+          </Button>
+
+          <Button
+            variant="outline"
+            disabled={page >= totalPages || loading}
+            onClick={() => void loadRecipients(campaignId, page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+export default function CampaignRecipientsPage() {
+  return (
+    <Suspense fallback={<div className="p-6">Loading recipients...</div>}>
+      <CampaignRecipientsContent />
+    </Suspense>
+  );
+}

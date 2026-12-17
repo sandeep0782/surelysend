@@ -1,0 +1,47 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+.next/
+**/.next/
+dist/
+**/dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs and backups
+*.log
+logs/
+*.bak
+*.bak.*
+*.bak_*
+*.backup
+*.old
+*.orig
+.DS_Store
+
+# Local data and temporary backups
+**/cookies.txt
+**/campaign-backup-*.json
+**/*.security-backup
+**/*.email-backup
+**/*.backup-*
+**/recipients-test.xlsx
+**/recipients.csv
+
+# Additional generated backups
+*.instant-backup
+*.navbar-backup
+*.logout-backup
