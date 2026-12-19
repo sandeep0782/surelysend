@@ -1,0 +1,283 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Save,
+  Settings2,
+  ShieldCheck,
+  Loader2,
+} from "lucide-react";
+
+type Settings = {
+  planCode: string;
+  maxRecipientsPerCampaign: number;
+  sendIntervalSeconds: number;
+  maxRecipientsPerDay: number;
+};
+
+const limits = {
+  maxRecipientsPerCampaign: { min: 1, max: 100000 },
+  sendIntervalSeconds: { min: 30, max: 3600 },
+  maxRecipientsPerDay: { min: 1, max: 100 },
+};
+
+const fields = [
+  {
+    key: "maxRecipientsPerCampaign",
+    label: "Recipients per campaign",
+    description: "Maximum recipients allowed in one QR campaign.",
+  },
+  {
+    key: "sendIntervalSeconds",
+    label: "Sending interval (seconds)",
+    description: "Minimum delay between QR campaign messages.",
+  },
+  {
+    key: "maxRecipientsPerDay",
+    label: "Daily recipient limit",
+    description: "Maximum QR campaign recipients per day.",
+  },
+] as const;
+
+export default function CampaignSettingsClient() {
+  const params = useParams();
+  const router = useRouter();
+  const id = String(params.id ?? "");
+
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [organizationName, setOrganizationName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const base = `/api/proxy/organizations/${encodeURIComponent(id)}`;
+
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const [orgResponse, settingsResponse] = await Promise.all([
+        fetch(base, { credentials: "include", cache: "no-store" }),
+        fetch(`${base}/qr-settings`, {
+          credentials: "include",
+          cache: "no-store",
+        }),
+      ]);
+
+      const orgResult = await orgResponse.json();
+      const settingsResult = await settingsResponse.json();
+
+      if (!orgResponse.ok || !settingsResponse.ok) {
+        throw new Error(
+          settingsResult.message ||
+          orgResult.message ||
+          "Unable to load settings"
+        );
+      }
+
+      setOrganizationName(orgResult.organization?.name || "Organization");
+
+      const current = settingsResult.settings;
+
+      setSettings({
+        planCode: current.planCode || "custom",
+        maxRecipientsPerCampaign: current.maxRecipientsPerCampaign,
+        sendIntervalSeconds: current.sendIntervalSeconds,
+        maxRecipientsPerDay: current.maxRecipientsPerDay,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load settings");
+    } finally {
+      setLoading(false);
+    }
+  }, [base]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function updateNumber(
+    key: keyof typeof limits,
+    value: string
+  ) {
+    setSettings(previous =>
+      previous
+        ? { ...previous, [key]: value === "" ? NaN : Number(value) }
+        : previous
+    );
+    setSuccess("");
+  }
+
+  const valid = settings !== null &&
+    /^[a-z0-9][a-z0-9-]{0,49}$/.test(settings.planCode) &&
+    (Object.keys(limits) as Array<keyof typeof limits>).every(key => {
+      const value = settings[key];
+      const bound = limits[key];
+
+      return Number.isInteger(value) &&
+        value >= bound.min &&
+        value <= bound.max;
+    });
+
+  async function save() {
+    if (!settings || !valid || saving) return;
+
+    try {
+      setSaving(true);
+      setError("");
+      setSuccess("");
+
+      const response = await fetch(`${base}/qr-settings`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to save settings");
+      }
+
+      setSuccess("Organization campaign settings saved successfully.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to save settings");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <button
+        type="button"
+        onClick={() => router.push(`/admin/organizations/${id}`)}
+        className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to organization
+      </button>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-start gap-4">
+          <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
+            <Settings2 className="h-6 w-6" />
+          </div>
+
+          <div>
+            <p className="text-sm font-medium text-emerald-700">
+              SurelySend / Organization Settings
+            </p>
+            <h1 className="mt-1 text-2xl font-bold text-slate-900">
+              Campaign Limits
+            </h1>
+            <p className="mt-2 text-sm text-slate-500">
+              {organizationName || "Organization"} — configure QR campaign
+              limits for this tenant.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      {success && (
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+          {success}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex items-center justify-center gap-3 rounded-2xl border bg-white p-16">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          Loading settings...
+        </div>
+      ) : settings ? (
+        <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-emerald-600" />
+            <h2 className="text-lg font-semibold text-slate-900">
+              Super Admin Configuration
+            </h2>
+          </div>
+
+          <div>
+            <label htmlFor="planCode" className="mb-2 block text-sm font-medium text-slate-700">
+              Plan code
+            </label>
+            <input
+              id="planCode"
+              value={settings.planCode}
+              onChange={event => {
+                setSettings({ ...settings, planCode: event.target.value });
+                setSuccess("");
+              }}
+              className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none"
+              placeholder="starter, growth, enterprise or custom"
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              This currently labels the assigned plan. Plan-based automatic
+              defaults will be configured separately.
+            </p>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            {fields.map(field => {
+              const bound = limits[field.key];
+
+              return (
+                <div key={field.key}>
+                  <label htmlFor={field.key} className="mb-2 block text-sm font-medium text-slate-700">
+                    {field.label}
+                  </label>
+                  <input
+                    id={field.key}
+                    type="number"
+                    min={bound.min}
+                    max={bound.max}
+                    step={1}
+                    value={
+                      Number.isNaN(settings[field.key])
+                        ? ""
+                        : settings[field.key]
+                    }
+                    onChange={event =>
+                      updateNumber(field.key, event.target.value)
+                    }
+                    className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none"
+                  />
+                  <p className="mt-2 text-xs text-slate-500">
+                    {field.description} Allowed: {bound.min}–{bound.max}.
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-end border-t border-slate-100 pt-5">
+            <button
+              type="button"
+              onClick={() => void save()}
+              disabled={!valid || saving}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving
+                ? <Loader2 className="h-4 w-4 animate-spin" />
+                : <Save className="h-4 w-4" />}
+              Save Organization Limits
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

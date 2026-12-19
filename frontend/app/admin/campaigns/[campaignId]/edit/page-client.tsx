@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { campaignApi } from "@/lib/campaign-api";
+import { organizationCampaignApi } from "@/lib/organization-campaign-api";
 import {
   whatsAppAccountApi,
   type WhatsAppAccount,
@@ -10,17 +11,23 @@ import {
   type ApprovedWhatsAppTemplate,
 } from "@/lib/whatsapp-account-api";
 import { Button } from "@/components/ui/button";
+import { whatsAppQrApi, type QrConnection } from "@/lib/whatsapp-qr-api";
 import TemplatePreview from "@/components/campaigns/TemplatePreview";
 
-function EditCampaignContent() {
+function EditCampaignContent({ organizationMode }: { organizationMode: boolean }) {
   const params = useParams();
   const router = useRouter();
-  const campaignId = String(params.campaignId);
+  const campaignId = String(params.campaignId ?? params.id);
 
   const [organization, setOrganization] = useState("");
   const [organizationName, setOrganizationName] = useState("");
   const [accounts, setAccounts] = useState<WhatsAppAccount[]>([]);
   const [whatsAppAccount, setWhatsAppAccount] = useState("");
+  const [senderType, setSenderType] = useState<"cloud-api" | "qr-session">("cloud-api");
+  const [qrConnections, setQrConnections] = useState<QrConnection[]>([]);
+  const [whatsAppQrConnection, setWhatsAppQrConnection] = useState("");
+  const [messageText, setMessageText] = useState("");
+
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
@@ -44,7 +51,9 @@ function EditCampaignContent() {
 
     async function loadCampaign() {
       try {
-        const result = await campaignApi.getCampaign(campaignId);
+        const result = organizationMode
+          ? await organizationCampaignApi.getCampaign(campaignId)
+          : await campaignApi.getCampaign(campaignId);
         const campaign = result.campaign;
 
         if (!active) return;
@@ -67,14 +76,51 @@ function EditCampaignContent() {
 
         setTemplateName(campaign.templateName);
         setLanguageCode(campaign.languageCode);
-        setWhatsAppAccount(campaign.whatsAppAccount._id);
+        setWhatsAppAccount(campaign.whatsAppAccount?._id ?? "");
+        setSenderType(campaign.senderType ?? "cloud-api");
+        setWhatsAppQrConnection(
+          typeof campaign.whatsAppQrConnection === "string"
+            ? campaign.whatsAppQrConnection
+            : campaign.whatsAppQrConnection?._id ?? "",
+        );
+        setMessageText(campaign.messageText ?? "");
 
-        const accountResult = await whatsAppAccountApi.list(orgId);
+
+        const [accountResult, qrResult] = await Promise.all([
+          organizationMode
+            ? fetch("/api/proxy/organization-inbox/accounts", {
+                credentials: "include",
+                cache: "no-store",
+              }).then(async (response) => {
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                  throw new Error(
+                    result.message || "Unable to load organization accounts",
+                  );
+                }
+                return result as Awaited<
+                  ReturnType<typeof whatsAppAccountApi.list>
+                >;
+              })
+            : whatsAppAccountApi.list(orgId),
+          whatsAppQrApi.list(orgId),
+        ]);
 
         if (active) {
           setAccounts(
             accountResult.accounts.filter(
               (account) => account.status === "connected" && account.isActive,
+            ),
+          );
+          setQrConnections(
+            qrResult.connections.filter(
+              (connection) =>
+                connection.status === "connected" ||
+                connection._id === (
+                  typeof campaign.whatsAppQrConnection === "string"
+                    ? campaign.whatsAppQrConnection
+                    : campaign.whatsAppQrConnection?._id
+                ),
             ),
           );
         }
@@ -190,9 +236,10 @@ function EditCampaignContent() {
     e.preventDefault();
 
     if (
-      !selectedTemplate ||
-      unsupportedHeader ||
-      hasUnsupportedDynamicButtons
+      senderType === "cloud-api" &&
+      (!selectedTemplate ||
+        unsupportedHeader ||
+        hasUnsupportedDynamicButtons)
     ) {
       setError("Select a supported approved WhatsApp template.");
       return;
@@ -202,18 +249,33 @@ function EditCampaignContent() {
     setError("");
 
     try {
-      await campaignApi.update(campaignId, {
-        whatsAppAccount,
-        name,
-        description,
-        templateName,
-        languageCode,
-        templateVariables,
-        headerTextVariables,
-        headerImageUrl: headerFormat === "IMAGE" ? headerImageUrl : "",
-      });
+      if (senderType === "qr-session") {
+        if (!whatsAppQrConnection || !messageText.trim()) {
+          setError("Select a QR connection and enter message text.");
+          return;
+        }
 
-      router.push("/admin/campaigns");
+        await (organizationMode ? organizationCampaignApi : campaignApi).update(campaignId, {
+          whatsAppQrConnection,
+          messageText: messageText.trim(),
+          headerImageUrl: headerImageUrl.trim(),
+          name,
+          description,
+        });
+      } else {
+        await (organizationMode ? organizationCampaignApi : campaignApi).update(campaignId, {
+          whatsAppAccount,
+          name,
+          description,
+          templateName,
+          languageCode,
+          templateVariables,
+          headerTextVariables,
+          headerImageUrl: headerFormat === "IMAGE" ? headerImageUrl : "",
+        });
+      }
+
+      router.push(organizationMode ? "/dashboard/campaigns" : "/admin/campaigns");
       router.refresh();
     } catch (err) {
       setError(
@@ -253,6 +315,50 @@ function EditCampaignContent() {
         </div>
 
         <div className="space-y-2">
+          <label className="text-sm font-medium">Sender Type</label>
+          <input
+            className="w-full rounded-md border bg-muted p-3"
+            value={senderType === "qr-session" ? "WhatsApp QR" : "Meta Cloud API"}
+            readOnly
+          />
+        </div>
+
+        {senderType === "qr-session" ? (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Image URL (optional)</label>
+              <input
+                type="url"
+                className="w-full rounded-md border bg-background p-3"
+                placeholder="https://example.com/image.jpg"
+                value={headerImageUrl}
+                onChange={(e) => setHeaderImageUrl(e.target.value)}
+                maxLength={2000}
+                pattern="https://.*"
+              />
+              <p className="text-xs text-muted-foreground">
+                Public HTTPS JPEG or PNG image URL.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">QR Connection</label>
+            <select
+              className="w-full rounded-md border bg-background p-3"
+              value={whatsAppQrConnection}
+              onChange={(e) => setWhatsAppQrConnection(e.target.value)}
+              required
+            >
+              <option value="">Select connected QR account</option>
+              {qrConnections.map((connection) => (
+                <option key={connection._id} value={connection._id}>
+                  {connection.name} ({connection.displayPhoneNumber || "QR"})
+                </option>
+              ))}
+            </select>
+            </div>
+          </div>
+        ) : (
+        <div className="space-y-2">
           <label className="text-sm font-medium">WhatsApp Account</label>
           <select
             className="w-full rounded-md border bg-background p-3"
@@ -268,6 +374,8 @@ function EditCampaignContent() {
             ))}
           </select>
         </div>
+
+        )}
 
         <div className="space-y-2">
           <label className="text-sm font-medium">Campaign Name</label>
@@ -292,6 +400,23 @@ function EditCampaignContent() {
           />
         </div>
 
+        {senderType === "qr-session" ? (
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Message Text</label>
+            <textarea
+              className="w-full rounded-md border bg-background p-3"
+              value={messageText}
+              onChange={(e) => setMessageText(e.target.value)}
+              maxLength={4096}
+              rows={6}
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              QR campaigns are draft-only. Bulk sending is unavailable.
+            </p>
+          </div>
+        ) : (
+          <>
         <div className="space-y-2">
           <label className="text-sm font-medium">WhatsApp Template</label>
           <select
@@ -350,6 +475,9 @@ function EditCampaignContent() {
           <p className="text-sm text-red-600">{templatesError}</p>
         )}
 
+          </>
+        )}
+
         {error && (
           <p className="rounded-md bg-red-50 p-3 text-sm text-red-600">
             {error}
@@ -362,11 +490,13 @@ function EditCampaignContent() {
             disabled={
               saving ||
               !organization ||
-              !whatsAppAccount ||
-              templatesLoading ||
-              !selectedTemplate ||
-              unsupportedHeader ||
-              hasUnsupportedDynamicButtons
+              (senderType === "qr-session"
+                ? !whatsAppQrConnection || !messageText.trim()
+                : !whatsAppAccount ||
+                  templatesLoading ||
+                  !selectedTemplate ||
+                  unsupportedHeader ||
+                  hasUnsupportedDynamicButtons)
             }
           >
             {saving ? "Saving..." : "Save Changes"}
@@ -375,7 +505,7 @@ function EditCampaignContent() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.push("/admin/campaigns")}
+            onClick={() => router.push(organizationMode ? "/dashboard/campaigns" : "/admin/campaigns")}
           >
             Cancel
           </Button>
@@ -385,10 +515,10 @@ function EditCampaignContent() {
   );
 }
 
-export default function EditCampaignPage() {
+export default function EditCampaignPage({ organizationMode = false }: { organizationMode?: boolean } = {}) {
   return (
     <Suspense fallback={<div className="p-6">Loading...</div>}>
-      <EditCampaignContent />
+      <EditCampaignContent organizationMode={organizationMode} />
     </Suspense>
   );
 }

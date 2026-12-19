@@ -6,12 +6,16 @@ import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   Building2,
+  Users,
   Pencil,
   Mail,
   Phone,
   Globe,
   MapPin,
   CalendarDays,
+  Settings2,
+  ShieldCheck,
+  ArrowRight,
 } from "lucide-react";
 
 import { organizationApi, type Organization } from "@/lib/organization-api";
@@ -180,6 +184,64 @@ export default function OrganizationDetailsPage() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Organization users and roles */}
+      <div className="rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-blue-50 p-3">
+              <Users className="size-6 text-blue-700" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold">Users & Permissions</h2>
+              <p className="text-sm text-gray-500">
+                Manage this organization's team, roles and access.
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`/admin/organizations/${id}/users`}
+            className={cn(buttonVariants(), "bg-blue-600 text-white hover:bg-blue-700")}
+          >
+            Manage Users <ArrowRight className="ml-2 size-4" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Organization-specific QR campaign limits */}
+      <div className="rounded-xl border border-emerald-100 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
+              <Settings2 className="size-6 text-emerald-700" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-[#24242B]">
+                Campaign Settings
+              </h2>
+              <p className="mt-1 max-w-xl text-sm text-[#858590]">
+                Configure this organization's QR campaign plan,
+                recipient limits, daily quota, and sending interval.
+              </p>
+              <div className="mt-3 flex items-center gap-2 text-xs text-emerald-700">
+                <ShieldCheck className="size-4" />
+                Super Admin controlled settings
+              </div>
+            </div>
+          </div>
+
+          <Link
+            href={`/admin/organizations/${id}/campaign-settings`}
+            className={cn(
+              buttonVariants(),
+              "gap-2 bg-emerald-600 text-white hover:bg-emerald-700",
+            )}
+          >
+            Configure Limits
+            <ArrowRight className="size-4" />
+          </Link>
         </div>
       </div>
 

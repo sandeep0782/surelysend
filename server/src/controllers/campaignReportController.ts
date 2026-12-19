@@ -73,6 +73,8 @@ export async function getCampaignReport(req: Request, res: Response) {
           0,
         ),
         pending: totals.pending ?? 0,
+        queued: totals.queued ?? 0,
+        sendUnknown: totals.send_unknown ?? 0,
         sending: totals.sending ?? 0,
         simulated: totals.simulated ?? 0,
         sent: (totals.sent ?? 0) +
@@ -83,6 +85,18 @@ export async function getCampaignReport(req: Request, res: Response) {
         read: totals.read ?? 0,
         failed: totals.failed ?? 0,
         skipped: totals.skipped ?? 0,
+        progressPercent: run.totalRecipients > 0
+          ? Math.round(
+              (
+                (totals.sent ?? 0) +
+                (totals.delivered ?? 0) +
+                (totals.read ?? 0) +
+                (totals.failed ?? 0) +
+                (totals.skipped ?? 0) +
+                (totals.simulated ?? 0)
+              ) / run.totalRecipients * 100
+            )
+          : 0,
       });
     }
 

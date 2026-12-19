@@ -2,6 +2,7 @@ export type DeliveryStatus =
   | "pending"
   | "queued"
   | "sending"
+  | "send_unknown"
   | "sent"
   | "delivered"
   | "read"
@@ -43,6 +44,7 @@ export const campaignRunReportApi = {
     page = 1,
     status = "",
     phone = "",
+    organizationMode = false,
   ): Promise<RunRecipientReport> {
     const params = new URLSearchParams({
       page: String(page),
@@ -53,7 +55,7 @@ export const campaignRunReportApi = {
     if (phone) params.set("phone", phone);
 
     const response = await fetch(
-      `${API_URL}/campaigns/${encodeURIComponent(campaignId)}/runs/${encodeURIComponent(runId)}/recipients?${params}`,
+      `${API_URL}/${organizationMode ? "organization-campaigns" : "campaigns"}/${encodeURIComponent(campaignId)}/runs/${encodeURIComponent(runId)}/recipients?${params}`,
       {
         credentials: "include",
         cache: "no-store",

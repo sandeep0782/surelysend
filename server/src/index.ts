@@ -1,7 +1,14 @@
+import organizationInboxRoutes from "./routes/organizationInboxRoutes.js";
+import qrDeliveryRoutes from "./routes/qrDeliveryRoutes.js";
+import whatsAppQrConnectionRoutes from "./routes/whatsAppQrConnectionRoutes.js";
+import supportTicketRoutes from "./routes/supportTicketRoutes.js";
+import activityLogRoutes from "./routes/activityLogRoutes.js";
 import metaBusinessPortfolioRoutes from "./routes/metaBusinessPortfolioRoutes.js";
 import "dotenv/config";
 
+import settingsRoutes from "./routes/settingsRoutes.js";
 import express from "express";
+import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 
@@ -15,10 +22,14 @@ import whatsAppWebhookRoutes from "./routes/whatsAppWebhookRoutes.js";
 import whatsAppMessageRoutes from "./routes/whatsAppMessageRoutes.js";
 import campaignRoutes from "./routes/campaignRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
+import organizationDashboardRoutes from "./routes/organizationDashboardRoutes.js";
+import organizationCampaignRoutes from "./routes/organizationCampaignRoutes.js";
 import { startCampaignWorker } from "./services/campaignWorker.js";
 import metaOnboardingRoutes from "./routes/metaOnboardingRoutes.js";
 
 const app = express();
+
+app.use(helmet());
 
 const PORT = Number(process.env.PORT || 6001);
 const HOST = process.env.HOST || "127.0.0.1";
@@ -31,10 +42,7 @@ const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
 
 app.use(
   cors({
-    origin: [
-      FRONTEND_URL,
-      "https://organization-exotic-cluster-webpage.trycloudflare.com",
-    ],
+    origin: [FRONTEND_URL],
     credentials: true,
   }),
 );
@@ -86,13 +94,22 @@ app.get("/api/health", (_req, res) => {
 // ============================================
 
 app.use("/api/organizations", organizationRoutes);
+app.use("/api/support/tickets", supportTicketRoutes);
+app.use("/api/settings", settingsRoutes);
+app.use("/api/activity-logs", activityLogRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/whatsapp-accounts", whatsAppAccountRoutes);
+app.use("/api/whatsapp-qr-connections", whatsAppQrConnectionRoutes);
+app.use("/api/internal/qr-delivery", qrDeliveryRoutes);
+
 app.use("/api/meta-business-portfolios", metaBusinessPortfolioRoutes);
 app.use("/api/whatsapp-messages", whatsAppMessageRoutes);
+app.use("/api/organization-inbox", organizationInboxRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/contacts", contactRoutes);
+app.use("/api/organization-dashboard", organizationDashboardRoutes);
+app.use("/api/organization-campaigns", organizationCampaignRoutes);
 app.use("/api/meta-onboarding", metaOnboardingRoutes);
 // ============================================
 // 404 HANDLER

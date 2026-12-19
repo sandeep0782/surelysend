@@ -11,12 +11,15 @@ export type CampaignStatus =
 
 export interface ICampaign extends Document {
   organization: Types.ObjectId;
-  whatsAppAccount: Types.ObjectId;
+  whatsAppAccount?: Types.ObjectId;
+  senderType: "cloud-api" | "qr-session";
+  whatsAppQrConnection?: Types.ObjectId | null;
 
   name: string;
   description?: string;
 
   templateName: string;
+  messageText?: string;
   languageCode: string;
   templateVariables: string[];
   headerTextVariables?: string[];
@@ -52,10 +55,26 @@ const CampaignSchema = new Schema<ICampaign>(
       index: true,
     },
 
+    senderType: {
+      type: String,
+      enum: ["cloud-api", "qr-session"],
+      default: "cloud-api",
+      required: true,
+    },
+
     whatsAppAccount: {
       type: Schema.Types.ObjectId,
       ref: "WhatsAppAccount",
-      required: true,
+      required: function (this: ICampaign) {
+        return this.senderType === "cloud-api";
+      },
+      index: true,
+    },
+
+    whatsAppQrConnection: {
+      type: Schema.Types.ObjectId,
+      ref: "WhatsAppQrConnection",
+      default: null,
       index: true,
     },
 
@@ -75,9 +94,19 @@ const CampaignSchema = new Schema<ICampaign>(
 
     templateName: {
       type: String,
-      required: true,
+      required: function (this: ICampaign) {
+        return this.senderType === "cloud-api";
+      },
       trim: true,
       lowercase: true,
+      default: "",
+    },
+
+    messageText: {
+      type: String,
+      trim: true,
+      maxlength: 4096,
+      default: "",
     },
 
     languageCode: {

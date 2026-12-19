@@ -6,7 +6,7 @@ import CampaignRun from "../models/CampaignRun";
 import CampaignRunRecipient, { type ICampaignRunRecipient } from "../models/CampaignRunRecipient";
 
 const statuses = [
-  "pending", "queued", "sending", "sent",
+  "pending", "queued", "sending", "send_unknown", "sent",
   "delivered", "read", "failed", "skipped",
 ] as const;
 

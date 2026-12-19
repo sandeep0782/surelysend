@@ -6,7 +6,6 @@ import Image from "next/image";
 import {
   LayoutDashboard,
   Building2,
-  Users,
   Megaphone,
   ContactRound,
   Smartphone,
@@ -15,6 +14,7 @@ import {
   ShieldCheck,
   FileText,
   MessagesSquare,
+  LifeBuoy,
 } from "lucide-react";
 
 import {
@@ -42,11 +42,7 @@ const workspaceItems = [
     href: "/admin/inbox",
     icon: MessagesSquare,
   },
-  {
-    title: "Users",
-    href: "/admin/users",
-    icon: Users,
-  },
+
 
   {
     title: "Campaigns",
@@ -76,6 +72,11 @@ const systemItems = [
     title: "Settings",
     href: "/admin/settings",
     icon: Settings,
+  },
+  {
+    title: "Support Tickets",
+    href: "/admin/support/tickets",
+    icon: LifeBuoy,
   },
 ];
 

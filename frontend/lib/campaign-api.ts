@@ -5,6 +5,14 @@ export interface Campaign {
   name?: string;
   title?: string;
   status: string;
+  senderType?: "cloud-api" | "qr-session";
+  latestRun?: {
+    status: string;
+    mode: "dry_run" | "live";
+    nextSendAt?: string | null;
+    qrProcessingStartedAt?: string | null;
+    qrProcessingRecipient?: string | null;
+  } | null;
   totalRecipients: number;
   createdAt: string;
   organization?: {
@@ -18,10 +26,13 @@ export interface CreateCampaignInput {
   headerTextVariables?: string[];
   headerImageUrl?: string;
   organization: string;
-  whatsAppAccount: string;
+  senderType?: "cloud-api" | "qr-session";
+  whatsAppAccount?: string;
+  whatsAppQrConnection?: string;
   name: string;
   description?: string;
-  templateName: string;
+  templateName?: string;
+  messageText?: string;
   languageCode: string;
 }
 
@@ -32,6 +43,9 @@ export interface CampaignRunReport {
   createdAt: string;
   totalRecipients: number;
   pending: number;
+  queued: number;
+  sendUnknown: number;
+  progressPercent: number;
   sending: number;
   simulated: number;
   sent: number;
@@ -100,6 +114,24 @@ export const campaignApi = {
     }>(`/campaigns?page=${page}&limit=${limit}`);
   },
 
+  async control(
+    campaignId: string,
+    action: "pause" | "resume" | "stop"
+  ) {
+    const response = await fetch(
+      `${API_URL}/campaigns/${encodeURIComponent(campaignId)}/control/${action}`,
+      {
+        method: "POST",
+        credentials: "include",
+      }
+    );
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || "Campaign control failed");
+    }
+    return result as { success: boolean; status: string };
+  },
+
   async trigger(campaignId: string) {
     const response = await fetch(
       `${API_URL}/campaigns/${encodeURIComponent(campaignId)}/trigger`,
@@ -131,18 +163,26 @@ export const campaignApi = {
         _id: string;
         name: string;
         description?: string;
+        senderType?: "cloud-api" | "qr-session";
         templateName: string;
+        messageText?: string;
         languageCode: string;
         templateVariables?: string[];
         headerTextVariables?: string[];
         headerImageUrl?: string;
         status: string;
         organization: { _id: string; name: string };
-        whatsAppAccount: {
+        whatsAppAccount?: {
           _id: string;
           name: string;
           displayPhoneNumber: string;
-        };
+        } | null;
+        whatsAppQrConnection?: string | {
+          _id: string;
+          name: string;
+          displayPhoneNumber?: string;
+          status: string;
+        } | null;
       };
     }>(`/campaigns/${encodeURIComponent(campaignId)}`);
   },
@@ -152,11 +192,13 @@ export const campaignApi = {
     input: {
       templateVariables?: string[];
       headerImageUrl?: string;
-      whatsAppAccount: string;
+      whatsAppAccount?: string;
+      whatsAppQrConnection?: string;
+      messageText?: string;
       name: string;
       description: string;
-      templateName: string;
-      languageCode: string;
+      templateName?: string;
+      languageCode?: string;
       headerTextVariables?: string[];
     },
   ) {

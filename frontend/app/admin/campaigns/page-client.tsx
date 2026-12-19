@@ -8,12 +8,18 @@ import {
   Send,
   CheckCircle2,
   Users,
+  Pause,
+  Play,
+  Square,
+  Ban,
 } from "lucide-react";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { campaignApi, type Campaign } from "@/lib/campaign-api";
+import { organizationCampaignApi } from "@/lib/organization-campaign-api";
+import { whatsAppQrApi } from "@/lib/whatsapp-qr-api";
 
 const PAGE_SIZE = 10;
 
@@ -30,7 +36,43 @@ interface TriggerResult {
   totalRecipients: number;
 }
 
-export default function CampaignsPage() {
+export default function CampaignsPage({
+  organizationMode = false,
+}: {
+  organizationMode?: boolean;
+} = {}) {
+  const [canManageOrganizationCampaigns, setCanManageOrganizationCampaigns] =
+    useState(false);
+
+  useEffect(() => {
+    if (!organizationMode) return;
+
+    let active = true;
+
+    fetch("/api/proxy/auth/me", {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Unable to load user role");
+        return response.json();
+      })
+      .then((result) => {
+        if (!active) return;
+        const role = result.user?.role;
+        setCanManageOrganizationCampaigns(
+          role === "organization-admin" || role === "campaign-manager",
+        );
+      })
+      .catch(() => {
+        if (active) setCanManageOrganizationCampaigns(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [organizationMode]);
+
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
     page: 1,
@@ -40,9 +82,45 @@ export default function CampaignsPage() {
   });
 
   const [page, setPage] = useState(1);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function nextSendLabel(campaign: Campaign): string {
+    if (campaign.status === "completed") return "Completed";
+    if (campaign.status === "paused") return "Paused";
+    if (campaign.status !== "running") return "—";
+
+    const run = campaign.latestRun;
+    if (!run) return "Waiting for schedule";
+    if (run.mode !== "live") return "—";
+
+    if (run.qrProcessingRecipient) return "Sending…";
+
+    if (!run.nextSendAt || nowMs === null) {
+      return "Waiting for schedule";
+    }
+
+    const target = Date.parse(run.nextSendAt);
+    if (!Number.isFinite(target)) return "Waiting for schedule";
+
+    const seconds = Math.max(0, Math.ceil((target - nowMs) / 1000));
+    if (seconds === 0) return "Waiting for worker";
+
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+  }
   const [loading, setLoading] = useState(true);
   const [triggeringId, setTriggeringId] = useState("");
   const [deletingId, setDeletingId] = useState("");
+  const [controllingId, setControllingId] = useState("");
   const [error, setError] = useState("");
   const [results, setResults] = useState<
     Record<string, TriggerResult>
@@ -53,7 +131,9 @@ export default function CampaignsPage() {
     setError("");
 
     try {
-      const response = await campaignApi.list(targetPage, PAGE_SIZE);
+      const response = organizationMode
+        ? await organizationCampaignApi.list(targetPage, PAGE_SIZE)
+        : await campaignApi.list(targetPage, PAGE_SIZE);
 
       setCampaigns(response.campaigns);
       setPagination(response.pagination);
@@ -66,7 +146,7 @@ export default function CampaignsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [organizationMode]);
 
   useEffect(() => {
     void loadCampaigns(page);
@@ -80,7 +160,9 @@ export default function CampaignsPage() {
 
     const interval = window.setInterval(async () => {
       try {
-        const response = await campaignApi.list(page, PAGE_SIZE);
+        const response = organizationMode
+          ? await organizationCampaignApi.list(page, PAGE_SIZE)
+          : await campaignApi.list(page, PAGE_SIZE);
         setCampaigns(response.campaigns);
         setPagination(response.pagination);
       } catch (error) {
@@ -90,6 +172,114 @@ export default function CampaignsPage() {
 
     return () => window.clearInterval(interval);
   }, [campaigns, page]);
+
+  async function handleQrSingleSend(campaign: Campaign) {
+    if (triggeringId) return;
+
+    setError("");
+
+    try {
+      const result = await campaignApi.getCampaign(campaign._id);
+      const details = result.campaign;
+
+      if (details.senderType !== "qr-session") {
+        throw new Error("This is not a QR campaign.");
+      }
+
+      const connectionId =
+        typeof details.whatsAppQrConnection === "string"
+          ? details.whatsAppQrConnection
+          : details.whatsAppQrConnection?._id;
+      const organizationId = details.organization?._id;
+
+      if (!connectionId || !organizationId) {
+        throw new Error("QR connection or organization is missing.");
+      }
+
+      const message = details.messageText?.trim() || "";
+      const imageUrl = details.headerImageUrl?.trim() || "";
+
+      if (!message && !imageUrl) {
+        throw new Error("Campaign has no message or image.");
+      }
+
+      const to = window.prompt(
+        "Enter ONE recipient number with country code (digits only):"
+      );
+
+      if (to === null) return;
+
+      const recipient = to.trim();
+
+      if (!/^[1-9][0-9]{7,14}$/.test(recipient)) {
+        throw new Error("Enter a valid number with country code, without + or spaces.");
+      }
+
+      const confirmed = window.confirm(
+        `Send this QR campaign message to ${recipient} only?`
+      );
+
+      if (!confirmed) return;
+
+      setTriggeringId(campaign._id);
+
+      const response = imageUrl
+        ? await whatsAppQrApi.sendImage(
+            connectionId,
+            recipient,
+            imageUrl,
+            message,
+            organizationId
+          )
+        : await whatsAppQrApi.sendTest(
+            connectionId,
+            recipient,
+            message,
+            organizationId
+          );
+
+      window.alert(
+        `Message submitted to ${recipient}. Status: ${response.status}`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "QR message sending failed."
+      );
+    } finally {
+      setTriggeringId("");
+    }
+  }
+
+  async function handleOrganizationTrigger(campaign: Campaign) {
+    if (triggeringId) return;
+
+    setTriggeringId(campaign._id);
+    setError("");
+
+    try {
+      const result = await organizationCampaignApi.executionPreview(campaign._id);
+
+      if (!result.preview.canStart) {
+        throw new Error("You do not have permission to start this campaign.");
+      }
+
+      const confirmed = window.confirm(
+        result.preview.mode === "live"
+          ? "LIVE CAMPAIGN: This will queue real WhatsApp messages. Continue?"
+          : "DRY RUN: This will simulate sending without real messages. Continue?"
+      );
+
+      if (!confirmed) return;
+
+      const started = await organizationCampaignApi.trigger(campaign._id, result.preview.mode);
+      await loadCampaigns(page);
+      window.alert(`Campaign run #${started.runNumber} queued successfully.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to start campaign");
+    } finally {
+      setTriggeringId("");
+    }
+  }
 
   async function handleTrigger(campaign: Campaign) {
     if (triggeringId) return;
@@ -129,6 +319,37 @@ export default function CampaignsPage() {
   }
 
 
+  async function handleControl(
+    campaign: Campaign,
+    action: "pause" | "resume" | "stop"
+  ) {
+    if (controllingId || triggeringId) return;
+
+    const label = action === "stop" ? "permanently STOP" : action;
+    const confirmed = window.confirm(
+      `Do you want to ${label} "${campaign.name || campaign.title}"?` +
+      (action === "stop"
+        ? " This run cannot be resumed. Existing reports will be preserved."
+        : "")
+    );
+    if (!confirmed) return;
+
+    setControllingId(campaign._id);
+    setError("");
+    try {
+      if (organizationMode) {
+        await organizationCampaignApi.control(campaign._id, action);
+      } else {
+        await campaignApi.control(campaign._id, action);
+      }
+      await loadCampaigns(page);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed");
+    } finally {
+      setControllingId("");
+    }
+  }
+
   async function handleDelete(campaign: Campaign) {
     if (deletingId || triggeringId || campaign.status !== "draft") return;
 
@@ -142,7 +363,11 @@ export default function CampaignsPage() {
     setError("");
 
     try {
-      await campaignApi.delete(campaign._id);
+      if (organizationMode) {
+        await organizationCampaignApi.delete(campaign._id);
+      } else {
+        await campaignApi.delete(campaign._id);
+      }
       await loadCampaigns(page);
     } catch (err) {
       setError(
@@ -181,19 +406,23 @@ export default function CampaignsPage() {
             Refresh
           </button>
 
-          <Link
-            href="/admin/campaigns/recipients"
-            className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
-          >
-            Manage Recipients
-          </Link>
+          {!organizationMode && (
+            <Link
+              href="/admin/campaigns/recipients"
+              className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+            >
+              Manage Recipients
+            </Link>
+          )}
 
-          <Link
-            href="/admin/campaigns/new"
-            className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            + Create Campaign
-          </Link>
+          {(!organizationMode || canManageOrganizationCampaigns) && (
+            <Link
+              href={organizationMode ? "/dashboard/campaigns/new" : "/admin/campaigns/new"}
+              className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              + Create Campaign
+            </Link>
+          )}
         </div>
       </div>
 
@@ -243,6 +472,7 @@ export default function CampaignsPage() {
               <th className="whitespace-nowrap p-4">Created</th>
               <th className="whitespace-nowrap p-4">Status</th>
               <th className="whitespace-nowrap p-4">Recipients</th>
+              <th className="w-[160px] min-w-[160px] whitespace-nowrap p-4">Next Send</th>
               <th className="whitespace-nowrap p-4">Organization</th>
               <th className="whitespace-nowrap p-4">Actions</th>
             </tr>
@@ -251,13 +481,13 @@ export default function CampaignsPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="p-8 text-center">
+                <td colSpan={7} className="p-8 text-center">
                   Loading campaigns...
                 </td>
               </tr>
             ) : campaigns.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-8 text-center">
+                <td colSpan={7} className="p-8 text-center">
                   No campaigns found.
                 </td>
               </tr>
@@ -309,34 +539,77 @@ export default function CampaignsPage() {
                       {campaign.totalRecipients ?? 0}
                     </td>
 
+                    <td className="whitespace-nowrap p-4 font-medium tabular-nums">
+                      <span className="inline-block w-[120px] whitespace-nowrap text-left tabular-nums">{nextSendLabel(campaign)}</span>
+                    </td>
+
                     <td className="p-4">
-                      {campaign.organization?.name || "—"}
+                      {organizationMode ? "Your Organization" : campaign.organization?.name || "—"}
                     </td>
 
                     <td className="min-w-[190px] p-4">
                       <div className="flex flex-nowrap items-center gap-2">
 
-                        {["draft", "completed", "failed"].includes(campaign.status) && (
+                        {(!organizationMode || canManageOrganizationCampaigns) &&
+                          campaign.senderType === "qr-session" &&
+                          ["running", "paused"].includes(campaign.status) && (
+                          <>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              title={campaign.status === "running" ? "Pause" : "Resume"}
+                              aria-label={campaign.status === "running" ? "Pause" : "Resume"}
+                              disabled={Boolean(controllingId || triggeringId)}
+                              onClick={() => void handleControl(
+                                campaign,
+                                campaign.status === "running" ? "pause" : "resume"
+                              )}
+                            >
+                              {campaign.status === "running"
+                                ? <Pause className="h-4 w-4 text-amber-600" />
+                                : <Play className="h-4 w-4 text-green-600" />}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              title="Stop campaign permanently"
+                              aria-label="Stop campaign permanently"
+                              disabled={Boolean(controllingId || triggeringId)}
+                              onClick={() => void handleControl(campaign, "stop")}
+                            >
+                              <Square className="h-4 w-4 text-red-600" />
+                            </Button>
+                          </>
+                        )}
+
+                        {["draft", "completed", "failed"].includes(campaign.status) &&
+                          (!organizationMode || canManageOrganizationCampaigns) && (
                           <Link
-                            href={`/admin/campaigns/${campaign._id}/edit`}
+                            href={
+                              organizationMode
+                                ? `/dashboard/campaigns/${campaign._id}/edit`
+                                : `/admin/campaigns/${campaign._id}/edit`
+                            }
                             title="Edit Campaign"
                             aria-label="Edit Campaign"
                             className="inline-flex h-9 w-9 items-center justify-center rounded-md border hover:bg-muted"
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-4 w-4 text-blue-600" />
                           </Link>
                         )}
 
                         <Link
-                          href={`/admin/campaigns/${campaign._id}`}
+                          href={organizationMode ? `/dashboard/campaigns/${campaign._id}/reports` : `/admin/campaigns/${campaign._id}`}
                           title="View Campaign Report"
                           aria-label="View Campaign Report"
                           className="inline-flex h-9 w-9 items-center justify-center rounded-md border hover:bg-muted"
                         >
-                          <BarChart3 className="h-4 w-4" />
+                          <BarChart3 className="h-4 w-4 text-purple-600" />
                         </Link>
 
-                        <Button
+                        {!organizationMode && <Button
                           type="button"
                           size="icon"
                           variant="outline"
@@ -353,20 +626,41 @@ export default function CampaignsPage() {
                           className="h-9 w-9"
                           onClick={() => void handleTrigger(campaign)}
                           disabled={
-                            !canStart ||
-                            Boolean(triggeringId)
+                            campaign.senderType === "qr-session"
+                              ? Boolean(triggeringId) ||
+                                !["draft", "completed", "failed"].includes(campaign.status)
+                              : !canStart || Boolean(triggeringId)
                           }
                         >
                           {campaign.status === "running" ||
                           triggeringId === campaign._id ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
-                            <Send className="h-4 w-4" />
+                            <Send className="h-4 w-4 text-green-600" />
                           )}
-                        </Button>
+                        </Button>}
 
 
-                        {campaign.status === "draft" && (
+                        {organizationMode && canManageOrganizationCampaigns && campaign.status === "draft" && (
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            title="Start Campaign"
+                            aria-label="Start Campaign"
+                            disabled={Boolean(triggeringId)}
+                            onClick={() => void handleOrganizationTrigger(campaign)}
+                          >
+                            {triggeringId === campaign._id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Send className="h-4 w-4 text-green-600" />
+                            )}
+                          </Button>
+                        )}
+
+                        {(!organizationMode || canManageOrganizationCampaigns) &&
+                          campaign.status === "draft" && (
                           <Button
                             type="button"
                             size="icon"
@@ -385,13 +679,19 @@ export default function CampaignsPage() {
                           </Button>
                         )}
 
-                        {!canStart && campaign.status !== "running" && (
-                          <span className="text-xs text-muted-foreground">
-                            {campaign.status === "scheduled"
-                              ? "Campaign is scheduled."
-                              : campaign.status === "paused"
-                              ? "Campaign is paused."
-                              : "Campaign is not available for triggering."}
+                        {!organizationMode && !canStart && campaign.status !== "running" && (
+                          <span
+                            className="inline-flex items-center text-red-600"
+                            title={
+                              campaign.status === "scheduled"
+                                ? "Campaign is scheduled."
+                                : campaign.status === "paused"
+                                ? "Campaign is paused."
+                                : "Campaign cannot be started in its current status."
+                            }
+                            aria-label="Cannot Start"
+                          >
+                            <Ban className="h-4 w-4 text-red-600" />
                           </span>
                         )}
 

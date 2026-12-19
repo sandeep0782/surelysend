@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import PageClient from "./page-client";
 
 export const instant = false;
@@ -7,5 +8,9 @@ type PageProps = {
 };
 
 export default function Page({ params }: PageProps) {
-  return <PageClient params={params} />;
+  return (
+    <Suspense fallback={<div className="p-6">Loading...</div>}>
+      <PageClient params={params} />
+    </Suspense>
+  );
 }

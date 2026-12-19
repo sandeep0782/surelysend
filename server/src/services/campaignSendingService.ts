@@ -169,11 +169,46 @@ export async function processCampaignRun(runId: string): Promise<void> {
     // No recipient has been sent at this point.
     return;
   }
+  // This service handles official Meta Cloud API campaigns only.
+  // QR sessions must use a separate, explicitly authorized sending flow.
+  if (campaign.senderType === "qr-session" || !campaign.whatsAppAccount) {
+    const reason = "This campaign requires the Cloud API sender.";
+
+    await CampaignRun.updateOne(
+      { _id: run._id, status: "running" },
+      {
+        $set: {
+          status: "failed",
+          completedAt: new Date(),
+        },
+      },
+    );
+
+    await Campaign.updateOne(
+      {
+        _id: campaign._id,
+        organization: run.organization,
+        status: "running",
+      },
+      {
+        $set: {
+          status: "failed",
+          completedAt: new Date(),
+          lastError: reason,
+        },
+      },
+    );
+
+    return;
+  }
+
+  const cloudAccountId = campaign.whatsAppAccount.toString();
+
   // Validate the approved Meta template once before sending.
   try {
     await validateCampaignTemplate({
       organizationId: run.organization.toString(),
-      accountId: campaign.whatsAppAccount.toString(),
+      accountId: cloudAccountId,
       templateName: campaign.templateName,
       languageCode: campaign.languageCode,
       templateVariables: campaign.templateVariables ?? [],
@@ -444,7 +479,7 @@ export async function processCampaignRun(runId: string): Promise<void> {
           continue;
         }
         metaMessageId = await sendWhatsAppTemplate({
-          accountId: campaign.whatsAppAccount.toString(),
+          accountId: cloudAccountId,
           organizationId: run.organization.toString(),
           recipient: claimedRecipient.phoneNumber,
           templateName: campaign.templateName,

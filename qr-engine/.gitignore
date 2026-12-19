@@ -1,0 +1,8 @@
+node_modules/
+.sessions/
+qr-test.png
+.env
+
+backups/
+.baileys-sessions/
+.wwebjs_cache/

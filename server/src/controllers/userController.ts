@@ -1,3 +1,4 @@
+import { logActivity } from "../services/activityLogService.js";
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import argon2 from "argon2";
@@ -143,6 +144,21 @@ export async function createUser(req: Request, res: Response) {
       status: "inactive",
     });
 
+    if (req.authUser?.id) {
+      await logActivity({
+        actorId: req.authUser.id,
+        action: "user.created",
+        resourceType: "user",
+        resourceId: String(user._id),
+        description: `Created user ${user.name}`,
+        changes: {
+          name: user.name,
+          role: user.role,
+          status: user.status,
+        },
+      });
+    }
+
     return res.status(201).json({
       success: true,
       message: "User created successfully",
@@ -169,6 +185,87 @@ export async function createUser(req: Request, res: Response) {
     return res.status(500).json({
       success: false,
       message: "Unable to create user",
+    });
+  }
+}
+
+
+// Super Admin only: password reset for organization users.
+export async function resetUserPassword(req: Request, res: Response) {
+  try {
+    const id = String(req.params.id);
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID",
+      });
+    }
+
+    const parsed = z.object({
+      password: z.string().min(12).max(128),
+    }).strict().safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain 12 to 128 characters.",
+      });
+    }
+
+    const user = await User.findById(id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // Platform Super Admin passwords cannot be reset here.
+    if (user.role === "super-admin" || !user.organization) {
+      return res.status(403).json({
+        success: false,
+        message: "Only organization user passwords can be reset here.",
+      });
+    }
+
+    const newHash = await argon2.hash(parsed.data.password, {
+      type: argon2.argon2id,
+    });
+
+    // passwordHash has select:false, so update it explicitly.
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { passwordHash: newHash } },
+    );
+
+    if (req.authUser?.id) {
+      try {
+        await logActivity({
+          actorId: req.authUser.id,
+          action: "user.password_reset",
+          resourceType: "user",
+          resourceId: String(user._id),
+          description: `Reset password for user ${user.name}`,
+          changes: {
+            passwordReset: true,
+          },
+        });
+      } catch (auditError) {
+        console.error("Password reset audit error:", auditError);
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: "Password reset successfully.",
+    });
+  } catch (error) {
+    console.error("Reset user password error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reset password.",
     });
   }
 }
@@ -238,6 +335,14 @@ export async function updateUser(req: Request, res: Response) {
 
     const data = parsed.data;
 
+    const before = {
+      name: existing.name,
+      email: existing.email,
+      phone: existing.phone,
+      role: existing.role,
+      organization: existing.organization?.toString() ?? null,
+    };
+
     const role = data.role ?? existing.role;
     const organizationId =
       data.organization !== undefined
@@ -264,6 +369,33 @@ export async function updateUser(req: Request, res: Response) {
     const user = await User.findById(id)
       .select("-passwordHash")
       .populate("organization", "name slug status");
+
+    const after = {
+      name: existing.name,
+      email: existing.email,
+      phone: existing.phone,
+      role: existing.role,
+      organization: existing.organization?.toString() ?? null,
+    };
+
+    const changes: Record<string, unknown> = {};
+
+    for (const key of Object.keys(before) as Array<keyof typeof before>) {
+      if (before[key] !== after[key]) {
+        changes[key] = { from: before[key], to: after[key] };
+      }
+    }
+
+    if (Object.keys(changes).length && req.authUser?.id) {
+      await logActivity({
+        actorId: req.authUser.id,
+        action: "user.updated",
+        resourceType: "user",
+        resourceId: id,
+        description: `Updated user ${existing.name}`,
+        changes,
+      });
+    }
 
     return res.json({
       success: true,
@@ -310,6 +442,8 @@ export async function changeUserStatus(req: Request, res: Response) {
       });
     }
 
+    const previousUser = await User.findById(id);
+
     const user = await User.findByIdAndUpdate(
       id,
       { status: parsed.data.status },
@@ -322,6 +456,26 @@ export async function changeUserStatus(req: Request, res: Response) {
       return res.status(404).json({
         success: false,
         message: "User not found",
+      });
+    }
+
+    if (
+      req.authUser?.id &&
+      previousUser &&
+      previousUser.status !== user.status
+    ) {
+      await logActivity({
+        actorId: req.authUser.id,
+        action: "user.status_changed",
+        resourceType: "user",
+        resourceId: id,
+        description: `Changed status of user ${user.name}`,
+        changes: {
+          status: {
+            from: previousUser.status,
+            to: user.status,
+          },
+        },
       });
     }
 
@@ -368,6 +522,20 @@ export async function deleteUser(req: Request, res: Response) {
     }
 
     await User.findByIdAndDelete(id);
+
+    if (req.authUser?.id) {
+      await logActivity({
+        actorId: req.authUser.id,
+        action: "user.deleted",
+        resourceType: "user",
+        resourceId: id,
+        description: `Deleted user ${user.name}`,
+        changes: {
+          name: user.name,
+          role: user.role,
+        },
+      });
+    }
 
     return res.json({
       success: true,

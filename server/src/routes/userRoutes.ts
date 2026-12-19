@@ -6,6 +6,7 @@ import {
   getUser,
   updateUser,
   changeUserStatus,
+  resetUserPassword,
   deleteUser,
 } from "../controllers/userController";
 
@@ -23,6 +24,7 @@ router.get("/", listUsers);
 router.post("/", createUser);
 
 router.patch("/:id/status", changeUserStatus);
+router.patch("/:id/reset-password", resetUserPassword);
 
 router.get("/:id", getUser);
 router.patch("/:id", updateUser);

@@ -1,3 +1,4 @@
+import { sendInboxTemplate } from "../controllers/whatsAppInboxTemplateController";
 import { Router } from "express";
 
 import {
@@ -39,6 +40,12 @@ router.patch(
 router.post(
   "/conversations/:contactWaId/reply",
   replyToInboxConversation,
+);
+
+
+router.post(
+  "/conversations/:contactWaId/send-template",
+  sendInboxTemplate,
 );
 
 export default router;

@@ -26,6 +26,13 @@ export interface ICampaignRun extends Document {
   completedAt?: Date | null;
   lastError?: string;
 
+  nextSendAt?: Date | null;
+  lastSentAt?: Date | null;
+  qrProcessingRecipient?: Types.ObjectId | null;
+  qrProcessingStartedAt?: Date | null;
+  dailySentCount: number;
+  dailyCountDate?: string;
+
   triggeredBy: Types.ObjectId;
 
   createdAt: Date;
@@ -79,6 +86,17 @@ const CampaignRunSchema = new Schema<ICampaignRun>(
     completedAt: { type: Date, default: null },
     lastError: { type: String, default: "" },
 
+    nextSendAt: { type: Date, default: null },
+    lastSentAt: { type: Date, default: null },
+    qrProcessingRecipient: {
+      type: Schema.Types.ObjectId,
+      ref: "CampaignRunRecipient",
+      default: null,
+    },
+    qrProcessingStartedAt: { type: Date, default: null },
+    dailySentCount: { type: Number, default: 0, min: 0 },
+    dailyCountDate: { type: String, default: "" },
+
     triggeredBy: {
       type: Schema.Types.ObjectId,
       ref: "User",
@@ -90,6 +108,12 @@ const CampaignRunSchema = new Schema<ICampaignRun>(
     versionKey: false,
   },
 );
+
+CampaignRunSchema.index({
+  status: 1,
+  mode: 1,
+  nextSendAt: 1,
+});
 
 CampaignRunSchema.index({ campaign: 1, runNumber: 1 }, { unique: true });
 

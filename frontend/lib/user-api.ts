@@ -100,6 +100,15 @@ export const userApi = {
       body: JSON.stringify(input),
     }),
 
+  resetPassword: (id: string, password: string) =>
+    request<{ success: boolean; message: string }>(
+      `/users/${encodeURIComponent(id)}/reset-password`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ password }),
+      },
+    ),
+
   changeStatus: (id: string, status: UserStatus) =>
     request<UserResponse>(`/users/${encodeURIComponent(id)}/status`, {
       method: "PATCH",

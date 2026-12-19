@@ -4,6 +4,7 @@ export type RunRecipientStatus =
   | "pending"
   | "queued"
   | "sending"
+  | "send_unknown"
   | "sent"
   | "delivered"
   | "read"
@@ -77,6 +78,7 @@ const CampaignRunRecipientSchema = new Schema<ICampaignRunRecipient>(
         "pending",
         "queued",
         "sending",
+        "send_unknown",
         "sent",
         "delivered",
         "read",

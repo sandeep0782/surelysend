@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import Campaign, { type CampaignStatus } from "../models/Campaign";
 import WhatsAppAccount from "../models/WhatsAppAccount";
+import WhatsAppQrConnection from "../models/WhatsAppQrConnection";
 import { Organization } from "../models/Organization";
 
 const objectIdSchema = z
@@ -18,7 +19,9 @@ const createCampaignSchema = z
   .object({
     organization: objectIdSchema,
 
-    whatsAppAccount: objectIdSchema,
+    senderType: z.enum(["cloud-api", "qr-session"]).default("cloud-api"),
+    whatsAppAccount: objectIdSchema.optional(),
+    whatsAppQrConnection: objectIdSchema.optional(),
 
     name: z.string().trim().min(2).max(150),
 
@@ -39,7 +42,10 @@ const createCampaignSchema = z
     templateName: z
       .string()
       .trim()
-      .regex(/^[a-z0-9_]+$/, "Invalid WhatsApp template name"),
+      .regex(/^[a-z0-9_]+$/, "Invalid WhatsApp template name")
+      .optional(),
+
+    messageText: z.string().trim().max(4096).optional(),
 
     languageCode: z
       .string()
@@ -73,10 +79,13 @@ export async function createCampaign(req: Request, res: Response) {
 
     const {
       organization,
+      senderType,
       whatsAppAccount,
+      whatsAppQrConnection,
       name,
       description,
       templateName,
+      messageText,
       languageCode,
       templateVariables,
       headerTextVariables,
@@ -93,29 +102,77 @@ export async function createCampaign(req: Request, res: Response) {
       });
     }
 
-    // Prevent using a WhatsApp account from another organization.
-    const account = await WhatsAppAccount.findOne({
-      _id: whatsAppAccount,
-      organization: organizationDoc._id,
-      status: "connected",
-      isActive: true,
-    });
-
-    if (!account) {
+    if (senderType === "cloud-api" && !templateName) {
       return res.status(400).json({
         success: false,
-        message:
-          "Select a connected WhatsApp account belonging to this organization.",
+        message: "Cloud API campaigns require an approved template.",
       });
+    }
+
+    if (senderType === "qr-session" && !messageText?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "QR drafts require message text.",
+      });
+    }
+
+    let selectedAccount = null;
+    let selectedQrConnection = null;
+
+    if (senderType === "cloud-api") {
+      if (!whatsAppAccount || whatsAppQrConnection) {
+        return res.status(400).json({
+          success: false,
+          message: "Select a Cloud API account only.",
+        });
+      }
+
+      selectedAccount = await WhatsAppAccount.findOne({
+        _id: whatsAppAccount,
+        organization: organizationDoc._id,
+        status: "connected",
+        isActive: true,
+      });
+
+      if (!selectedAccount) {
+        return res.status(400).json({
+          success: false,
+          message: "Select a connected Cloud API account.",
+        });
+      }
+    } else {
+      if (!whatsAppQrConnection || whatsAppAccount) {
+        return res.status(400).json({
+          success: false,
+          message: "Select a QR connection only.",
+        });
+      }
+
+      selectedQrConnection = await WhatsAppQrConnection.findOne({
+        _id: whatsAppQrConnection,
+        organization: organizationDoc._id,
+        status: "connected",
+        isActive: true,
+      });
+
+      if (!selectedQrConnection) {
+        return res.status(400).json({
+          success: false,
+          message: "Select an active connected QR account.",
+        });
+      }
     }
 
     // Draft creation never sends WhatsApp messages.
     const campaign = await Campaign.create({
       organization: organizationDoc._id,
-      whatsAppAccount: account._id,
+      senderType,
+      whatsAppAccount: selectedAccount?._id,
+      whatsAppQrConnection: selectedQrConnection?._id ?? null,
       name,
       description: description ?? "",
-      templateName,
+      templateName: senderType === "cloud-api" ? templateName : "",
+      messageText: senderType === "qr-session" ? messageText : "",
       languageCode,
       templateVariables,
       headerTextVariables,
@@ -135,10 +192,13 @@ export async function createCampaign(req: Request, res: Response) {
       campaign: {
         _id: campaign._id,
         organization: campaign.organization,
+        senderType: campaign.senderType,
         whatsAppAccount: campaign.whatsAppAccount,
+        whatsAppQrConnection: campaign.whatsAppQrConnection,
         name: campaign.name,
         description: campaign.description,
         templateName: campaign.templateName,
+        messageText: campaign.messageText,
         headerTextVariables: campaign.headerTextVariables,
         languageCode: campaign.languageCode,
         templateVariables: campaign.templateVariables,
@@ -219,6 +279,7 @@ export async function listCampaigns(req: Request, res: Response) {
       Campaign.find(filter)
         .populate("organization", "name slug status")
         .populate("whatsAppAccount", "name displayPhoneNumber status")
+        .populate("whatsAppQrConnection", "name displayPhoneNumber status")
         .populate("createdBy", "name email")
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -228,9 +289,41 @@ export async function listCampaigns(req: Request, res: Response) {
       Campaign.countDocuments(filter),
     ]);
 
+    const campaignIds = campaigns.map((item) => item._id);
+
+    const latestRuns = campaignIds.length
+      ? await CampaignRun.aggregate([
+          { $match: { campaign: { $in: campaignIds } } },
+          { $sort: { campaign: 1, runNumber: -1 } },
+          {
+            $group: {
+              _id: "$campaign",
+              status: { $first: "$status" },
+              mode: { $first: "$mode" },
+              nextSendAt: { $first: "$nextSendAt" },
+              qrProcessingStartedAt: {
+                $first: "$qrProcessingStartedAt",
+              },
+              qrProcessingRecipient: {
+                $first: "$qrProcessingRecipient",
+              },
+            },
+          },
+        ])
+      : [];
+
+    const runsByCampaign = new Map(
+      latestRuns.map((run) => [String(run._id), run])
+    );
+
+    const campaignsWithSchedule = campaigns.map((item) => ({
+      ...item,
+      latestRun: runsByCampaign.get(String(item._id)) ?? null,
+    }));
+
     return res.status(200).json({
       success: true,
-      campaigns,
+      campaigns: campaignsWithSchedule,
       pagination: {
         page,
         limit,
@@ -263,6 +356,7 @@ export async function getCampaign(req: Request, res: Response) {
     const campaign = await Campaign.findById(id)
       .populate("organization", "name slug status")
       .populate("whatsAppAccount", "name displayPhoneNumber status")
+        .populate("whatsAppQrConnection", "name displayPhoneNumber status")
       .populate("createdBy", "name email")
       .lean();
 
@@ -323,6 +417,8 @@ export async function updateCampaign(req: Request, res: Response) {
           .or(z.literal(""))
           .optional(),
         whatsAppAccount: objectIdSchema.optional(),
+        whatsAppQrConnection: objectIdSchema.optional(),
+        messageText: z.string().trim().max(4096).optional(),
         name: z.string().trim().min(2).max(150).optional(),
         description: z.string().trim().max(1000).optional(),
         headerTextVariables: z
@@ -355,7 +451,15 @@ export async function updateCampaign(req: Request, res: Response) {
       });
     }
 
-    const existing = await Campaign.findById(id);
+    const organizationScope =
+      authUser.role === "super-admin"
+        ? { _id: id }
+        : {
+            _id: id,
+            organization: authUser.organizationId,
+          };
+
+    const existing = await Campaign.findOne(organizationScope);
 
     if (!existing) {
       return res.status(404).json({
@@ -381,6 +485,53 @@ export async function updateCampaign(req: Request, res: Response) {
         success: false,
         message: "Campaign cannot be edited while a run is queued or running.",
       });
+    }
+
+    const isQrCampaign = existing.senderType === "qr-session";
+
+    if (isQrCampaign) {
+      if (parsed.data.whatsAppAccount !== undefined ||
+          parsed.data.templateName !== undefined ||
+          parsed.data.languageCode !== undefined ||
+          parsed.data.templateVariables !== undefined ||
+          parsed.data.headerTextVariables !== undefined) {
+        return res.status(400).json({
+          success: false,
+          message: "QR drafts cannot use Cloud API template fields.",
+        });
+      }
+
+      if (parsed.data.messageText !== undefined &&
+          !parsed.data.messageText.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "QR message text cannot be empty.",
+        });
+      }
+
+      if (parsed.data.whatsAppQrConnection) {
+        const qrConnection = await WhatsAppQrConnection.findOne({
+          _id: parsed.data.whatsAppQrConnection,
+          organization: existing.organization,
+          status: "connected",
+          isActive: true,
+        });
+
+        if (!qrConnection) {
+          return res.status(400).json({
+            success: false,
+            message: "Select a connected QR account belonging to this organization.",
+          });
+        }
+      }
+    } else {
+      if (parsed.data.whatsAppQrConnection !== undefined ||
+          parsed.data.messageText !== undefined) {
+        return res.status(400).json({
+          success: false,
+          message: "Cloud API campaigns cannot use QR sender fields.",
+        });
+      }
     }
 
     // A WhatsApp account must belong to the campaign's
@@ -443,6 +594,32 @@ export async function updateCampaign(req: Request, res: Response) {
 
 export async function deleteCampaign(req: Request, res: Response) {
   const campaignId = String(req.params.id);
+  const authUser = req.authUser;
+
+  if (!authUser) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required.",
+    });
+  }
+
+  if (
+    authUser.role !== "super-admin" &&
+    (
+      !authUser.organizationId ||
+      !["organization-admin", "campaign-manager"].includes(authUser.role)
+    )
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: "Campaign deletion permission required.",
+    });
+  }
+
+  const organizationScope =
+    authUser.role === "super-admin"
+      ? {}
+      : { organization: authUser.organizationId };
 
   if (!Types.ObjectId.isValid(campaignId)) {
     return res.status(400).json({
@@ -454,7 +631,7 @@ export async function deleteCampaign(req: Request, res: Response) {
   try {
     await Campaign.db.transaction(async (session) => {
       const campaign = await Campaign.findOneAndUpdate(
-        { _id: campaignId, status: "draft" },
+        { _id: campaignId, status: "draft", ...organizationScope },
         { $set: { status: "cancelled" } },
         { returnDocument: "after", session },
       );

@@ -46,16 +46,29 @@ export default function LoginPage() {
         throw new Error(data.message || "Unable to sign in.");
       }
 
-      if (data.user?.role !== "super-admin") {
+      const role = data.user?.role;
+
+      if (data.user?.status !== "active") {
+        throw new Error("Your account is not active.");
+      }
+
+      if (role === "super-admin") {
+        router.replace("/admin/dashboard");
+      } else if (
+        role === "organization-admin" ||
+        role === "campaign-manager" ||
+        role === "viewer"
+      ) {
+        router.replace("/dashboard");
+      } else {
         await fetch(`${API_URL}/auth/logout`, {
           method: "POST",
           credentials: "include",
         });
 
-        throw new Error("Super Admin access is required.");
+        throw new Error("Your account role is not supported.");
       }
 
-      router.replace("/admin/dashboard");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -155,9 +168,15 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="mt-6 text-center text-xs text-[#A1A1AA]">
-          SurelySend · Secure Administration
-        </p>
+        <footer className="mt-8 text-center text-xs text-[#71717A]">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <span>Copyright © 2026 SurelySend. All Rights Reserved.</span>
+            <span aria-hidden="true">|</span>
+            <span>Privacy Policy</span>
+            <span aria-hidden="true">|</span>
+            <span>Terms of Service</span>
+          </div>
+        </footer>
       </div>
     </main>
   );

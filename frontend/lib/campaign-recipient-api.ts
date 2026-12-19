@@ -59,7 +59,10 @@ export interface CampaignImportResult {
   totalRecipients: number;
 }
 
-export const campaignRecipientApi = {
+export function createCampaignRecipientApi(
+  basePath: "/campaigns" | "/organization-campaigns" = "/campaigns"
+) {
+  return {
   fromContacts(campaignId: string, contactIds: string[]) {
     return request<{
       success: boolean;
@@ -69,7 +72,7 @@ export const campaignRecipientApi = {
       duplicates: number;
       totalRecipients: number;
     }>(
-      `/campaigns/${encodeURIComponent(campaignId)}/recipients/from-contacts`,
+      `${basePath}/${encodeURIComponent(campaignId)}/recipients/from-contacts`,
       {
         method: "POST",
         body: JSON.stringify({ contactIds }),
@@ -82,7 +85,7 @@ export const campaignRecipientApi = {
     formData.append("file", file);
 
     const response = await fetch(
-      `${API_URL}/campaigns/${encodeURIComponent(campaignId)}/recipients/import`,
+      `${API_URL}${basePath}/${encodeURIComponent(campaignId)}/recipients/import`,
       {
         method: "POST",
         credentials: "include",
@@ -113,7 +116,7 @@ export const campaignRecipientApi = {
         totalPages: number;
       };
     }>(
-      `/campaigns/${encodeURIComponent(campaignId)}/recipients?page=${page}&limit=20`
+      `${basePath}/${encodeURIComponent(campaignId)}/recipients?page=${page}&limit=20`
     );
   },
 
@@ -127,7 +130,7 @@ export const campaignRecipientApi = {
       message: string;
       recipient: CampaignRecipient;
     }>(
-      `/campaigns/${encodeURIComponent(campaignId)}/recipients/${encodeURIComponent(recipientId)}`,
+      `${basePath}/${encodeURIComponent(campaignId)}/recipients/${encodeURIComponent(recipientId)}`,
       {
         method: "PATCH",
         body: JSON.stringify(data),
@@ -141,14 +144,14 @@ export const campaignRecipientApi = {
       message: string;
       totalRecipients: number;
     }>(
-      `/campaigns/${encodeURIComponent(campaignId)}/recipients/${encodeURIComponent(recipientId)}`,
+      `${basePath}/${encodeURIComponent(campaignId)}/recipients/${encodeURIComponent(recipientId)}`,
       { method: "DELETE" }
     );
   },
 
   add(campaignId: string, recipients: NewCampaignRecipient[]) {
     return request<{ success: boolean; message?: string }>(
-      `/campaigns/${encodeURIComponent(campaignId)}/recipients`,
+      `${basePath}/${encodeURIComponent(campaignId)}/recipients`,
       {
         method: "POST",
         body: JSON.stringify({ recipients }),
@@ -156,3 +159,8 @@ export const campaignRecipientApi = {
     );
   },
 };
+}
+
+export const campaignRecipientApi = createCampaignRecipientApi();
+export const organizationCampaignRecipientApi =
+  createCampaignRecipientApi("/organization-campaigns");

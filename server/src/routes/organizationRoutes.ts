@@ -13,6 +13,11 @@ import {
   requireSuperAdmin,
 } from "../middleware/authMiddleware.js";
 
+import {
+  getOrganizationQrSettingsController,
+  updateOrganizationQrSettingsController,
+} from "../controllers/organizationQrSettingsController.js";
+
 const router = Router();
 
 router.use(authenticateUser, requireSuperAdmin);
@@ -22,6 +27,10 @@ router.get("/", listOrganizations);
 
 // Create a new organization
 router.post("/", createOrganization);
+
+// Organization-specific QR limits (Super Admin only)
+router.get("/:id/qr-settings", getOrganizationQrSettingsController);
+router.patch("/:id/qr-settings", updateOrganizationQrSettingsController);
 
 // Get a single organization
 router.get("/:id", getOrganization);

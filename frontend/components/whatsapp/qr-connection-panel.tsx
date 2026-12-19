@@ -1,0 +1,375 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import QRCode from "qrcode";
+import { Loader2, QrCode, RefreshCw, Smartphone } from "lucide-react";
+
+import {
+  whatsAppQrApi,
+  type QrConnection,
+  type QrSession,
+} from "@/lib/whatsapp-qr-api";
+
+export default function QrConnectionPanel({
+  organizationId,
+}: {
+  organizationId?: string;
+}) {
+  const [connections, setConnections] = useState<QrConnection[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [session, setSession] = useState<QrSession | null>(null);
+  const [qrImage, setQrImage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [recipient, setRecipient] = useState("");
+  const [messageText, setMessageText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendResult, setSendResult] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageCaption, setImageCaption] = useState("");
+  const [sendingImage, setSendingImage] = useState(false);
+
+
+
+  const loadConnections = useCallback(async () => {
+    try {
+      const result = await whatsAppQrApi.list(organizationId);
+      setConnections(result.connections);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load connections");
+    }
+  }, [organizationId]);
+
+  useEffect(() => {
+    void loadConnections();
+  }, [loadConnections]);
+
+  const refreshStatus = useCallback(async (id: string) => {
+    try {
+      const result = await whatsAppQrApi.status(id, organizationId);
+      setSession(result.session);
+
+      if (result.session.status === "connected") {
+        setQrImage(null);
+        return;
+      }
+
+      if (result.session.qrAvailable) {
+        const qrResult = await whatsAppQrApi.qr(id, organizationId);
+        const image = await QRCode.toDataURL(qrResult.qr, {
+          width: 300,
+          margin: 2,
+        });
+        setQrImage(image);
+      } else {
+        setQrImage(null);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to refresh status");
+    }
+  }, [organizationId]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+
+    void refreshStatus(selectedId);
+
+    const interval = setInterval(() => {
+      void refreshStatus(selectedId);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [selectedId, refreshStatus]);
+
+  async function createConnection() {
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await whatsAppQrApi.create("Primary WhatsApp QR", organizationId);
+      await loadConnections();
+      setSelectedId(result.connection._id);
+      setSession(null);
+      setQrImage(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to create connection");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function startConnection(id: string) {
+    setLoading(true);
+    setError("");
+    setSelectedId(id);
+    setQrImage(null);
+    setSession(null);
+
+    try {
+      await whatsAppQrApi.start(id, organizationId);
+      await refreshStatus(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to start connection");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function sendTestMessage() {
+    if (!selectedId || session?.status !== "connected") {
+      setError("Select a connected WhatsApp QR account.");
+      return;
+    }
+
+    if (!/^[1-9][0-9]{7,14}$/.test(recipient) || !messageText.trim()) {
+      setError("Enter a valid international phone number and message.");
+      return;
+    }
+
+    setSending(true);
+    setError("");
+    setSendResult("");
+
+    try {
+      const result = await whatsAppQrApi.sendTest(
+        selectedId,
+        recipient,
+        messageText.trim(),
+        organizationId,
+      );
+
+      if (!result.success) {
+        throw new Error("Message was not accepted.");
+      }
+
+      setSendResult(
+        `Message submitted to ${result.recipient}. Status: ${result.status}`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to send message.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+
+  async function sendImageMessage() {
+    if (!selectedId || session?.status !== "connected") {
+      setError("Select a connected WhatsApp account.");
+      return;
+    }
+
+    if (!/^[1-9][0-9]{7,14}$/.test(recipient)) {
+      setError("Enter a valid recipient number with country code.");
+      return;
+    }
+
+    try {
+      const url = new URL(imageUrl.trim());
+      if (url.protocol !== "https:") {
+        throw new Error("Only HTTPS image links are supported.");
+      }
+    } catch {
+      setError("Enter a valid public HTTPS image URL.");
+      return;
+    }
+
+    setSendingImage(true);
+    setError("");
+    setSendResult("");
+
+    try {
+      const result = await whatsAppQrApi.sendImage(
+        selectedId,
+        recipient,
+        imageUrl.trim(),
+        imageCaption.trim(),
+        organizationId,
+      );
+
+      if (!result.success) {
+        throw new Error("Image message was not accepted.");
+      }
+
+      setSendResult(
+        `Image submitted to ${result.recipient}. Status: ${result.status}`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to send image.");
+    } finally {
+      setSendingImage(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-900">
+            WhatsApp QR Connection
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Link WhatsApp using Linked Devices.
+          </p>
+        </div>
+
+        <button
+          onClick={createConnection}
+          disabled={loading}
+          className="rounded-lg bg-[#00BF83] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        >
+          Add Connection
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {connections.map((connection) => (
+        <div
+          key={connection._id}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 p-4"
+        >
+          <div className="flex items-center gap-3">
+            <Smartphone className="size-5 text-gray-500" />
+            <div>
+              <p className="font-medium">{connection.name}</p>
+              <p className="text-xs text-gray-500">
+                {selectedId === connection._id && session
+                  ? session.status
+                  : connection.status}
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => void startConnection(connection._id)}
+            disabled={loading}
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
+          >
+            Connect WhatsApp
+          </button>
+        </div>
+      ))}
+
+      {selectedId && (
+        <div className="rounded-xl border border-gray-200 bg-gray-50 p-6 text-center">
+          {session?.status === "connected" ? (
+            <div className="space-y-2">
+              <p className="font-semibold text-green-700">
+                WhatsApp Connected
+              </p>
+              <p className="text-sm text-gray-600">
+                {session.phone || "Phone number connected"}
+              </p>
+            </div>
+          ) : qrImage ? (
+            <div className="space-y-4">
+              <img
+                src={qrImage}
+                alt="WhatsApp linking QR code"
+                className="mx-auto h-[300px] w-[300px]"
+              />
+              <p className="text-sm text-gray-600">
+                Open WhatsApp → Linked Devices → Link a Device
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3">
+              {loading ? (
+                <Loader2 className="size-8 animate-spin text-gray-500" />
+              ) : (
+                <QrCode className="size-8 text-gray-400" />
+              )}
+              <p className="text-sm text-gray-600">
+                {session?.status === "connecting"
+                  ? "Waiting for WhatsApp QR code..."
+                  : "Select Connect WhatsApp to begin."}
+              </p>
+            </div>
+          )}
+
+          {session?.status === "connected" && (
+            <div className="mt-6 space-y-4 rounded-lg border bg-white p-4 text-left">
+              <h3 className="font-semibold">Send Test Message</h3>
+
+              <input
+                type="tel"
+                placeholder="Recipient with country code, e.g. 919876543210"
+                value={recipient}
+                onChange={(e) => setRecipient(e.target.value)}
+                className="w-full rounded-lg border p-3"
+              />
+
+              <textarea
+                placeholder="Enter your WhatsApp message"
+                value={messageText}
+                onChange={(e) => setMessageText(e.target.value)}
+                maxLength={4096}
+                rows={4}
+                className="w-full rounded-lg border p-3"
+              />
+
+              <button
+                type="button"
+                onClick={() => void sendTestMessage()}
+                disabled={sending || !recipient || !messageText.trim()}
+                className="rounded-lg bg-[#00BF83] px-5 py-3 font-medium text-white disabled:opacity-50"
+              >
+                {sending ? "Sending..." : "Send Test Message"}
+              </button>
+
+
+              <div className="mt-5 space-y-3 border-t pt-5">
+                <h3 className="font-semibold">Send Image from URL</h3>
+
+                <input
+                  type="url"
+                  placeholder="https://example.com/product-image.jpg"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  className="w-full rounded-lg border p-3"
+                />
+
+                <textarea
+                  placeholder="Image caption (optional)"
+                  value={imageCaption}
+                  onChange={(e) => setImageCaption(e.target.value)}
+                  maxLength={4096}
+                  rows={3}
+                  className="w-full rounded-lg border p-3"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => void sendImageMessage()}
+                  disabled={sendingImage || sending || !recipient || !imageUrl.trim()}
+                  className="rounded-lg bg-[#00BF83] px-5 py-3 font-medium text-white disabled:opacity-50"
+                >
+                  {sendingImage ? "Sending Image..." : "Send Image"}
+                </button>
+              </div>
+
+              {sendResult && (
+                <p role="status" className="text-sm text-green-700">
+                  {sendResult}
+                </p>
+              )}
+            </div>
+          )}
+
+          <button
+            onClick={() => void refreshStatus(selectedId)}
+            className="mt-4 inline-flex items-center gap-2 text-sm text-gray-600"
+          >
+            <RefreshCw className="size-4" />
+            Refresh Status
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

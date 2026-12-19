@@ -5,15 +5,53 @@ import { useSearchParams } from "next/navigation";
 import { campaignApi, type Campaign } from "@/lib/campaign-api";
 import {
   campaignRecipientApi,
+  organizationCampaignRecipientApi,
   type CampaignRecipient,
   type CampaignImportResult,
 } from "@/lib/campaign-recipient-api";
 import { Button } from "@/components/ui/button";
 import { contactApi, type Contact } from "@/lib/contact-api";
 
-function CampaignRecipientsContent() {
+function CampaignRecipientsContent({
+  organizationMode = false,
+  fixedCampaignId,
+}: {
+  organizationMode?: boolean;
+  fixedCampaignId?: string;
+}) {
+  const [organizationCanWrite, setOrganizationCanWrite] = useState(false);
+
+  useEffect(() => {
+    if (!organizationMode) return;
+    let active = true;
+
+    fetch("/api/proxy/auth/me", {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Authentication required");
+        return response.json();
+      })
+      .then((result) => {
+        if (active) {
+          setOrganizationCanWrite(
+            ["organization-admin", "campaign-manager"].includes(result.user?.role)
+          );
+        }
+      })
+      .catch(() => {
+        if (active) setOrganizationCanWrite(false);
+      });
+
+    return () => { active = false; };
+  }, [organizationMode]);
+
+  const recipientApi = organizationMode
+    ? organizationCampaignRecipientApi
+    : campaignRecipientApi;
   const searchParams = useSearchParams();
-  const requestedCampaignId = searchParams.get("campaignId");
+  const requestedCampaignId = fixedCampaignId || searchParams.get("campaignId");
   const [consentContact, setConsentContact] = useState<Contact | null>(null);
   const [consentSource, setConsentSource] = useState("");
   const [consentDate, setConsentDate] = useState("");
@@ -56,19 +94,34 @@ function CampaignRecipientsContent() {
 
 
   useEffect(() => {
-    campaignApi.list().then((result) => {
+    const loadCampaigns = organizationMode
+      ? fetch("/api/proxy/organization-campaigns", {
+          credentials: "include",
+          cache: "no-store",
+        }).then(async (response) => {
+          const result = await response.json();
+          if (!response.ok) {
+            throw new Error(result.message || "Unable to load campaigns");
+          }
+          return result as { campaigns: Campaign[] };
+        })
+      : campaignApi.list();
+
+    loadCampaigns.then((result) => {
       setCampaigns(result.campaigns);
       if (result.campaigns.length) {
         setCampaignId(
-          result.campaigns.find((c) => c._id === requestedCampaignId)?._id
-          || result.campaigns[0]._id
+          organizationMode && fixedCampaignId
+            ? (result.campaigns.find((c) => c._id === fixedCampaignId)?._id || "")
+            : (result.campaigns.find((c) => c._id === requestedCampaignId)?._id
+                || result.campaigns[0]._id)
         );
       }
     }).catch((err) => setError(err.message));
   }, []);
 
   async function loadRecipients(id: string, pageNumber = 1) {
-    const result = await campaignRecipientApi.list(id, pageNumber);
+    const result = await recipientApi.list(id, pageNumber);
     setRecipients(result.recipients);
     setTotal(result.pagination.total);
     setTotalPages(result.pagination.totalPages);
@@ -86,10 +139,12 @@ function CampaignRecipientsContent() {
   }, [campaignId]);
 
   const selectedCampaign = campaigns.find((c) => c._id === campaignId);
+  const canManageRecipients = !organizationMode ||
+    (organizationCanWrite && selectedCampaign?.status === "draft");
 
   useEffect(() => {
     const organizationId = selectedCampaign?.organization?._id;
-    if (!organizationId) {
+    if (!organizationMode && !organizationId) {
       setMasterContacts([]);
       return;
     }
@@ -99,7 +154,7 @@ function CampaignRecipientsContent() {
     setContactError("");
 
     contactApi.list({
-      organizationId,
+      ...(organizationMode ? {} : { organizationId }),
       page: contactPage,
       limit: 20,
       search: contactSearch,
@@ -179,7 +234,7 @@ function CampaignRecipientsContent() {
     setContactMessage("");
 
     try {
-      const result = await campaignRecipientApi.fromContacts(
+      const result = await recipientApi.fromContacts(
         campaignId,
         selectedContacts
       );
@@ -206,7 +261,7 @@ function CampaignRecipientsContent() {
     setMessage("");
 
     try {
-      await campaignRecipientApi.add(campaignId, [{
+      await recipientApi.add(campaignId, [{
         phoneNumber: phoneNumber.trim(),
         name: name.trim(),
         optedIn: true,
@@ -243,7 +298,7 @@ function CampaignRecipientsContent() {
     setMessage("");
 
     try {
-      await campaignRecipientApi.update(campaignId, editingId, {
+      await recipientApi.update(campaignId, editingId, {
         name: editName.trim(),
         phoneNumber: editPhone.trim(),
       });
@@ -274,7 +329,7 @@ function CampaignRecipientsContent() {
     setMessage("");
 
     try {
-      const result = await campaignRecipientApi.delete(
+      const result = await recipientApi.delete(
         campaignId,
         recipient._id
       );
@@ -326,7 +381,7 @@ function CampaignRecipientsContent() {
     setImportResult(null);
 
     try {
-      const result = await campaignRecipientApi.importFile(
+      const result = await recipientApi.importFile(
         campaignId,
         importFile
       );
@@ -347,6 +402,7 @@ function CampaignRecipientsContent() {
 
       <select
         className="w-full rounded-md border bg-background p-3"
+        disabled={organizationMode && Boolean(fixedCampaignId)}
         value={campaignId}
         onChange={(e) => setCampaignId(e.target.value)}
       >
@@ -357,7 +413,7 @@ function CampaignRecipientsContent() {
         ))}
       </select>
 
-      {consentContact && (
+      {canManageRecipients && consentContact && (
         <section className="space-y-3 rounded-lg border p-5">
           <h2 className="font-semibold">Confirm WhatsApp Consent</h2>
           <p className="text-sm">
@@ -401,7 +457,11 @@ function CampaignRecipientsContent() {
       {campaignId && (
         <div className="flex justify-end">
           <a
-            href={`/admin/campaigns/${campaignId}`}
+            href={
+              organizationMode
+                ? `/dashboard/campaigns/${campaignId}`
+                : `/admin/campaigns/${campaignId}`
+            }
             className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
           >
             Next →
@@ -432,7 +492,7 @@ function CampaignRecipientsContent() {
           </p>
           <Button
             type="button"
-            disabled={addingContacts || selectedContacts.length === 0}
+            disabled={!canManageRecipients || addingContacts || selectedContacts.length === 0}
             onClick={() => void addSelectedMasterContacts()}
           >
             {addingContacts
@@ -478,7 +538,7 @@ function CampaignRecipientsContent() {
                     <td className="p-3">
                       <input
                         type="checkbox"
-                        disabled={!eligible}
+                        disabled={!canManageRecipients || !eligible}
                         checked={selectedContacts.includes(contact._id)}
                         onChange={(e) =>
                           setSelectedContacts((previous) =>
@@ -494,7 +554,7 @@ function CampaignRecipientsContent() {
                     <td className="p-3">
                       {eligible ? (
                         "Eligible"
-                      ) : !contact.optedIn && contact.isActive ? (
+                      ) : !contact.optedIn && contact.isActive && canManageRecipients ? (
                         <button
                           type="button"
                           className="text-blue-600 underline"
@@ -552,7 +612,7 @@ function CampaignRecipientsContent() {
         </div>
       </section>
 
-      <form onSubmit={addRecipient} className="space-y-4 rounded-lg border p-5">
+      {canManageRecipients && <form onSubmit={addRecipient} className="space-y-4 rounded-lg border p-5">
         <h2 className="text-lg font-semibold">Add Recipient</h2>
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -594,9 +654,9 @@ function CampaignRecipientsContent() {
         <Button type="submit" disabled={loading || !campaignId || !consent}>
           {loading ? "Adding..." : "Add Recipient"}
         </Button>
-      </form>
+      </form>}
 
-      <form
+      {canManageRecipients && <form
         onSubmit={handleImport}
         className="space-y-4 rounded-lg border p-5"
       >
@@ -645,7 +705,7 @@ function CampaignRecipientsContent() {
             <p>Total Recipients: {importResult.totalRecipients}</p>
           </div>
         )}
-      </form>
+      </form>}
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       {message && <p className="text-sm text-green-600">{message}</p>}
@@ -662,7 +722,7 @@ function CampaignRecipientsContent() {
               <th className="p-3">Status</th>
               <th className="p-3">Opt-in Source</th>
               <th className="p-3">Added</th>
-              <th className="p-3">Actions</th>
+              {canManageRecipients && <th className="p-3">Actions</th>}
             </tr>
           </thead>
           <tbody>
@@ -693,7 +753,7 @@ function CampaignRecipientsContent() {
                 <td className="p-3">
                   {new Date(recipient.createdAt).toLocaleDateString()}
                 </td>
-                <td className="p-3">
+                {canManageRecipients && <td className="p-3">
                   {editingId === recipient._id ? (
                     <div className="flex gap-2">
                       <Button
@@ -736,12 +796,12 @@ function CampaignRecipientsContent() {
                       </Button>
                     </div>
                   )}
-                </td>
+                </td>}
               </tr>
             ))}
             {recipients.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-5 text-center text-muted-foreground">
+                <td colSpan={canManageRecipients ? 6 : 5} className="p-5 text-center text-muted-foreground">
                   No recipients found.
                 </td>
               </tr>
@@ -778,10 +838,16 @@ function CampaignRecipientsContent() {
 }
 
 
-export default function CampaignRecipientsPage() {
+export default function CampaignRecipientsPage({
+  organizationMode = false,
+  fixedCampaignId,
+}: {
+  organizationMode?: boolean;
+  fixedCampaignId?: string;
+}) {
   return (
     <Suspense fallback={<div className="p-6">Loading recipients...</div>}>
-      <CampaignRecipientsContent />
+      <CampaignRecipientsContent organizationMode={organizationMode} fixedCampaignId={fixedCampaignId} />
     </Suspense>
   );
 }

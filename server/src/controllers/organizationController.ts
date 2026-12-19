@@ -1,3 +1,4 @@
+import { logActivity } from "../services/activityLogService.js";
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -183,6 +184,21 @@ export async function createOrganization(req: Request, res: Response) {
       status: "inactive",
     });
 
+    if (req.authUser?.id) {
+      await logActivity({
+        actorId: req.authUser.id,
+        action: "organization.created",
+        resourceType: "organization",
+        resourceId: String(organization._id),
+        description: `Created organization ${organization.name}`,
+        changes: {
+          name: organization.name,
+          slug: organization.slug,
+          status: organization.status,
+        },
+      });
+    }
+
     return res.status(201).json({
       success: true,
       message: "Organization created successfully",
@@ -260,6 +276,8 @@ export async function updateOrganization(req: Request, res: Response) {
       });
     }
 
+    const previousOrganization = await Organization.findById(id);
+
     const organization = await Organization.findByIdAndUpdate(
       id,
       { $set: parsed.data },
@@ -274,6 +292,41 @@ export async function updateOrganization(req: Request, res: Response) {
         success: false,
         message: "Organization not found",
       });
+    }
+
+    if (req.authUser?.id && previousOrganization) {
+      const changes: Record<string, unknown> = {};
+
+      const allowedFields = [
+        "name",
+        "slug",
+        "email",
+        "phone",
+        "website",
+        "address",
+      ] as const;
+
+      for (const key of allowedFields) {
+        if (parsed.data[key] === undefined) continue;
+
+        const before = previousOrganization[key];
+        const after = organization[key];
+
+        if (before !== after) {
+          changes[key] = { from: before, to: after };
+        }
+      }
+
+      if (Object.keys(changes).length > 0) {
+        await logActivity({
+          actorId: req.authUser.id,
+          action: "organization.updated",
+          resourceType: "organization",
+          resourceId: id,
+          description: `Updated organization ${organization.name}`,
+          changes,
+        });
+      }
     }
 
     return res.status(200).json({
@@ -316,6 +369,8 @@ export async function changeOrganizationStatus(req: Request, res: Response) {
       });
     }
 
+    const previousOrganization = await Organization.findById(id);
+
     const organization = await Organization.findByIdAndUpdate(
       id,
       {
@@ -333,6 +388,26 @@ export async function changeOrganizationStatus(req: Request, res: Response) {
       return res.status(404).json({
         success: false,
         message: "Organization not found",
+      });
+    }
+
+    if (
+      req.authUser?.id &&
+      previousOrganization &&
+      previousOrganization.status !== organization.status
+    ) {
+      await logActivity({
+        actorId: req.authUser.id,
+        action: "organization.status_changed",
+        resourceType: "organization",
+        resourceId: id,
+        description: `Changed status of organization ${organization.name}`,
+        changes: {
+          status: {
+            from: previousOrganization.status,
+            to: organization.status,
+          },
+        },
       });
     }
 
@@ -389,6 +464,21 @@ export async function deleteOrganization(req: Request, res: Response) {
         success: false,
         message:
           "Active organizations cannot be deleted. Suspend the organization first.",
+      });
+    }
+
+    if (req.authUser?.id) {
+      await logActivity({
+        actorId: req.authUser.id,
+        action: "organization.deleted",
+        resourceType: "organization",
+        resourceId: id,
+        description: `Deleted organization ${organization.name}`,
+        changes: {
+          name: organization.name,
+          slug: organization.slug,
+          status: organization.status,
+        },
       });
     }
 

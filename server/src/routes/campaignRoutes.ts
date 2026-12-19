@@ -25,6 +25,7 @@ import {
 import multer from "multer";
 import { importCampaignRecipients } from "../controllers/campaignImportController";
 import { triggerCampaign } from "../controllers/campaignTriggerController";
+import { controlQrCampaign } from "../controllers/qrCampaignControlController";
 import { addCampaignFromContacts } from "../controllers/campaignFromContactsController";
 import { suppressWhatsAppNumber } from "../controllers/whatsAppSuppressionController";
 const router = Router();
@@ -49,6 +50,7 @@ router.post(
 router.post("/:id/recipients/from-contacts", addCampaignFromContacts);
 
 router.post("/:id/trigger", triggerCampaign);
+router.post("/:id/control/:action", controlQrCampaign);
 
 // Campaign details
 router.get("/:id/runs/:runId/recipients", listCampaignRunRecipients);

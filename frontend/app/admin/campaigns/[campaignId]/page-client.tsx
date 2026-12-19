@@ -7,14 +7,20 @@ import {
   campaignApi,
   type CampaignReportResponse,
 } from "@/lib/campaign-api";
+import { organizationCampaignApi } from "@/lib/organization-campaign-api";
 
-function CampaignReportContent() {
+function CampaignReportContent({ organizationMode }: { organizationMode: boolean }) {
   const params = useParams();
-  const campaignId = String(params.campaignId);
+  const campaignId = String(params.campaignId ?? params.id);
 
   const [report, setReport] =
     useState<CampaignReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [qrPreview, setQrPreview] = useState<{
+    name: string;
+    messageText?: string;
+    headerImageUrl?: string;
+  } | null>(null);
   const [error, setError] = useState("");
 
   async function loadReport() {
@@ -22,8 +28,25 @@ function CampaignReportContent() {
     setError("");
 
     try {
-      const result = await campaignApi.getReport(campaignId);
+      const result = organizationMode
+        ? await organizationCampaignApi.getReport(campaignId)
+        : await campaignApi.getReport(campaignId);
       setReport(result);
+
+      const campaignResult = organizationMode
+        ? await organizationCampaignApi.getCampaign(campaignId)
+        : await campaignApi.getCampaign(campaignId);
+      const campaign = campaignResult.campaign;
+
+      setQrPreview(
+        campaign.senderType === "qr-session"
+          ? {
+              name: campaign.name,
+              messageText: campaign.messageText,
+              headerImageUrl: campaign.headerImageUrl,
+            }
+          : null
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -54,13 +77,15 @@ function CampaignReportContent() {
 
         <div className="flex gap-2">
           <Link
-            href={`/admin/campaigns/recipients?campaignId=${encodeURIComponent(campaignId)}`}
+            href={organizationMode
+              ? `/dashboard/campaigns/${encodeURIComponent(campaignId)}/recipients`
+              : `/admin/campaigns/recipients?campaignId=${encodeURIComponent(campaignId)}`}
             className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
           >
             Manage Recipients
           </Link>
           <Link
-            href="/admin/campaigns"
+            href={organizationMode ? "/dashboard/campaigns" : "/admin/campaigns"}
             className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
           >
             Back to Campaigns
@@ -86,6 +111,34 @@ function CampaignReportContent() {
         <div className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
           {error}
         </div>
+      )}
+
+      {!loading && qrPreview && (
+        <section className="max-w-xl space-y-4 rounded-lg border p-5">
+          <h2 className="text-lg font-semibold">
+            QR Campaign Preview
+          </h2>
+
+          <p className="font-medium">{qrPreview.name}</p>
+
+          {qrPreview.headerImageUrl && (
+            <img
+              src={qrPreview.headerImageUrl}
+              alt="Campaign image preview"
+              className="max-h-80 w-full rounded-md object-contain"
+            />
+          )}
+
+          {qrPreview.messageText && (
+            <p className="whitespace-pre-wrap text-sm">
+              {qrPreview.messageText}
+            </p>
+          )}
+
+          <p className="text-xs text-muted-foreground">
+            Preview only. No messages are sent from this page.
+          </p>
+        </section>
       )}
 
       {!loading && report && (
@@ -130,6 +183,10 @@ function CampaignReportContent() {
                     "Status",
                     "Total",
                     "Simulated",
+                    "Progress",
+                    "Pending",
+                    "Queued",
+                    "Send Unknown",
                     "Sent",
                     "Delivered",
                     "Read",
@@ -166,6 +223,30 @@ function CampaignReportContent() {
                     <td className="p-3">{run.status}</td>
                     <td className="p-3">{run.totalRecipients}</td>
                     <td className="p-3">{run.simulated}</td>
+                    <td className="p-3">
+                      <div className="min-w-24">
+                        <span className="text-xs font-medium">
+                          {run.progressPercent ?? 0}%
+                        </span>
+                        <div className="mt-1 h-2 rounded-full bg-muted">
+                          <div
+                            className="h-2 rounded-full bg-primary"
+                            style={{
+                              width: `${Math.min(100, Math.max(0, run.progressPercent ?? 0))}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-3">{run.pending}</td>
+                    <td className="p-3">{run.queued ?? 0}</td>
+                    <td className="p-3">
+                      {(run.sendUnknown ?? 0) > 0 ? (
+                        <span className="font-semibold text-amber-700">
+                          {run.sendUnknown} — Review
+                        </span>
+                      ) : 0}
+                    </td>
                     <td className="p-3">{run.sent}</td>
                     <td className="p-3">{run.delivered}</td>
                     <td className="p-3">{run.read}</td>
@@ -173,7 +254,9 @@ function CampaignReportContent() {
 
                     <td className="whitespace-nowrap p-3">
                       <Link
-                        href={`/admin/campaigns/${campaignId}/runs/${run.runId}`}
+                        href={organizationMode
+                          ? `/dashboard/campaigns/${campaignId}/reports/runs/${run.runId}`
+                          : `/admin/campaigns/${campaignId}/runs/${run.runId}`}
                         className="font-medium text-primary underline"
                       >
                         View Details
@@ -185,7 +268,7 @@ function CampaignReportContent() {
                 {report.runs.length === 0 && (
                   <tr>
                     <td
-                      colSpan={11}
+                      colSpan={15}
                       className="p-8 text-center text-muted-foreground"
                     >
                       No campaign runs yet.
@@ -201,12 +284,16 @@ function CampaignReportContent() {
   );
 }
 
-export default function CampaignReportPage() {
+export default function CampaignReportPage({
+  organizationMode = false,
+}: {
+  organizationMode?: boolean;
+} = {}) {
   return (
     <Suspense fallback={
       <div className="p-6">Loading campaign report...</div>
     }>
-      <CampaignReportContent />
+      <CampaignReportContent organizationMode={organizationMode} />
     </Suspense>
   );
 }

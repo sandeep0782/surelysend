@@ -45,3 +45,7 @@ logs/
 *.instant-backup
 *.navbar-backup
 *.logout-backup
+
+# Local WhatsApp/Chromium session data
+**/.sessions/
+**/.baileys-sessions/

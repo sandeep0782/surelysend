@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { campaignApi, type CampaignRunReport } from "@/lib/campaign-api";
+import { organizationCampaignApi } from "@/lib/organization-campaign-api";
 
 import {
   campaignRunReportApi,
@@ -14,13 +15,13 @@ import {
 } from "@/lib/campaign-run-report-api";
 
 const statuses = [
-  "pending", "queued", "sending", "sent",
+  "pending", "queued", "sending", "send_unknown", "sent",
   "delivered", "read", "failed", "skipped", "simulated",
 ];
 
-function RunDeliveryReportContent() {
+function RunDeliveryReportContent({ organizationMode }: { organizationMode: boolean }) {
   const params = useParams();
-  const campaignId = String(params.campaignId);
+  const campaignId = String(params.campaignId ?? params.id);
   const runId = String(params.runId);
 
   const [recipients, setRecipients] = useState<RunRecipient[]>([]);
@@ -53,7 +54,7 @@ function RunDeliveryReportContent() {
 
       try {
         const result = await campaignRunReportApi.list(
-          campaignId, runId, page, status, debouncedPhone
+          campaignId, runId, page, status, debouncedPhone, organizationMode
         );
 
         if (!active) return;
@@ -92,7 +93,7 @@ function RunDeliveryReportContent() {
 
       do {
         const result = await campaignRunReportApi.list(
-          campaignId, runId, currentPage, status, phone
+          campaignId, runId, currentPage, status, phone, organizationMode
         );
         all.push(...result.recipients);
         pages = result.pagination.totalPages;
@@ -137,7 +138,7 @@ function RunDeliveryReportContent() {
   useEffect(() => {
     let active = true;
 
-    campaignApi.getReport(campaignId)
+    (organizationMode ? organizationCampaignApi.getReport(campaignId) : campaignApi.getReport(campaignId))
       .then((result) => {
         if (active) {
           setSummary(
@@ -165,7 +166,7 @@ function RunDeliveryReportContent() {
   return (
     <div className="w-full space-y-6 p-6">
       <div>
-        <Link href="/admin/campaigns" className="text-sm underline">
+        <Link href={organizationMode ? `/dashboard/campaigns/${encodeURIComponent(campaignId)}/reports` : `/admin/campaigns/${encodeURIComponent(campaignId)}`} className="text-sm underline">
           Back to Campaign Reports
         </Link>
         <h1 className="mt-3 text-2xl font-bold">
@@ -187,6 +188,9 @@ function RunDeliveryReportContent() {
             ["Total", summary.totalRecipients],
             ["Simulated", summary.simulated],
             ["Pending", summary.pending],
+            ["Queued", summary.queued ?? 0],
+            ["Send Unknown", summary.sendUnknown ?? 0],
+            ["Progress", `${summary.progressPercent ?? 0}%`],
             ["Sent", summary.sent],
             ["Delivered", summary.delivered],
             ["Read", summary.read],
@@ -197,6 +201,15 @@ function RunDeliveryReportContent() {
               <p className="mt-2 text-2xl font-bold">{value}</p>
             </div>
           ))}
+        </div>
+      )}
+
+      {(summary?.sendUnknown ?? 0) > 0 && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <strong>Manual review required:</strong>{" "}
+          {summary?.sendUnknown} message(s) have an uncertain sending outcome.
+          Check WhatsApp and delivery logs before taking any action.
+          Do not automatically resend these messages.
         </div>
       )}
 
@@ -349,12 +362,12 @@ function RunDeliveryReportContent() {
   );
 }
 
-export default function RunDeliveryReportPage() {
+export default function RunDeliveryReportPage({ organizationMode = false }: { organizationMode?: boolean } = {}) {
   return (
     <Suspense fallback={
       <div className="w-full p-6">Loading delivery report...</div>
     }>
-      <RunDeliveryReportContent />
+      <RunDeliveryReportContent organizationMode={organizationMode} />
     </Suspense>
   );
 }

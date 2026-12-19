@@ -82,3 +82,28 @@ export const inboxApi = {
       },
     ),
 };
+
+export interface SendInboxTemplateInput {
+  templateName: string;
+  languageCode: string;
+  templateVariables: string[];
+  headerTextVariables: string[];
+  headerImageUrl: string;
+}
+
+export async function sendInboxTemplate(
+  accountId: string,
+  contact: string,
+  input: SendInboxTemplateInput,
+) {
+  return request<{
+    success: boolean;
+    message: InboxMessage;
+  }>(
+    `${contactPath(contact)}/send-template${query(accountId)}`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
