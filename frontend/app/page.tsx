@@ -1,3 +1,4 @@
+import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import Link from "next/link";
 
@@ -372,6 +373,7 @@ export default function Home() {
           </div>
         </section>
       </main>
+      <SurelySendFooter />
 
       {/* Footer */}
       <footer className="border-t border-slate-100 bg-white py-10">
