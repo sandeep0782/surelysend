@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
 
-const BACKEND_URL = "http://127.0.0.1:6001/api";
+const BACKEND_URL = (
+  process.env.INTERNAL_API_URL ||
+  "http://127.0.0.1:6001/api"
+).replace(/\/$/, "");
 
 async function proxy(
   request: NextRequest,
