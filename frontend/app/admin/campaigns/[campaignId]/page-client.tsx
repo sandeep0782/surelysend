@@ -76,6 +76,14 @@ function CampaignReportContent({ organizationMode }: { organizationMode: boolean
         </div>
 
         <div className="flex gap-2">
+          {organizationMode && (
+            <Link
+              href={`/dashboard/campaigns/${encodeURIComponent(campaignId)}/contacts`}
+              className="rounded-md border border-emerald-200 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+            >
+              Select Contacts
+            </Link>
+          )}
           <Link
             href={organizationMode
               ? `/dashboard/campaigns/${encodeURIComponent(campaignId)}/recipients`

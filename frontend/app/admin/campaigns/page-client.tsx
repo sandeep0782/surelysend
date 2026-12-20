@@ -641,13 +641,13 @@ export default function CampaignsPage({
                         </Button>}
 
 
-                        {organizationMode && canManageOrganizationCampaigns && campaign.status === "draft" && (
+                        {organizationMode && canManageOrganizationCampaigns && canTrigger(campaign.status) && (
                           <Button
                             type="button"
                             size="icon"
                             variant="outline"
-                            title="Start Campaign"
-                            aria-label="Start Campaign"
+                            title={campaign.status === "draft" ? "Start Campaign" : "Run Again"}
+                            aria-label={campaign.status === "draft" ? "Start Campaign" : "Run Again"}
                             disabled={Boolean(triggeringId)}
                             onClick={() => void handleOrganizationTrigger(campaign)}
                           >
@@ -657,6 +657,18 @@ export default function CampaignsPage({
                               <Send className="h-4 w-4 text-green-600" />
                             )}
                           </Button>
+                        )}
+
+                        {organizationMode && canManageOrganizationCampaigns && campaign.status === "draft" && (
+                          <Link
+                            href={`/dashboard/campaigns/${encodeURIComponent(campaign._id)}/contacts`}
+                            title="Add Contacts"
+                            aria-label="Add Contacts"
+                            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-emerald-200 px-2.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                          >
+                            <Users className="h-4 w-4" />
+                            Add Contacts
+                          </Link>
                         )}
 
                         {(!organizationMode || canManageOrganizationCampaigns) &&

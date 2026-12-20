@@ -33,10 +33,11 @@ export async function triggerCampaign(req: Request, res: Response) {
     "viewer",
   ].includes(authUser.role);
 
-  if (isOrganizationUser && (
-    !authUser.organizationId ||
-    !["organization-admin", "campaign-manager"].includes(authUser.role)
-  )) {
+  if (
+    isOrganizationUser &&
+    (!authUser.organizationId ||
+      !["organization-admin", "campaign-manager"].includes(authUser.role))
+  ) {
     return res.status(403).json({
       success: false,
       message: "Campaign execution permission required",
@@ -46,7 +47,6 @@ export async function triggerCampaign(req: Request, res: Response) {
   const organizationTriggerScope = isOrganizationUser
     ? {
         organization: authUser.organizationId,
-        status: "draft",
       }
     : {};
 
@@ -66,9 +66,7 @@ export async function triggerCampaign(req: Request, res: Response) {
               whatsAppQrConnection: { $exists: true, $ne: null },
             },
           ],
-          status: isOrganizationUser
-            ? "draft"
-            : { $in: ["draft", "completed", "failed"] },
+          status: { $in: ["draft", "completed", "failed"] },
         },
         {
           $set: {
@@ -88,6 +86,13 @@ export async function triggerCampaign(req: Request, res: Response) {
       if (isOrganizationUser) {
         const expectedMode = req.body?.expectedMode;
 
+        console.log("[CAMPAIGN MODE CHECK]", {
+          campaignId,
+          expectedMode,
+          senderType: campaign.senderType,
+          qrLiveEnabled: process.env.QR_CAMPAIGN_LIVE_ENABLED === "true",
+          cloudLiveEnabled: process.env.CAMPAIGN_DRY_RUN === "false",
+        });
         if (expectedMode !== "live" && expectedMode !== "dry_run") {
           throw new Error("EXECUTION_MODE_CONFIRMATION_REQUIRED");
         }
@@ -127,12 +132,16 @@ export async function triggerCampaign(req: Request, res: Response) {
           isActive: true,
           optedInAt: { $lte: new Date() },
           optInSource: { $exists: true, $nin: ["", null] },
-        }).session(session).lean(),
+        })
+          .session(session)
+          .lean(),
 
         WhatsAppSuppression.find({
           organization: campaign.organization,
           phoneNumber: { $in: phoneNumbers },
-        }).session(session).lean(),
+        })
+          .session(session)
+          .lean(),
       ]);
 
       const allowedNumbers = new Set(
@@ -159,18 +168,19 @@ export async function triggerCampaign(req: Request, res: Response) {
 
       if (qrLiveEnabled) {
         const qrSettings = await getRequiredOrganizationQrSettings(
-          String(campaign.organization)
+          String(campaign.organization),
         );
-        const testPhone = (
-          process.env.QR_CAMPAIGN_TEST_PHONE ?? ""
-        ).replace(/\D/g, "");
+        const testPhone = (process.env.QR_CAMPAIGN_TEST_PHONE ?? "").replace(
+          /\D/g,
+          "",
+        );
 
         if (
           !/^[1-9][0-9]{7,14}$/.test(testPhone) ||
           eligibleRecipients.length < 1 ||
           eligibleRecipients.length > qrSettings.maxRecipientsPerCampaign ||
           !eligibleRecipients.some(
-            (r) => r.phoneNumber.replace(/\D/g, "") === testPhone
+            (r) => r.phoneNumber.replace(/\D/g, "") === testPhone,
           )
         ) {
           throw new Error("QR_LIVE_TEST_NOT_AUTHORIZED");
@@ -194,7 +204,9 @@ export async function triggerCampaign(req: Request, res: Response) {
             status: "queued",
             mode:
               campaign.senderType === "qr-session"
-                ? qrLiveEnabled ? "live" : "dry_run"
+                ? qrLiveEnabled
+                  ? "live"
+                  : "dry_run"
                 : process.env.CAMPAIGN_DRY_RUN === "false"
                   ? "live"
                   : "dry_run",
@@ -229,7 +241,7 @@ export async function triggerCampaign(req: Request, res: Response) {
       const campaign = await Campaign.findOne(
         isOrganizationUser
           ? { _id: campaignId, organization: authUser.organizationId }
-          : { _id: campaignId }
+          : { _id: campaignId },
       )
         .select("senderType")
         .lean();
@@ -259,15 +271,17 @@ export async function triggerCampaign(req: Request, res: Response) {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Live QR test must follow the configured recipient limit and include the authorized opted-in test phone.",
+        message:
+          "Live QR test must follow the configured recipient limit and include the authorized opted-in test phone.",
       });
     }
 
     if (
       error instanceof Error &&
-      ["EXECUTION_MODE_CONFIRMATION_REQUIRED", "EXECUTION_MODE_CHANGED"].includes(
-        error.message,
-      )
+      [
+        "EXECUTION_MODE_CONFIRMATION_REQUIRED",
+        "EXECUTION_MODE_CHANGED",
+      ].includes(error.message)
     ) {
       return res.status(409).json({
         success: false,

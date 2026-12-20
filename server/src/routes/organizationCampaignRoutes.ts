@@ -57,10 +57,10 @@ async function authorizeOrganizationTrigger(
       return;
     }
 
-    if (campaign.status !== "draft") {
+    if (!["draft", "completed", "failed"].includes(campaign.status)) {
       res.status(409).json({
         success: false,
-        message: "Only draft campaigns can be started.",
+        message: "Only draft, completed, or failed campaigns can be started.",
       });
       return;
     }

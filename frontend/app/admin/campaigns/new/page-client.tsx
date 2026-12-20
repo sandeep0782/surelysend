@@ -198,8 +198,9 @@ export default function NewCampaignPage({
       };
 
       if (organizationMode) {
-        await organizationCampaignApi.create(payload);
-        router.push("/dashboard/campaigns");
+        const created = await organizationCampaignApi.create(payload);
+        const campaignId = (created as { campaign?: { _id?: string }; _id?: string }).campaign?._id || (created as { _id?: string })._id;
+        router.push(campaignId ? `/dashboard/campaigns/${campaignId}/contacts` : "/dashboard/campaigns");
       } else {
         await campaignApi.create({ organization, ...payload });
         router.push("/admin/campaigns");

@@ -54,7 +54,7 @@ export async function getOrganizationCampaignExecutionPreview(
 
     const canStart =
       ["organization-admin", "campaign-manager"].includes(user.role) &&
-      campaign.status === "draft" &&
+      ["draft", "completed", "failed"].includes(campaign.status) &&
       !activeRun;
 
     return res.json({

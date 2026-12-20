@@ -43,6 +43,7 @@ export default function DashboardLayout({
               >
                 Inbox
               </Link>
+              <Link href="/dashboard/contacts" className="text-sm font-medium text-gray-700 hover:text-[#00A878]">Contacts</Link>
               <Link
                 href="/dashboard/campaigns"
                 className="text-sm font-medium text-gray-700 hover:text-[#00A878]"
