@@ -5,7 +5,10 @@ import "./globals.css";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-sans",
+});
 
 const assistant = localFont({
   src: "../fonts/Assistant-VariableFont_wght.ttf",
@@ -17,6 +20,11 @@ const assistant = localFont({
 export const metadata: Metadata = {
   title: "SurelySend",
   description: "WhatsApp Campaign Management Platform",
+
+  // Google AdSense site verification
+  other: {
+    "google-adsense-account": "ca-pub-4502139235107764",
+  },
 };
 
 export default function RootLayout({
