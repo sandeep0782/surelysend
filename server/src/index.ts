@@ -1,6 +1,7 @@
 import organizationInboxRoutes from "./routes/organizationInboxRoutes.js";
 import qrDeliveryRoutes from "./routes/qrDeliveryRoutes.js";
 import whatsAppQrConnectionRoutes from "./routes/whatsAppQrConnectionRoutes.js";
+import qrTestRecipientRoutes from "./routes/qrTestRecipientRoutes.js";
 import supportTicketRoutes from "./routes/supportTicketRoutes.js";
 import activityLogRoutes from "./routes/activityLogRoutes.js";
 import metaBusinessPortfolioRoutes from "./routes/metaBusinessPortfolioRoutes.js";
@@ -101,6 +102,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/whatsapp-accounts", whatsAppAccountRoutes);
 app.use("/api/whatsapp-qr-connections", whatsAppQrConnectionRoutes);
+app.use("/api/qr-test-recipient", qrTestRecipientRoutes);
 app.use("/api/internal/qr-delivery", qrDeliveryRoutes);
 
 app.use("/api/meta-business-portfolios", metaBusinessPortfolioRoutes);

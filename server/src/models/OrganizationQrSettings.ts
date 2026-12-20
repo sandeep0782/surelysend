@@ -17,6 +17,11 @@ const organizationQrSettingsSchema = new Schema(
       default: "custom",
       trim: true,
     },
+    authorizedTestContact: {
+      type: Schema.Types.ObjectId,
+      ref: "Contact",
+      default: null,
+    },
     maxRecipientsPerCampaign: {
       type: Number,
       required: true,

@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  qrTestRecipientApi,
+  type QrTestRecipient,
+} from "@/lib/qr-test-recipient-api";
+
+import QrConnectionPanel from "@/components/whatsapp/qr-connection-panel";
+import { whatsAppQrApi } from "@/lib/whatsapp-qr-api";
+import { organizationApi, type Organization } from "@/lib/organization-api";
 import ActivityLogs from "@/components/settings/activity-logs";
 import {
   qrCampaignSettingsApi,
@@ -33,6 +41,7 @@ import { Badge } from "@/components/ui/badge";
 
 const tabs = [
   { id: "general", label: "General", icon: Settings },
+  { id: "connections", label: "Connections", icon: Smartphone },
   { id: "whatsapp", label: "WhatsApp", icon: Smartphone },
   { id: "webhooks", label: "Webhooks & API", icon: Webhook },
   { id: "security", label: "Security", icon: ShieldCheck },
@@ -118,8 +127,552 @@ function isValidQrSettings(settings: QrCampaignSettings): boolean {
   );
 }
 
+
+type EligibleTestContact = {
+  contactId: string;
+  name: string;
+  maskedPhone: string;
+};
+
+function QrTestRecipientSettings() {
+  const [recipient, setRecipient] = useState<QrTestRecipient | null>(null);
+  const [contacts, setContacts] = useState<EligibleTestContact[]>([]);
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState("");
+  const [organizationId, setOrganizationId] = useState("");
+  const [userRole, setUserRole] = useState("");
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    fetch("/api/proxy/auth/me", {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then(async response => {
+        if (!response.ok) throw new Error("Authentication failed");
+        return response.json();
+      })
+      .then(result => {
+        if (active) {
+          setUserRole(result.user?.role ?? "");
+        }
+      })
+      .catch(() => {
+        if (active) setUserRole("");
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    return () => { active = false; };
+  }, []);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  const query = organizationId.trim();
+  const canManageRecipient =
+    !authLoading &&
+    (
+      userRole === "organization-admin" ||
+      (userRole === "super-admin" && /^[a-fA-F0-9]{24}$/.test(query))
+    );
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setRecipient(null);
+    setContacts([]);
+    setSelectedId("");
+    setError("");
+
+    qrTestRecipientApi.get(query || undefined)
+      .then(value => {
+        if (active) setRecipient(value);
+      })
+      .catch(err => {
+        if (active) setError(
+          err instanceof Error ? err.message : "Unable to load recipient"
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [query]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadContacts() {
+      try {
+        const params = new URLSearchParams();
+        if (query) params.set("organization", query);
+        if (search.trim()) params.set("search", search.trim());
+
+        const response = await fetch(
+          `/api/proxy/qr-test-recipient/eligible-contacts?${params}`,
+          { credentials: "include", cache: "no-store" }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Unable to load contacts");
+        }
+
+        if (active) setContacts(result.contacts);
+      } catch (err) {
+        if (active) {
+          setContacts([]);
+          setError(
+            err instanceof Error ? err.message : "Unable to load contacts"
+          );
+        }
+      }
+    }
+
+    const timer = setTimeout(() => { void loadContacts(); }, 300);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, search]);
+
+  async function save() {
+    if (!selectedId) return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const saved = await qrTestRecipientApi.update(
+        selectedId,
+        query || undefined
+      );
+      setRecipient(saved);
+      setMessage("Authorized test contact saved.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function clear() {
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await qrTestRecipientApi.clear(query || undefined);
+      setRecipient(null);
+      setSelectedId("");
+      setMessage("Authorized test contact cleared.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to clear");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Section
+      title="Authorized QR Test Recipient"
+      description="Select an existing opted-in, non-suppressed contact for controlled QR testing."
+    >
+      {userRole === "super-admin" && (
+        <div className="space-y-2">
+          <Label htmlFor="qr-test-org">Organization ID</Label>
+          <Input
+            id="qr-test-org"
+            value={organizationId}
+            onChange={e => setOrganizationId(e.target.value)}
+            placeholder="Enter the organization MongoDB ID"
+            disabled={saving}
+          />
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <Label htmlFor="qr-test-search">Search eligible contacts</Label>
+        <Input
+          id="qr-test-search"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search by contact name or phone"
+          disabled={saving}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="qr-test-contact">Select contact</Label>
+        <select
+          id="qr-test-contact"
+          className="flex h-10 w-full rounded-md border bg-background px-3 text-sm"
+          value={selectedId}
+          onChange={e => setSelectedId(e.target.value)}
+          disabled={saving || loading}
+        >
+          <option value="">Choose an eligible contact</option>
+          {contacts.map(contact => (
+            <option key={contact.contactId} value={contact.contactId}>
+              {contact.name || "Unnamed"} — {contact.maskedPhone}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {recipient && (
+        <div className="rounded-md border p-3 text-sm">
+          <p>
+            Current recipient: <strong>{recipient.name || "Unnamed"}</strong>
+            {" "}({recipient.maskedPhone})
+          </p>
+          <p className={recipient.eligible ? "text-green-700" : "text-red-600"}>
+            {recipient.eligible ? "Eligible" : "No longer eligible"}
+          </p>
+        </div>
+      )}
+
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {message && <p role="status" className="text-sm text-green-700">{message}</p>}
+
+      <div className="flex flex-wrap gap-2">
+        <Button
+          disabled={saving || loading || !canManageRecipient || !selectedId}
+          onClick={() => void save()}
+        >
+          {saving ? "Saving..." : "Save Test Recipient"}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={saving || loading || !canManageRecipient || !recipient}
+          onClick={() => void clear()}
+        >
+          Clear Recipient
+        </Button>
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        Saving a contact does not send a message or enable live campaigns.
+        Existing server-side live-test restrictions remain active.
+      </p>
+    </Section>
+  );
+}
+
+
+
+function WhatsAppConnectionsSettings({
+  selectedOrganizationId,
+}: {
+  selectedOrganizationId?: string;
+}) {
+  const [role, setRole] = useState("");
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [organizationId, setOrganizationId] = useState("");
+  const [search, setSearch] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function load() {
+      try {
+        const response = await fetch("/api/proxy/auth/me", {
+          credentials: "include",
+          cache: "no-store",
+        });
+
+        if (!response.ok) throw new Error("Unable to load account");
+
+        const result = await response.json();
+        const userRole = result.user?.role ?? "";
+
+        if (!active) return;
+        setRole(userRole);
+
+        if (userRole === "super-admin") {
+          const items = await organizationApi.list();
+          if (!active) return;
+          const activeOrganizations = items.filter(
+            item => item.status === "active"
+          );
+          setOrganizations(activeOrganizations);
+          if (activeOrganizations.length === 1) {
+            setOrganizationId(activeOrganizations[0]._id);
+            setSearch(activeOrganizations[0].name);
+          }
+        }
+      } catch (err) {
+        if (active) setError(
+          err instanceof Error ? err.message : "Unable to load connections"
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void load();
+    return () => { active = false; };
+  }, []);
+
+  if (loading) return <p className="text-sm text-muted-foreground">Loading connections...</p>;
+  if (error) return <p role="alert" className="text-sm text-red-600">{error}</p>;
+
+  if (role === "super-admin" && selectedOrganizationId) {
+    return (
+      <QrConnectionPanel
+        key={selectedOrganizationId}
+        organizationId={selectedOrganizationId}
+      />
+    );
+  }
+
+  if (role === "super-admin") {
+    return (
+      <div className="space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="connectionOrganization">Organization</Label>
+          <div className="relative">
+            <input
+              id="connectionOrganization"
+              type="search"
+              value={search}
+              placeholder="Search organization by name..."
+              autoComplete="off"
+              onFocus={() => setDropdownOpen(true)}
+              onChange={event => {
+                setSearch(event.target.value);
+                setDropdownOpen(true);
+                setOrganizationId("");
+              }}
+              onKeyDown={event => {
+                if (event.key === "Escape") setDropdownOpen(false);
+              }}
+              className="flex h-10 w-full rounded-md border bg-background px-3 text-sm"
+            />
+
+            {dropdownOpen && (
+              <div className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-white shadow-lg">
+                {organizations
+                  .filter(item =>
+                    item.name.toLowerCase().includes(search.toLowerCase().trim())
+                  )
+                  .map(item => (
+                    <button
+                      key={item._id}
+                      type="button"
+                      onClick={() => {
+                        setOrganizationId(item._id);
+                        setSearch(item.name);
+                        setDropdownOpen(false);
+                      }}
+                      className="block w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
+                    >
+                      {item.name}
+                    </button>
+                  ))}
+
+                {organizations.filter(item =>
+                  item.name.toLowerCase().includes(search.toLowerCase().trim())
+                ).length === 0 && (
+                  <p className="px-3 py-2 text-sm text-gray-500">
+                    No matching organizations
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {organizationId ? (
+          <QrConnectionPanel key={organizationId} organizationId={organizationId} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Select an organization to connect WhatsApp.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return <QrConnectionPanel />;
+}
+
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState<TabId>("general");
+  const [activeTab, setActiveTab] = useState<TabId | null>(null);
+  const [settingsRole, setSettingsRole] = useState("");
+  const [settingsOrganizations, setSettingsOrganizations] = useState<Organization[]>([]);
+  const [selectedSettingsOrganization, setSelectedSettingsOrganization] = useState("");
+  const [settingsOrgSearch, setSettingsOrgSearch] = useState("");
+  const [settingsOrgOpen, setSettingsOrgOpen] = useState(false);
+  const [settingsOrgLoading, setSettingsOrgLoading] = useState(true);
+  const [connectionStatus, setConnectionStatus] = useState<
+    "loading" | "connected" | "disconnected" | "pending" | "unknown"
+  >("loading");
+  const [connectionRefreshKey, setConnectionRefreshKey] = useState(0);
+  const [lastHealthyCheck, setLastHealthyCheck] = useState("");
+  const [connectedPhone, setConnectedPhone] = useState("");
+  const [connectionLastChecked, setConnectionLastChecked] = useState("");
+
+
+  useEffect(() => {
+    if (!settingsRole) return;
+
+    if (settingsRole === "super-admin" && !selectedSettingsOrganization) {
+      setConnectionStatus("unknown");
+      return;
+    }
+
+    let active = true;
+
+    async function refreshConnection() {
+      try {
+        const organizationId =
+          settingsRole === "super-admin"
+            ? selectedSettingsOrganization
+            : undefined;
+
+        const result = await whatsAppQrApi.list(organizationId);
+        if (!active) return;
+
+        const items = [...result.connections].sort((a, b) => {
+          const score = (item: typeof a) =>
+            (item.status === "connected" ? 10 : 0) +
+            (item.displayPhoneNumber?.trim() ? 1 : 0);
+          return score(b) - score(a);
+        });
+
+        if (items.length === 0) {
+          setConnectionStatus("disconnected");
+          return;
+        }
+
+        const sessions = await Promise.allSettled(
+          items.map(item =>
+            whatsAppQrApi.status(item._id, organizationId)
+          )
+        );
+
+        if (!active) return;
+
+        const liveSessions = sessions.flatMap((result, index) =>
+          result.status === "fulfilled"
+            ? [{
+                status: result.value.session.status,
+                phone: result.value.session.phone ||
+                  items[index].displayPhoneNumber || "",
+              }]
+            : []
+        );
+
+        const connected = liveSessions.find(
+          session => session.status === "connected"
+        );
+
+        const pending = liveSessions.some(
+          session =>
+            session.status === "connecting" ||
+            session.status === "qr-ready"
+        );
+
+        setConnectedPhone(connected?.phone || "");
+        setConnectionLastChecked(
+          new Date().toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })
+        );
+
+        if (connected) {
+          setLastHealthyCheck(
+            new Date().toLocaleTimeString("en-IN", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            })
+          );
+          setConnectionStatus("connected");
+        } else if (pending) {
+          setConnectionStatus("pending");
+        } else if (liveSessions.length > 0) {
+          setConnectionStatus("disconnected");
+        } else {
+          setConnectionStatus("unknown");
+        }
+      } catch {
+        if (active) setConnectionStatus("unknown");
+      }
+    }
+
+    setConnectionStatus("loading");
+    setConnectedPhone("");
+    setConnectionLastChecked("");
+    setLastHealthyCheck("");
+    void refreshConnection();
+
+    const interval = setInterval(() => {
+      void refreshConnection();
+    }, 15000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [settingsRole, selectedSettingsOrganization, connectionRefreshKey]);
+
+
+  useEffect(() => {
+    let active = true;
+    async function loadOrganizations() {
+      try {
+        const response = await fetch("/api/proxy/auth/me", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("Unable to load account");
+        const result = await response.json();
+        if (!active) return;
+        const role = result.user?.role ?? "";
+        setSettingsRole(role);
+        if (role === "super-admin") {
+          const items = await organizationApi.list();
+          if (!active) return;
+          const available = items.filter(item => item.status === "active");
+          setSettingsOrganizations(available);
+          if (available.length === 1) {
+            setSelectedSettingsOrganization(available[0]._id);
+            setSettingsOrgSearch(available[0].name);
+          }
+        }
+      } catch (error) {
+        console.error("Unable to load Settings organizations", error);
+      } finally {
+        if (active) setSettingsOrgLoading(false);
+      }
+    }
+    void loadOrganizations();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!activeTab) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setActiveTab(null);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [activeTab]);
+
   const [qrSettings, setQrSettings] = useState<QrCampaignSettings>({
     maxRecipientsPerCampaign: 2,
     sendIntervalSeconds: 30,
@@ -225,31 +778,282 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
-        <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Settings sections">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
+      <div className="space-y-6">
+        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center gap-2">
+            <Building2 className="h-5 w-5 text-green-600" />
+            <h2 className="font-semibold">Organization</h2>
+          </div>
 
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                aria-current={activeTab === tab.id ? "page" : undefined}
-                className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
-                  activeTab === tab.id
-                    ? "bg-green-50 font-medium text-green-700 dark:bg-green-950 dark:text-green-300"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
+          {settingsOrgLoading ? (
+            <p className="text-sm text-gray-500">Loading organization...</p>
+          ) : settingsRole === "super-admin" ? (
+            <div className="relative max-w-xl">
+              <input
+                type="search"
+                value={settingsOrgSearch}
+                onFocus={() => setSettingsOrgOpen(true)}
+                onChange={event => {
+                  setSettingsOrgSearch(event.target.value);
+                  setSelectedSettingsOrganization("");
+                  setSettingsOrgOpen(true);
+                }}
+                placeholder="Search and select organization..."
+                className="h-11 w-full rounded-xl border px-4 text-sm"
+                aria-label="Search organization"
+              />
+              {settingsOrgOpen && (
+                <div className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border bg-white shadow-lg">
+                  {settingsOrganizations
+                    .filter(org => org.name.toLowerCase().includes(
+                      settingsOrgSearch.trim().toLowerCase()
+                    ))
+                    .map(org => (
+                      <button
+                        key={org._id}
+                        type="button"
+                        className="block w-full px-4 py-3 text-left text-sm hover:bg-green-50"
+                        onClick={() => {
+                          setSelectedSettingsOrganization(org._id);
+                          setSettingsOrgSearch(org.name);
+                          setSettingsOrgOpen(false);
+                        }}
+                      >
+                        {org.name}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-600">
+              Your assigned organization
+            </p>
+          )}
+          <p className="mt-3 text-xs text-gray-500">
+            Platform-wide settings remain global. WhatsApp connections use the selected organization.
+          </p>
+        </div>
 
-        <main className="min-w-0 space-y-5">
+        {(settingsRole !== "super-admin" || selectedSettingsOrganization) && (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {tabs.map(tab => {
+              const Icon = tab.icon;
+
+              const descriptions: Record<TabId, string> = {
+                general: "Platform preferences",
+                connections: "WhatsApp QR sessions",
+                whatsapp: "Messaging and campaigns",
+                webhooks: "API and integrations",
+                security: "Access and protection",
+                notifications: "Operational alerts",
+                billing: "Plans and subscriptions",
+                logs: "Configuration history",
+              };
+
+              const features: Record<TabId, string[]> = {
+                general: ["Platform identity", "Timezone & defaults"],
+                connections: ["Live session monitoring", "Connection management"],
+                whatsapp: ["Campaign preferences", "Messaging controls"],
+                webhooks: ["Webhook endpoints", "API configuration"],
+                security: ["Access settings", "Account protection"],
+                notifications: ["Alert preferences", "Notifications"],
+                billing: ["Subscription settings", "Billing information"],
+                logs: ["Configuration changes", "Activity history"],
+              };
+
+              return (
+                <div
+                  key={tab.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={event => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setActiveTab(tab.id);
+                    }
+                  }}
+                  className="group flex h-full min-h-[235px] cursor-pointer flex-col rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-green-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600"
+                >
+                  <div className="mb-3 flex items-start justify-between">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-700">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <span className="text-xs font-medium text-gray-400 transition group-hover:text-green-700">
+                      ↗
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm font-semibold text-gray-900">
+                    {tab.label}
+                  </h3>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    {descriptions[tab.id]}
+                  </p>
+
+                  {tab.id === "connections" ? (
+                    <div className="mt-3 space-y-1.5 rounded-xl bg-gray-50 p-2.5 text-[11px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-gray-500">Health</span>
+                        <span
+                          role="status"
+                          className={
+                            connectionStatus === "connected"
+                              ? "font-semibold text-green-700"
+                              : connectionStatus === "disconnected"
+                                ? "font-semibold text-red-600"
+                                : connectionStatus === "pending"
+                                  ? "font-semibold text-amber-700"
+                                  : "font-medium text-gray-500"
+                          }
+                        >
+                          {connectionStatus === "connected"
+                            ? "● Healthy"
+                            : connectionStatus === "disconnected"
+                              ? "● Disconnected"
+                              : connectionStatus === "pending"
+                                ? "◌ Connecting"
+                                : connectionStatus === "loading"
+                                  ? "Checking..."
+                                  : "Unavailable"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="shrink-0 text-gray-500">
+                          WhatsApp
+                        </span>
+                        <span className="max-w-[130px] truncate font-mono text-gray-700">
+                          {connectedPhone || "—"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="shrink-0 text-gray-500">
+                          Last refresh
+                        </span>
+                        <span className="truncate text-gray-600">
+                          {connectionLastChecked || "—"}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-end pt-1">
+                        <button
+                          type="button"
+                          onClick={event => {
+                            event.stopPropagation();
+                            setConnectionRefreshKey(value => value + 1);
+                          }}
+                          disabled={connectionStatus === "loading"}
+                          className="rounded-lg border border-green-200 bg-white px-2.5 py-1 text-[11px] font-medium text-green-700 transition hover:bg-green-50 disabled:opacity-50"
+                        >
+                          {connectionStatus === "loading"
+                            ? "Checking..."
+                            : "↻ Refresh Status"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3 space-y-2 rounded-xl bg-gray-50 p-3">
+                      {features[tab.id].map(feature => (
+                        <div
+                          key={feature}
+                          className="flex items-center gap-2 text-[11px] text-gray-600"
+                        >
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-green-400" />
+                          <span>{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-auto flex items-center justify-between pt-3">
+                    <span className="text-xs font-semibold text-green-700 group-hover:underline">
+                      Open settings
+                    </span>
+                    <span className="text-sm text-green-700">→</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {settingsRole === "super-admin" && !selectedSettingsOrganization && (
+          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-gray-500">
+            Select an organization above to view settings cards.
+          </p>
+        )}
+
+        {activeTab && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-6"
+            role="presentation"
+            onMouseDown={event => {
+              if (event.target === event.currentTarget) setActiveTab(null);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={tabs.find(tab => tab.id === activeTab)?.label ?? "Settings"}
+              className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b px-5 py-4">
+                <div>
+                  <h2 className="text-lg font-semibold">
+                    {tabs.find(tab => tab.id === activeTab)?.label}
+                  </h2>
+                  <p className="text-xs text-gray-500">
+                    {settingsRole === "super-admin"
+                      ? settingsOrganizations.find(
+                          org => org._id === selectedSettingsOrganization
+                        )?.name || "Selected organization"
+                      : "Your organization"}
+                    {" · "}SurelySend settings
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={tabs.findIndex(tab => tab.id === activeTab) <= 0}
+                    onClick={() => {
+                      const index = tabs.findIndex(tab => tab.id === activeTab);
+                      if (index > 0) setActiveTab(tabs[index - 1].id);
+                    }}
+                    className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={tabs.findIndex(tab => tab.id === activeTab) >= tabs.length - 1}
+                    onClick={() => {
+                      const index = tabs.findIndex(tab => tab.id === activeTab);
+                      if (index >= 0 && index < tabs.length - 1) {
+                        setActiveTab(tabs[index + 1].id);
+                      }
+                    }}
+                    className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(null)}
+                  aria-label="Close settings"
+                  className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50"
+                >
+                  Close
+                </button>
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+                <main className="min-w-0 space-y-5">
+
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">{currentTab.label}</h2>
             <Badge variant="outline">SurelySend</Badge>
@@ -362,6 +1166,15 @@ export default function SettingsPage() {
             </Section>
           )}
 
+          {activeTab === "connections" && (
+            <Section
+              title="WhatsApp Connection"
+              description="Connect by QR code and view your setup status."
+            >
+              <WhatsAppConnectionsSettings selectedOrganizationId={selectedSettingsOrganization} />
+            </Section>
+          )}
+
           {activeTab === "whatsapp" && (
             <Section
               title="QR Campaign Settings"
@@ -407,6 +1220,10 @@ export default function SettingsPage() {
                 {qrSaving ? "Saving..." : "Save QR Settings"}
               </Button>
             </Section>
+          )}
+
+          {activeTab === "whatsapp" && (
+            <QrTestRecipientSettings />
           )}
 
           {activeTab === "whatsapp" && (
@@ -504,7 +1321,11 @@ export default function SettingsPage() {
           )}
 
           {activeTab === "logs" && <ActivityLogs />}
-        </main>
+                </main>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -131,7 +131,8 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
 
     if (
       !/^[1-9][0-9]{7,14}$/.test(allowedTestNumber) ||
-      !authorizedRecipient
+      !authorizedRecipient ||
+      recipient.phoneNumber.replace(/\D/g, "") !== allowedTestNumber
     ) {
       console.warn("[QR LIVE] Recipient not authorized for live testing", {
         runId,

@@ -35,6 +35,24 @@ export default function QrConnectionPanel({
     try {
       const result = await whatsAppQrApi.list(organizationId);
       setConnections(result.connections);
+      setSelectedId(previous => {
+        if (
+          previous &&
+          result.connections.some(item => item._id === previous)
+        ) {
+          return previous;
+        }
+
+        const preferred = [...result.connections].sort((a, b) => {
+          const score = (item: QrConnection) =>
+            (item.status === "connected" ? 10 : 0) +
+            (item.displayPhoneNumber?.trim() ? 1 : 0);
+
+          return score(b) - score(a);
+        })[0];
+
+        return preferred?._id ?? null;
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load connections");
     }
@@ -48,6 +66,19 @@ export default function QrConnectionPanel({
     try {
       const result = await whatsAppQrApi.status(id, organizationId);
       setSession(result.session);
+      setConnections(previous =>
+        previous.map(item =>
+          item._id === id
+            ? {
+                ...item,
+                status: result.session.status,
+                displayPhoneNumber:
+                  result.session.phone ||
+                  item.displayPhoneNumber,
+              }
+            : item
+        )
+      );
 
       if (result.session.status === "connected") {
         setQrImage(null);
@@ -213,13 +244,15 @@ export default function QrConnectionPanel({
           </p>
         </div>
 
-        <button
-          onClick={createConnection}
-          disabled={loading}
-          className="rounded-lg bg-[#00BF83] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-        >
-          Add Connection
-        </button>
+        {connections.length === 0 && (
+          <button
+            onClick={createConnection}
+            disabled={loading}
+            className="rounded-lg bg-[#00BF83] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          >
+            Connect WhatsApp
+          </button>
+        )}
       </div>
 
       {error && (
@@ -228,7 +261,9 @@ export default function QrConnectionPanel({
         </p>
       )}
 
-      {connections.map((connection) => (
+      {connections
+        .filter(connection => connection._id === selectedId)
+        .map((connection) => (
         <div
           key={connection._id}
           className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 p-4"
@@ -237,21 +272,43 @@ export default function QrConnectionPanel({
             <Smartphone className="size-5 text-gray-500" />
             <div>
               <p className="font-medium">{connection.name}</p>
-              <p className="text-xs text-gray-500">
-                {selectedId === connection._id && session
-                  ? session.status
-                  : connection.status}
-              </p>
+              {(() => {
+                const currentSession =
+                  selectedId === connection._id ? session : null;
+                const status = currentSession?.status ?? connection.status;
+                const phone = currentSession?.phone ??
+                  connection.displayPhoneNumber ?? "";
+                const connected = status === "connected";
+                const numberSaved = Boolean(
+                  connection.displayPhoneNumber?.trim()
+                );
+                const ready = connected && numberSaved;
+
+                return (
+                  <div className="mt-1 space-y-1 text-sm">
+                    <p className="text-gray-600">
+                      Number: {phone || "Not detected"}
+                    </p>
+                    <p className={ready ? "text-green-700" : "text-amber-700"}>
+                      Setup: {ready ? "Ready" : "Pending"}
+                    </p>
+                    <p>{connected ? "✓" : "○"} QR connected</p>
+                    <p>{numberSaved ? "✓" : "○"} Number saved</p>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
-          <button
-            onClick={() => void startConnection(connection._id)}
-            disabled={loading}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
-          >
-            Connect WhatsApp
-          </button>
+          {(session?.status ?? connection.status) !== "connected" && (
+            <button
+              onClick={() => void startConnection(connection._id)}
+              disabled={loading}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
+            >
+              Connect WhatsApp
+            </button>
+          )}
         </div>
       ))}
 
