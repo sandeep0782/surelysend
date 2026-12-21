@@ -26,6 +26,7 @@ export interface ICampaignRecipient extends Document {
   optedIn: boolean;
   optInSource?: string;
   optedInAt?: Date | null;
+  consentApprovedAt?: Date | null;
 
   status: CampaignRecipientStatus;
 
@@ -87,6 +88,10 @@ const CampaignRecipientSchema =
       },
 
       optedInAt: {
+        type: Date,
+        default: null,
+      },
+      consentApprovedAt: {
         type: Date,
         default: null,
       },

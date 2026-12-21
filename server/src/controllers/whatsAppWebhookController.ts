@@ -1,3 +1,4 @@
+import Contact from "../models/Contact";
 import type { Request, Response } from "express";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -237,6 +238,20 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
             },
           },
           { upsert: true },
+        );
+
+        await Contact.updateMany(
+          {
+            organization: event.organization,
+            phoneNumber: message.from,
+          },
+          {
+            $set: {
+              optedIn: false,
+              optInSource: "",
+              optedInAt: null,
+            },
+          },
         );
 
         await CampaignRecipient.updateMany(

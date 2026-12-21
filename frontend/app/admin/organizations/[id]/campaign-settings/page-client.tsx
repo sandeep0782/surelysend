@@ -15,6 +15,7 @@ type Settings = {
   maxRecipientsPerCampaign: number;
   sendIntervalSeconds: number;
   maxRecipientsPerDay: number;
+  defaultQrMessageFormat: "image-with-caption" | "product-preview";
 };
 
 const limits = {
@@ -88,6 +89,10 @@ export default function CampaignSettingsClient() {
         maxRecipientsPerCampaign: current.maxRecipientsPerCampaign,
         sendIntervalSeconds: current.sendIntervalSeconds,
         maxRecipientsPerDay: current.maxRecipientsPerDay,
+        defaultQrMessageFormat:
+          current.defaultQrMessageFormat === "product-preview"
+            ? "product-preview"
+            : "image-with-caption",
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load settings");
@@ -263,6 +268,74 @@ export default function CampaignSettingsClient() {
             })}
           </div>
 
+          <div className="border-t border-slate-200 pt-6">
+            <h3 className="text-lg font-semibold text-slate-900">
+              WhatsApp Message Type
+            </h3>
+            <p className="mt-2 text-sm text-slate-500">
+              Select the default format for this organization's
+              future QR WhatsApp campaigns.
+            </p>
+
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {[
+                {
+                  value: "image-with-caption",
+                  title: "Image + Caption",
+                  description:
+                    "Send the full product image with a clickable URL in the caption.",
+                },
+                {
+                  value: "product-preview",
+                  title: "Clickable Image",
+                  description:
+                    "Send a product preview. Tapping its thumbnail opens the product URL.",
+                },
+              ].map(option => {
+                const selected =
+                  settings.defaultQrMessageFormat === option.value;
+
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setSettings({
+                        ...settings,
+                        defaultQrMessageFormat: option.value as
+                          "image-with-caption" | "product-preview",
+                      });
+                      setSuccess("");
+                    }}
+                    className={
+                      "rounded-xl border-2 p-5 text-left transition " +
+                      (selected
+                        ? "border-emerald-600 bg-emerald-50"
+                        : "border-slate-200 bg-white hover:border-emerald-300")
+                    }
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-semibold text-slate-900">
+                        {option.title}
+                      </span>
+                      <span className={
+                        selected
+                          ? "text-sm font-semibold text-emerald-700"
+                          : "text-sm text-slate-400"
+                      }>
+                        {selected ? "Selected ✓" : "Select"}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm text-slate-500">
+                      {option.description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="flex justify-end border-t border-slate-100 pt-5">
             <button
               type="button"
@@ -273,7 +346,7 @@ export default function CampaignSettingsClient() {
               {saving
                 ? <Loader2 className="h-4 w-4 animate-spin" />
                 : <Save className="h-4 w-4" />}
-              Save Organization Limits
+              Save Organization Settings
             </button>
           </div>
         </div>

@@ -27,6 +27,7 @@ function EditCampaignContent({ organizationMode }: { organizationMode: boolean }
   const [qrConnections, setQrConnections] = useState<QrConnection[]>([]);
   const [whatsAppQrConnection, setWhatsAppQrConnection] = useState("");
   const [messageText, setMessageText] = useState("");
+  const [productUrl, setProductUrl] = useState("");
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -84,6 +85,7 @@ function EditCampaignContent({ organizationMode }: { organizationMode: boolean }
             : campaign.whatsAppQrConnection?._id ?? "",
         );
         setMessageText(campaign.messageText ?? "");
+        setProductUrl(campaign.productUrl ?? "");
 
 
         const [accountResult, qrResult] = await Promise.all([
@@ -258,6 +260,7 @@ function EditCampaignContent({ organizationMode }: { organizationMode: boolean }
         await (organizationMode ? organizationCampaignApi : campaignApi).update(campaignId, {
           whatsAppQrConnection,
           messageText: messageText.trim(),
+          productUrl: productUrl.trim(),
           headerImageUrl: headerImageUrl.trim(),
           name,
           description,
@@ -339,6 +342,13 @@ function EditCampaignContent({ organizationMode }: { organizationMode: boolean }
               <p className="text-xs text-muted-foreground">
                 Public HTTPS JPEG or PNG image URL.
               </p>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Product URL (optional)</label>
+              <input type="url" className="w-full rounded-md border bg-background p-3"
+                placeholder="https://mysmme.com/sarees/product-slug"
+                value={productUrl} onChange={(e) => setProductUrl(e.target.value)}
+                maxLength={2048} pattern="https?://.*" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">QR Connection</label>

@@ -39,6 +39,7 @@ export default function NewCampaignPage({
   const [headerImageUrl, setHeaderImageUrl] = useState("");
   const [templateName, setTemplateName] = useState("");
   const [messageText, setMessageText] = useState("");
+  const [productUrl, setProductUrl] = useState("");
   const [languageCode, setLanguageCode] = useState("en_US");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -195,6 +196,7 @@ export default function NewCampaignPage({
         templateVariables,
         headerTextVariables,
         headerImageUrl,
+        productUrl: senderType === "qr-session" ? productUrl.trim() : undefined,
       };
 
       if (organizationMode) {
@@ -385,6 +387,18 @@ export default function NewCampaignPage({
           </div>
         )}
 
+        {senderType === "qr-session" && (
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Product URL (optional)</label>
+            <input type="url" className="w-full rounded-md border bg-background p-3"
+              placeholder="https://mysmme.com/sarees/product-slug"
+              value={productUrl} onChange={(e) => setProductUrl(e.target.value)}
+              maxLength={2048} pattern="https?://.*" />
+            <p className="text-xs text-muted-foreground">
+              Added as a Shop Now link in the WhatsApp caption.
+            </p>
+          </div>
+        )}
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <Button

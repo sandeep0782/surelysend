@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Campaign from "../models/Campaign";
 import CampaignRun from "../models/CampaignRun";
 import CampaignRunRecipient from "../models/CampaignRunRecipient";
@@ -9,12 +10,46 @@ import {
   getQrEngineSessionById,
   sendQrEngineTestMessage,
   sendQrEngineImageMessage,
+  sendQrEngineProductPreview,
 } from "./whatsAppQrEngineService";
 import { QR_CAMPAIGN_CONFIG } from "./qrCampaignConfig";
-import {
-  getRequiredOrganizationQrSettings,
-} from "./organizationQrSettingsService.js";
+import { buildQrImageCaption } from "../utils/buildQrImageCaption";
+import { getRequiredOrganizationQrSettings } from "./organizationQrSettingsService.js";
 import { reserveCombinedQrCampaignQuota } from "./qrCampaignCombinedQuotaService";
+import {
+  getAuthorizedQrTestPhone,
+  qrConsentFilter,
+  qrRecipientConsentFilter,
+} from "./qrAuthorizedTestService";
+
+
+async function isAuthorizedQrRecipient(
+  organization: any,
+  campaign: any,
+  phoneNumber: string,
+): Promise<boolean> {
+  const db = mongoose.connection.db;
+  if (!db) return false;
+
+  const authorization = await db
+    .collection("qrproductionauthorizations")
+    .findOne({ organization, campaign });
+
+  if (!authorization || !Array.isArray(authorization.authorizedContacts)) {
+    return false;
+  }
+
+  const phone = phoneNumber.replace(/\D/g, "");
+
+  const contacts = await Contact.find({
+    organization,
+    _id: { $in: authorization.authorizedContacts },
+  }).select("phoneNumber").lean();
+
+  return contacts.some(
+    (contact) => contact.phoneNumber.replace(/\D/g, "") === phone,
+  );
+}
 
 const activeRuns = new Set<string>();
 
@@ -37,10 +72,10 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
     // Fail closed: every live run requires explicitly saved
     // settings for its own organization.
     const qrSettings = await getRequiredOrganizationQrSettings(
-      String(run.organization)
+      String(run.organization),
     );
 
-    if (run.totalRecipients > qrSettings.maxRecipientsPerCampaign) {
+    if (run.totalRecipients < 1 || run.totalRecipients > 100 || qrSettings.maxRecipientsPerCampaign < run.totalRecipients) {
       console.warn("[QR LIVE] Organization campaign limit exceeded", {
         runId,
         organizationId: String(run.organization),
@@ -53,15 +88,13 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
     const unresolved = await CampaignRunRecipient.findOne({
       campaignRun: run._id,
       organization: run.organization,
-      status: { $in: ["sending", "send_unknown"] },
+      status: "sending",
     }).select("_id status");
 
     if (run.qrProcessingRecipient || unresolved) {
       console.warn("[QR LIVE] Manual review required", {
         runId,
-        recipientId: String(
-          run.qrProcessingRecipient ?? unresolved?._id,
-        ),
+        recipientId: String(run.qrProcessingRecipient ?? unresolved?._id),
         status: unresolved?.status ?? "processing",
       });
       return;
@@ -117,27 +150,25 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
       return;
     }
 
-    // Test runs must include the original authorized test number.
-    // Every recipient must still pass the consent checks below.
-    const allowedTestNumber = (
-      process.env.QR_CAMPAIGN_TEST_PHONE ?? ""
-    ).replace(/\D/g, "");
 
-    const authorizedRecipient = await CampaignRunRecipient.exists({
+    const runRecipientCount = await CampaignRunRecipient.countDocuments({
       campaignRun: run._id,
       organization: run.organization,
-      phoneNumber: allowedTestNumber,
     });
 
+    const authorizedRecipient = await isAuthorizedQrRecipient(
+      run.organization,
+      campaign._id,
+      recipient.phoneNumber,
+    );
+
     if (
-      !/^[1-9][0-9]{7,14}$/.test(allowedTestNumber) ||
       !authorizedRecipient ||
-      recipient.phoneNumber.replace(/\D/g, "") !== allowedTestNumber
+      runRecipientCount !== run.totalRecipients ||
+      runRecipientCount < 1 ||
+      runRecipientCount > 100
     ) {
-      console.warn("[QR LIVE] Recipient not authorized for live testing", {
-        runId,
-        recipientId: String(recipient._id),
-      });
+      console.warn("[QR LIVE] Unauthorized recipient or run", { runId });
       return;
     }
 
@@ -152,17 +183,12 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
         campaign: campaign._id,
         organization: run.organization,
         phoneNumber: recipient.phoneNumber,
-        optedIn: true,
-        optedInAt: { $ne: null, $lte: now },
-        optInSource: { $exists: true, $nin: ["", null] },
+        ...qrRecipientConsentFilter(now),
       }),
       Contact.exists({
         organization: run.organization,
         phoneNumber: recipient.phoneNumber,
-        optedIn: true,
-        isActive: true,
-        optedInAt: { $ne: null, $lte: now },
-        optInSource: { $exists: true, $nin: ["", null] },
+        ...qrConsentFilter(now),
       }),
       WhatsAppSuppression.exists({
         organization: run.organization,
@@ -255,7 +281,7 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
             qrProcessingRecipient: null,
             qrProcessingStartedAt: null,
             nextSendAt: new Date(
-              Date.now() + QR_CAMPAIGN_CONFIG.pollIntervalMs
+              Date.now() + QR_CAMPAIGN_CONFIG.pollIntervalMs,
             ),
           },
         },
@@ -313,19 +339,140 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
       }
 
       const imageUrl = campaign.headerImageUrl?.trim();
+      const qrCaption = buildQrImageCaption(
+        campaign.messageText || "",
+        campaign.productUrl,
+      );
 
-      const result = imageUrl
-        ? await sendQrEngineImageMessage(
-            connection.sessionKey,
-            recipient.phoneNumber,
-            imageUrl,
-            campaign.messageText || "",
-          )
-        : await sendQrEngineTestMessage(
-            connection.sessionKey,
-            recipient.phoneNumber,
-            campaign.messageText,
-          );
+      const productUrl = campaign.productUrl?.trim();
+
+      const sendMode =
+        qrSettings.defaultQrMessageFormat === "product-preview" && productUrl
+          ? "product-preview"
+          : imageUrl
+            ? "image-with-caption"
+            : productUrl
+              ? "product-preview"
+              : "text";
+
+      console.log("[QR CAMPAIGN DEBUG]", {
+        campaignId: String(campaign._id),
+        campaignName: campaign.name,
+        hasProductUrl: Boolean(productUrl),
+        hasImage: Boolean(imageUrl),
+        configuredFormat: qrSettings.defaultQrMessageFormat,
+        sendMode,
+      });
+
+      // Final safety gate immediately before the QR engine call.
+      // Never send to a recipient whose authorization or consent changed.
+      const finalNow = new Date();
+
+      const [
+        finalAuthorizedPhone,
+        finalCampaignConsent,
+        finalMasterConsent,
+        finalSuppression,
+        finalCampaignActive,
+        finalRunActive,
+        finalRecipientCount,
+      ] = await Promise.all([
+        isAuthorizedQrRecipient(run.organization, campaign._id, recipient.phoneNumber),
+        CampaignRecipient.exists({
+          _id: recipient.recipient,
+          campaign: campaign._id,
+          organization: run.organization,
+          phoneNumber: recipient.phoneNumber,
+          ...qrRecipientConsentFilter(finalNow),
+        }),
+        Contact.exists({
+          organization: run.organization,
+          phoneNumber: recipient.phoneNumber,
+          ...qrConsentFilter(finalNow),
+        }),
+        WhatsAppSuppression.exists({
+          organization: run.organization,
+          phoneNumber: recipient.phoneNumber,
+        }),
+        Campaign.exists({
+          _id: campaign._id,
+          organization: run.organization,
+          status: "running",
+        }),
+        CampaignRun.exists({
+          _id: run._id,
+          organization: run.organization,
+          mode: "live",
+          status: "running",
+          qrProcessingRecipient: recipient._id,
+        }),
+        CampaignRunRecipient.countDocuments({
+          campaignRun: run._id,
+          organization: run.organization,
+        }),
+      ]);
+
+      if (
+        !finalAuthorizedPhone ||
+        !finalCampaignConsent ||
+        !finalMasterConsent ||
+        finalSuppression ||
+        !finalCampaignActive ||
+        !finalRunActive ||
+        finalRecipientCount !== run.totalRecipients || finalRecipientCount > 100
+      ) {
+        console.warn("[QR LIVE] Final safety validation failed", {
+          runId,
+          recipientId: String(recipient._id),
+        });
+
+        await CampaignRunRecipient.updateOne(
+          { _id: recipient._id, status: "sending" },
+          {
+            $set: {
+              status: "skipped",
+              failureReason: "Final QR authorization or consent check failed",
+            },
+          },
+        );
+
+        await CampaignRun.updateOne(
+          {
+            _id: run._id,
+            qrProcessingRecipient: recipient._id,
+          },
+          {
+            $set: {
+              qrProcessingRecipient: null,
+              qrProcessingStartedAt: null,
+            },
+          },
+        );
+
+        return;
+      }
+
+      const result =
+        sendMode === "product-preview" && productUrl
+          ? await sendQrEngineProductPreview(
+              connection.sessionKey,
+              recipient.phoneNumber,
+              productUrl,
+              qrCaption,
+              imageUrl || "",
+            )
+          : sendMode === "image-with-caption" && imageUrl
+            ? await sendQrEngineImageMessage(
+                connection.sessionKey,
+                recipient.phoneNumber,
+                imageUrl,
+                qrCaption,
+              )
+            : await sendQrEngineTestMessage(
+                connection.sessionKey,
+                recipient.phoneNumber,
+                qrCaption,
+              );
 
       if (!result.success || !result.messageId) {
         throw new Error("QR engine did not confirm a message ID");
@@ -413,7 +560,8 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
         {
           $set: {
             status: "send_unknown",
-            failureReason: error instanceof Error ? error.message : String(error),
+            failureReason:
+              error instanceof Error ? error.message : String(error),
           },
         },
       );

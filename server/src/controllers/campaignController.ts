@@ -38,6 +38,7 @@ const createCampaignSchema = z
       .url("Invalid header image URL")
       .or(z.literal(""))
       .optional(),
+        productUrl: z.string().trim().max(2048).url().refine(v => !v || /^https?:\/\//.test(v)).or(z.literal("")).optional(),
 
     templateName: z
       .string()
@@ -90,6 +91,7 @@ export async function createCampaign(req: Request, res: Response) {
       templateVariables,
       headerTextVariables,
       headerImageUrl,
+      productUrl,
     } = parsed.data;
 
     // Verify organization exists and is active.
@@ -177,6 +179,7 @@ export async function createCampaign(req: Request, res: Response) {
       templateVariables,
       headerTextVariables,
       headerImageUrl: headerImageUrl ?? "",
+      productUrl: senderType === "qr-session" ? productUrl ?? "" : "",
       status: "draft",
       totalRecipients: 0,
       sentCount: 0,
@@ -416,6 +419,7 @@ export async function updateCampaign(req: Request, res: Response) {
           .url("Invalid header image URL")
           .or(z.literal(""))
           .optional(),
+        productUrl: z.string().trim().max(2048).url().refine(v => !v || /^https?:\/\//.test(v)).or(z.literal("")).optional(),
         whatsAppAccount: objectIdSchema.optional(),
         whatsAppQrConnection: objectIdSchema.optional(),
         messageText: z.string().trim().max(4096).optional(),
@@ -526,7 +530,8 @@ export async function updateCampaign(req: Request, res: Response) {
       }
     } else {
       if (parsed.data.whatsAppQrConnection !== undefined ||
-          parsed.data.messageText !== undefined) {
+          parsed.data.messageText !== undefined ||
+          parsed.data.productUrl !== undefined) {
         return res.status(400).json({
           success: false,
           message: "Cloud API campaigns cannot use QR sender fields.",

@@ -24,6 +24,7 @@ export interface ICampaign extends Document {
   templateVariables: string[];
   headerTextVariables?: string[];
   headerImageUrl?: string;
+  productUrl?: string;
 
   status: CampaignStatus;
 
@@ -130,6 +131,13 @@ const CampaignSchema = new Schema<ICampaign>(
       trim: true,
       default: "",
       maxlength: 2000,
+    },
+
+    productUrl: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: 2048,
     },
 
     status: {

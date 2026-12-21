@@ -1,3 +1,4 @@
+import { bulkOptInContacts } from "../controllers/contactController";
 import { exportContacts } from "../controllers/contactExportController";
 import { importContacts } from "../controllers/contactImportController";
 import { campaignUpload } from "../middleware/campaignUpload";
@@ -51,6 +52,7 @@ router.post(
 
 router.get("/export", requireSuperAdmin, exportContacts);
 
+router.post("/bulk-opt-in", requireSuperAdmin, bulkOptInContacts);
 router.get("/", listContacts);
 router.post("/", requireContactWriteAccess, createContact);
 

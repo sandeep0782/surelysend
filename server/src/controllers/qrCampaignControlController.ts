@@ -82,11 +82,9 @@ export async function controlQrCampaign(req: Request, res: Response) {
         status: "send_unknown"
       }).session(session);
 
-      if (action === "resume" && unknownOutcome) {
-        throw new Error("MANUAL_REVIEW");
-      }
-
-      if (run.qrProcessingRecipient && !unknownOutcome) {
+      // A quarantined send_unknown recipient must never be retried,
+      // but must not block resuming other pending recipients.
+      if (run.qrProcessingRecipient) {
         throw new Error("IN_FLIGHT");
       }
 

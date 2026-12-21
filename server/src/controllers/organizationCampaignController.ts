@@ -122,6 +122,7 @@ const createSchema = z.object({
   templateVariables: z.array(z.string()).max(20).default([]),
   headerTextVariables: z.array(z.string()).max(5).default([]),
   headerImageUrl: z.string().trim().max(2000).optional(),
+  productUrl: z.string().trim().max(2048).url().refine(v => !v || /^https?:\/\//.test(v)).or(z.literal("")).optional(),
 }).strict();
 
 export async function createOrganizationCampaign(
@@ -238,6 +239,7 @@ export async function createOrganizationCampaign(
       templateVariables: data.templateVariables,
       headerTextVariables: data.headerTextVariables,
       headerImageUrl: data.headerImageUrl ?? "",
+      productUrl: data.senderType === "qr-session" ? data.productUrl ?? "" : "",
       status: "draft",
       totalRecipients: 0,
       createdBy: new Types.ObjectId(user.id),

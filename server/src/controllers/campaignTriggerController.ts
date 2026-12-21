@@ -8,6 +8,7 @@ import CampaignRunRecipient from "../models/CampaignRunRecipient";
 import Contact from "../models/Contact";
 import WhatsAppSuppression from "../models/WhatsAppSuppression";
 import { getRequiredOrganizationQrSettings } from "../services/organizationQrSettingsService";
+import { getAuthorizedQrTestPhone } from "../services/qrAuthorizedTestService";
 
 export async function triggerCampaign(req: Request, res: Response) {
   const campaignId = String(req.params.id);
@@ -115,7 +116,13 @@ export async function triggerCampaign(req: Request, res: Response) {
         campaign: campaign._id,
         organization: campaign.organization,
         optedIn: true,
-        optedInAt: { $lte: new Date() },
+        $or: [
+          { optedInAt: { $type: "date", $lte: new Date() } },
+          {
+            optInSource: "admin_verified_existing_consent",
+            consentApprovedAt: { $type: "date", $lte: new Date() },
+          },
+        ],
         optInSource: { $exists: true, $nin: ["", null] },
       })
         .session(session)
@@ -130,7 +137,15 @@ export async function triggerCampaign(req: Request, res: Response) {
           phoneNumber: { $in: phoneNumbers },
           optedIn: true,
           isActive: true,
-          optedInAt: { $lte: new Date() },
+          $or: [
+            { optedInAt: { $type: "date", $lte: new Date() } },
+            {
+              optInSource: "admin_verified_existing_consent",
+              consentApprovedAt: { $type: "date", $lte: new Date() },
+              consentStatus: "opted_in",
+            },
+          ],
+          consentStatus: { $ne: "opted_out" },
           optInSource: { $exists: true, $nin: ["", null] },
         })
           .session(session)
@@ -166,23 +181,52 @@ export async function triggerCampaign(req: Request, res: Response) {
         campaign.senderType === "qr-session" &&
         process.env.QR_CAMPAIGN_LIVE_ENABLED === "true";
 
+
+      let executionRecipients = eligibleRecipients;
+
       if (qrLiveEnabled) {
         const qrSettings = await getRequiredOrganizationQrSettings(
           String(campaign.organization),
         );
-        const testPhone = (process.env.QR_CAMPAIGN_TEST_PHONE ?? "").replace(
-          /\D/g,
-          "",
+
+        if (qrSettings.maxRecipientsPerCampaign < 100) {
+          throw new Error("QR_LIVE_TEST_NOT_AUTHORIZED");
+        }
+
+        const db = mongoose.connection.db;
+        if (!db) throw new Error("Database unavailable");
+
+        const authorization = await db
+          .collection("qrproductionauthorizations")
+          .findOne({
+            organization: campaign.organization,
+            campaign: campaign._id,
+          });
+
+        if (!authorization || !Array.isArray(authorization.authorizedContacts)) {
+          throw new Error("QR_LIVE_TEST_NOT_AUTHORIZED");
+        }
+
+        const authorizedIds = new Set(
+          authorization.authorizedContacts.map(String),
         );
 
-        if (
-          !/^[1-9][0-9]{7,14}$/.test(testPhone) ||
-          eligibleRecipients.length < 1 ||
-          eligibleRecipients.length > qrSettings.maxRecipientsPerCampaign ||
-          !eligibleRecipients.some(
-            (r) => r.phoneNumber.replace(/\D/g, "") === testPhone,
-          )
-        ) {
+        const authorizedPhones = new Set(
+          contacts
+            .filter((contact) => authorizedIds.has(String(contact._id)))
+            .map((contact) => contact.phoneNumber.replace(/\\D/g, "")),
+        );
+
+        const seen = new Set<string>();
+
+        executionRecipients = eligibleRecipients.filter((recipient) => {
+          const phone = recipient.phoneNumber.replace(/\\D/g, "");
+          if (!authorizedPhones.has(phone) || seen.has(phone)) return false;
+          seen.add(phone);
+          return true;
+        }).slice(0, 100);
+
+        if (executionRecipients.length !== 100) {
           throw new Error("QR_LIVE_TEST_NOT_AUTHORIZED");
         }
       }
@@ -210,7 +254,7 @@ export async function triggerCampaign(req: Request, res: Response) {
                 : process.env.CAMPAIGN_DRY_RUN === "false"
                   ? "live"
                   : "dry_run",
-            totalRecipients: eligibleRecipients.length,
+            totalRecipients: executionRecipients.length,
             triggeredBy: new Types.ObjectId(authUser.id),
           },
         ],
@@ -218,7 +262,7 @@ export async function triggerCampaign(req: Request, res: Response) {
       );
 
       await CampaignRunRecipient.insertMany(
-        eligibleRecipients.map((recipient) => ({
+        executionRecipients.map((recipient) => ({
           organization: campaign.organization,
           campaign: campaign._id,
           campaignRun: run._id,
@@ -233,7 +277,7 @@ export async function triggerCampaign(req: Request, res: Response) {
       return {
         runId: run._id,
         runNumber,
-        totalRecipients: eligibleRecipients.length,
+        totalRecipients: executionRecipients.length,
       };
     });
 

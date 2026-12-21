@@ -6,6 +6,7 @@ const {
   getSessionQr,
   sendSessionMessage,
   sendSessionImage,
+  sendSessionProductPreview,
 } = require("./sessionManager");
 
 const router = express.Router();
@@ -127,6 +128,58 @@ router.post("/:sessionId/send-image", express.json({ limit: "20kb" }), async (re
       phoneNumber,
       imageUrl,
       caption
+    );
+
+    return res.json({ success: true, message: result });
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+
+router.post("/:sessionId/send-product-preview", express.json({ limit: "20kb" }), async (req, res) => {
+  try {
+    const {
+      phoneNumber,
+      productUrl,
+      text = "",
+      imageUrl = "",
+    } = req.body || {};
+
+    if (
+      typeof phoneNumber !== "string" ||
+      !/^[1-9][0-9]{7,14}$/.test(phoneNumber)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid international phone number required",
+      });
+    }
+
+    if (typeof productUrl !== "string" || productUrl.length > 2048) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid product URL required",
+      });
+    }
+
+    if (typeof text !== "string" || text.length > 4096 ||
+        typeof imageUrl !== "string" || imageUrl.length > 2048) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid preview content",
+      });
+    }
+
+    const result = await sendSessionProductPreview(
+      req.params.sessionId,
+      phoneNumber,
+      productUrl,
+      text,
+      imageUrl
     );
 
     return res.json({ success: true, message: result });

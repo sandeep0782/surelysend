@@ -119,7 +119,7 @@ export async function getQrEngineSessionById(sessionId: string) {
   } catch (error) {
     if (
       error instanceof Error &&
-      error.message === "QR Engine request failed: HTTP 404"
+      /^QR Engine HTTP 404:/.test(error.message)
     ) {
       return {
         success: true,
@@ -194,6 +194,36 @@ export async function sendQrEngineImageMessage(
     `/internal/sessions/${sessionId}/send-image`,
     "POST",
     { phoneNumber, imageUrl, caption },
+  );
+
+  return {
+    success: result.success,
+    ...result.message,
+  };
+}
+
+
+export async function sendQrEngineProductPreview(
+  sessionId: string,
+  phoneNumber: string,
+  productUrl: string,
+  text: string,
+  imageUrl: string,
+) {
+  validateQrSessionId(sessionId);
+
+  const result = await requestQrEngine<{
+    success: boolean;
+    message: {
+      messageId: string;
+      recipient: string;
+      status: string;
+      type: string;
+    };
+  }>(
+    `/internal/sessions/${sessionId}/send-product-preview`,
+    "POST",
+    { phoneNumber, productUrl, text, imageUrl },
   );
 
   return {

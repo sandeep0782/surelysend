@@ -151,6 +151,7 @@ export const organizationCampaignApi = {
     input: {
       templateVariables?: string[];
       headerImageUrl?: string;
+      productUrl?: string;
       whatsAppAccount?: string;
       whatsAppQrConnection?: string;
       messageText?: string;

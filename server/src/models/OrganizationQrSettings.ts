@@ -1,7 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import {
-  QR_CAMPAIGN_SETTINGS_BOUNDS as B,
-} from "../services/qrCampaignSettingsBounds.js";
+import { QR_CAMPAIGN_SETTINGS_BOUNDS as B } from "../services/qrCampaignSettingsBounds.js";
 
 const organizationQrSettingsSchema = new Schema(
   {
@@ -16,6 +14,12 @@ const organizationQrSettingsSchema = new Schema(
       type: String,
       default: "custom",
       trim: true,
+    },
+    defaultQrMessageFormat: {
+      type: String,
+      enum: ["image-with-caption", "product-preview"],
+      default: "image-with-caption",
+      required: true,
     },
     authorizedTestContact: {
       type: Schema.Types.ObjectId,
@@ -46,12 +50,9 @@ const organizationQrSettingsSchema = new Schema(
       default: null,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export const OrganizationQrSettings =
   mongoose.models.OrganizationQrSettings ||
-  mongoose.model(
-    "OrganizationQrSettings",
-    organizationQrSettingsSchema
-  );
+  mongoose.model("OrganizationQrSettings", organizationQrSettingsSchema);

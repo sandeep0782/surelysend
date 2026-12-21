@@ -38,6 +38,9 @@ export default function ContactsPage() {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [importResult, setImportResult] = useState("");
+  const [bulkOptInBusy, setBulkOptInBusy] = useState(false);
+  const [bulkOptInResult, setBulkOptInResult] = useState("");
+
   const [consentTarget, setConsentTarget] = useState<Contact | null>(null);
   const [consentSource, setConsentSource] = useState("");
   const [consentDate, setConsentDate] = useState("");
@@ -374,6 +377,69 @@ export default function ContactsPage() {
 
           <button
             type="button"
+            disabled={bulkOptInBusy}
+            title={
+              "Update eligible contacts with existing consent records"
+            }
+            onClick={async () => {
+              const org = organizations.find(
+                o => o._id === organizationId
+              );
+
+              setBulkOptInBusy(true);
+              setBulkOptInResult("");
+
+              try {
+                const response = await fetch(
+                  "/api/proxy/contacts/bulk-opt-in",
+                  {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      organizationId,
+                      confirm: true,
+                    }),
+                  }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                  throw new Error(
+                    result.message || "Bulk opt-in failed"
+                  );
+                }
+
+                setBulkOptInResult(
+                  `Updated: ${result.updated ?? 0} | ` +
+                  `Suppressed excluded: ${
+                    result.excludedSuppressed ?? 0
+                  }`
+                );
+
+                setRefresh(v => v + 1);
+              } catch (err) {
+                setBulkOptInResult(
+                  err instanceof Error
+                    ? err.message
+                    : "Bulk opt-in failed"
+                );
+              } finally {
+                setBulkOptInBusy(false);
+              }
+            }}
+            className="rounded-lg border border-green-600 px-4 py-2 text-sm font-medium text-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {bulkOptInBusy
+              ? "Updating..."
+              : "Mark Verified Pending as Opted In"}
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setImportOrganization(organizationId);
               setImportSearch(
@@ -404,6 +470,11 @@ export default function ContactsPage() {
         <p className="mt-1 text-sm text-gray-500">
           Manage organization contacts and WhatsApp consent.
         </p>
+        {bulkOptInResult && (
+          <p role="status" className="mt-2 text-sm text-gray-700">
+            {bulkOptInResult}
+          </p>
+        )}
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -520,18 +591,26 @@ export default function ContactsPage() {
 )?.name || contact.organization}
                   </td>
                   <td className="px-4 py-3">
-                    {contact.optedIn ? (
-                      <span className="text-green-700">Opted in</span>
+                    {contact.consentStatus === "opted_out" ? (
+                      <span className="font-medium text-red-600">
+                        Opted Out
+                      </span>
+                    ) : contact.optedIn ? (
+                      <span className="font-medium text-green-700">
+                        Opted In
+                      </span>
                     ) : contact.isActive ? (
                       <button
                         type="button"
-                        className="text-indigo-600 underline hover:text-indigo-800"
+                        className="text-amber-700 underline hover:text-amber-900"
                         onClick={() => openConsent(contact)}
                       >
-                        Not opted in
+                        Pending Consent
                       </button>
                     ) : (
-                      "Not opted in"
+                      <span className="text-gray-500">
+                        Pending Consent
+                      </span>
                     )}
                   </td>
                   <td className="px-4 py-3">

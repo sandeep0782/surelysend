@@ -1,42 +1,38 @@
 import { Types } from "mongoose";
-import {
-  OrganizationQrSettings,
-} from "../models/OrganizationQrSettings.js";
-import {
-  DEFAULT_QR_CAMPAIGN_SETTINGS,
-} from "../models/PlatformSettings.js";
-import {
-  QR_CAMPAIGN_SETTINGS_BOUNDS as B,
-} from "./qrCampaignSettingsBounds.js";
+import { OrganizationQrSettings } from "../models/OrganizationQrSettings.js";
+import { DEFAULT_QR_CAMPAIGN_SETTINGS } from "../models/PlatformSettings.js";
+import { QR_CAMPAIGN_SETTINGS_BOUNDS as B } from "./qrCampaignSettingsBounds.js";
 
 export interface EffectiveOrganizationQrSettings {
   maxRecipientsPerCampaign: number;
   sendIntervalMs: number;
   maxRecipientsPerDay: number;
   planCode: string;
+  defaultQrMessageFormat: "image-with-caption" | "product-preview";
 }
 
 export async function getOrganizationQrSettings(
-  organizationId: string
+  organizationId: string,
 ): Promise<EffectiveOrganizationQrSettings> {
   if (!Types.ObjectId.isValid(organizationId)) {
     throw new Error("Invalid organization ID");
   }
 
-  const saved = await OrganizationQrSettings.findOne({
+  const saved = (await OrganizationQrSettings.findOne({
     organization: organizationId,
-  }).lean() as {
+  }).lean()) as {
     maxRecipientsPerCampaign?: number;
     sendIntervalSeconds?: number;
     maxRecipientsPerDay?: number;
     planCode?: string;
+    defaultQrMessageFormat?: "image-with-caption" | "product-preview";
   } | null;
 
   function bounded(
     value: unknown,
     fallback: number,
     min: number,
-    max: number
+    max: number,
   ): number {
     if (typeof value !== "number" || !Number.isInteger(value)) {
       return fallback;
@@ -49,21 +45,26 @@ export async function getOrganizationQrSettings(
       saved?.maxRecipientsPerCampaign,
       DEFAULT_QR_CAMPAIGN_SETTINGS.maxRecipientsPerCampaign,
       B.maxRecipientsPerCampaign.min,
-      B.maxRecipientsPerCampaign.max
+      B.maxRecipientsPerCampaign.max,
     ),
-    sendIntervalMs: bounded(
-      saved?.sendIntervalSeconds,
-      DEFAULT_QR_CAMPAIGN_SETTINGS.sendIntervalSeconds,
-      B.sendIntervalSeconds.min,
-      B.sendIntervalSeconds.max
-    ) * 1000,
+    sendIntervalMs:
+      bounded(
+        saved?.sendIntervalSeconds,
+        DEFAULT_QR_CAMPAIGN_SETTINGS.sendIntervalSeconds,
+        B.sendIntervalSeconds.min,
+        B.sendIntervalSeconds.max,
+      ) * 1000,
     maxRecipientsPerDay: bounded(
       saved?.maxRecipientsPerDay,
       DEFAULT_QR_CAMPAIGN_SETTINGS.maxRecipientsPerDay,
       B.maxRecipientsPerDay.min,
-      B.maxRecipientsPerDay.max
+      B.maxRecipientsPerDay.max,
     ),
     planCode: saved?.planCode || "unassigned",
+    defaultQrMessageFormat:
+      saved?.defaultQrMessageFormat === "product-preview"
+        ? "product-preview"
+        : "image-with-caption",
   };
 }
 
@@ -76,19 +77,20 @@ export async function getOrganizationQrSettings(
  * Missing, invalid, or unavailable settings prevent sending.
  */
 export async function getRequiredOrganizationQrSettings(
-  organizationId: string
+  organizationId: string,
 ): Promise<EffectiveOrganizationQrSettings> {
   if (!Types.ObjectId.isValid(organizationId)) {
     throw new Error("QR_ORGANIZATION_INVALID");
   }
 
-  const saved = await OrganizationQrSettings.findOne({
+  const saved = (await OrganizationQrSettings.findOne({
     organization: organizationId,
-  }).lean() as {
+  }).lean()) as {
     maxRecipientsPerCampaign?: number;
     sendIntervalSeconds?: number;
     maxRecipientsPerDay?: number;
     planCode?: string;
+    defaultQrMessageFormat?: "image-with-caption" | "product-preview";
   } | null;
 
   if (!saved) {
@@ -120,5 +122,9 @@ export async function getRequiredOrganizationQrSettings(
     sendIntervalMs: values.sendIntervalSeconds! * 1000,
     maxRecipientsPerDay: values.maxRecipientsPerDay!,
     planCode: saved.planCode || "custom",
+    defaultQrMessageFormat:
+      saved?.defaultQrMessageFormat === "product-preview"
+        ? "product-preview"
+        : "image-with-caption",
   };
 }

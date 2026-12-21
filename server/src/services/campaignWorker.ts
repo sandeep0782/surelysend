@@ -59,6 +59,11 @@ async function pollCampaignQueue(): Promise<void> {
         .lean();
 
       for (const qrRun of qrRuns) {
+        console.log("[QR WORKER DEBUG] Selected run", {
+          runId: qrRun._id.toString(),
+          mode: qrRun.mode,
+          liveEnabled: process.env.QR_CAMPAIGN_LIVE_ENABLED,
+        });
         try {
           if (qrRun.mode === "live") {
             if (process.env.QR_CAMPAIGN_LIVE_ENABLED === "true") {
@@ -86,10 +91,7 @@ async function pollCampaignQueue(): Promise<void> {
       } catch (error) {
         console.error("[CAMPAIGN WORKER ERROR]", {
           runId: run._id.toString(),
-          error:
-            error instanceof Error
-              ? error.message
-              : String(error),
+          error: error instanceof Error ? error.message : String(error),
         });
       }
     }

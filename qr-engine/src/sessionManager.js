@@ -405,6 +405,90 @@ async function sendSessionImage(sessionId, phoneNumber, imageUrl, caption = "") 
 }
 
 
+
+async function sendSessionProductPreview(
+  sessionId,
+  phoneNumber,
+  productUrl,
+  text = "",
+  imageUrl = ""
+) {
+  validateSessionId(sessionId);
+
+  const session = sessions.get(sessionId);
+  if (!session || session.status !== "connected" || !session.socket) {
+    throw new Error("WhatsApp session is not connected");
+  }
+
+  const phone = String(phoneNumber).replace(/\D/g, "");
+  if (!/^[1-9][0-9]{7,14}$/.test(phone)) {
+    throw new Error("Invalid international phone number");
+  }
+
+  const url = new URL(productUrl);
+  if (!["https:", "http:"].includes(url.protocol)) {
+    throw new Error("Invalid product URL");
+  }
+
+  const messageText = String(text || "").trim();
+  const finalText = messageText.includes(url.toString())
+    ? messageText
+    : [messageText, url.toString()].filter(Boolean).join("\n\n");
+
+  if (finalText.length > 4096) {
+    throw new Error("Product preview message exceeds 4096 characters");
+  }
+
+  const preview = {
+    canonicalUrl: url.toString(),
+    "matched-text": url.toString(),
+    title: "View Product on MYSMME",
+    description: "Tap to view this product and shop online.",
+  };
+
+  if (imageUrl && /^https:\/\//i.test(imageUrl)) {
+    try {
+      const { downloadImage } = require("./downloadImage");
+      const sharp = require("sharp");
+      const imageBuffer = await downloadImage(imageUrl);
+
+      preview.jpegThumbnail = await sharp(imageBuffer)
+        .resize(400, 400, {
+          fit: "contain",
+          position: "centre",
+          background: { r: 255, g: 255, b: 255, alpha: 1 },
+          withoutEnlargement: true,
+        })
+        .jpeg({ quality: 85 })
+        .toBuffer();
+    } catch (error) {
+      console.warn(
+        "[QR PREVIEW] Thumbnail unavailable:",
+        error.message
+      );
+    }
+  }
+
+  const result = await session.socket.sendMessage(
+    `${phone}@s.whatsapp.net`,
+    {
+      text: finalText,
+      linkPreview: preview,
+    }
+  );
+
+  if (!result?.key?.id) {
+    throw new Error("WhatsApp did not return a message ID");
+  }
+
+  return {
+    messageId: result.key.id,
+    recipient: phone,
+    status: "sent",
+    type: "product-preview",
+  };
+}
+
 function restoreSavedSessions() {
   const entries = fs.readdirSync(authRoot, {
     withFileTypes: true,
@@ -453,4 +537,5 @@ module.exports = {
   destroyAllSessions,
   sendSessionMessage,
   sendSessionImage,
+  sendSessionProductPreview,
 };

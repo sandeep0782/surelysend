@@ -25,6 +25,7 @@ export interface CreateCampaignInput {
   templateVariables?: string[];
   headerTextVariables?: string[];
   headerImageUrl?: string;
+  productUrl?: string;
   organization: string;
   senderType?: "cloud-api" | "qr-session";
   whatsAppAccount?: string;
@@ -170,6 +171,7 @@ export const campaignApi = {
         templateVariables?: string[];
         headerTextVariables?: string[];
         headerImageUrl?: string;
+  productUrl?: string;
         status: string;
         organization: { _id: string; name: string };
         whatsAppAccount?: {
@@ -192,6 +194,7 @@ export const campaignApi = {
     input: {
       templateVariables?: string[];
       headerImageUrl?: string;
+  productUrl?: string;
       whatsAppAccount?: string;
       whatsAppQrConnection?: string;
       messageText?: string;

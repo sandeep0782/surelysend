@@ -19,6 +19,8 @@ export interface IContact extends Document {
   optedIn: boolean;
   optInSource: string;
   optedInAt: Date | null;
+  consentApprovedAt: Date | null;
+  consentStatus: string;
 
   isActive: boolean;
 
@@ -108,6 +110,15 @@ const ContactSchema = new Schema<IContact>(
     optedInAt: {
       type: Date,
       default: null,
+    },
+    consentApprovedAt: {
+      type: Date,
+      default: null,
+    },
+    consentStatus: {
+      type: String,
+      enum: ["pending", "opted_in", "opted_out"],
+      default: "pending",
     },
 
     isActive: {

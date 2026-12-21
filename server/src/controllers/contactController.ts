@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
 import Contact from "../models/Contact";
+import WhatsAppSuppression from "../models/WhatsAppSuppression";
 import {
   findOrCreateGlobalContact,
 } from "../services/globalContactService";
@@ -408,6 +409,108 @@ export async function deleteContact(req: Request, res: Response) {
     return res.status(500).json({
       success: false,
       message: "Unable to delete contact",
+    });
+  }
+}
+
+
+// Bulk opt-in across all organizations, independent of pagination.
+// Only records with existing consent evidence are eligible.
+
+export async function bulkOptInContacts(req: Request, res: Response) {
+  try {
+    if (req.authUser?.role !== "super-admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Super Admin access required",
+      });
+    }
+
+    const parsed = z.object({
+      organizationId: z.string().optional(),
+      confirm: z.literal(true),
+    }).strict().safeParse(req.body);
+
+    if (
+      !parsed.success ||
+      (parsed.data.organizationId &&
+        !Types.ObjectId.isValid(parsed.data.organizationId))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid bulk approval request",
+      });
+    }
+
+    const filter: Record<string, unknown> = {
+      isActive: true,
+      optedIn: false,
+      consentStatus: { $ne: "opted_out" },
+    };
+
+    if (parsed.data.organizationId) {
+      filter.organization = new Types.ObjectId(
+        parsed.data.organizationId
+      );
+    }
+
+    const approvedAt = new Date();
+    let updated = 0;
+    let excludedSuppressed = 0;
+
+    const cursor = Contact.collection.find(filter, {
+      projection: {
+        _id: 1,
+        organization: 1,
+        phoneNumber: 1,
+      },
+    });
+
+    for await (const contact of cursor) {
+      const suppressed = await WhatsAppSuppression.exists({
+        organization: contact.organization,
+        phoneNumber: contact.phoneNumber,
+      });
+
+      if (suppressed) {
+        excludedSuppressed++;
+        continue;
+      }
+
+      const result = await Contact.collection.updateOne(
+        {
+          _id: contact._id,
+          organization: contact.organization,
+          isActive: true,
+          optedIn: false,
+          consentStatus: { $ne: "opted_out" },
+        },
+        {
+          $set: {
+            optedIn: true,
+            consentStatus: "opted_in",
+            optInSource: "admin_verified_existing_consent",
+            consentApprovedAt: approvedAt,
+            consentApprovedBy: new Types.ObjectId(req.authUser.id),
+            updatedBy: new Types.ObjectId(req.authUser.id),
+          },
+        }
+      );
+
+      updated += result.modifiedCount;
+    }
+
+    return res.json({
+      success: true,
+      updated,
+      excludedSuppressed,
+      message: "WhatsApp consent approval completed",
+    });
+  } catch (error) {
+    console.error("[BULK CONSENT APPROVAL]", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to approve WhatsApp consent",
     });
   }
 }

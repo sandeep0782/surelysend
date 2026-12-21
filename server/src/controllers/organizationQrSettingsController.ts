@@ -81,11 +81,14 @@ export async function updateOrganizationQrSettingsController(
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
-      Object.keys(body).length !== 4 ||
+      Object.keys(body).length !== 5 ||
       Object.keys(body).some(
-        key => ![...keys, "planCode"].includes(key)
+        key => ![...keys, "planCode", "defaultQrMessageFormat"].includes(key)
       ) ||
       typeof body.planCode !== "string" ||
+      !["image-with-caption", "product-preview"].includes(
+        body.defaultQrMessageFormat
+      ) ||
       !/^[a-z0-9][a-z0-9-]{0,49}$/.test(body.planCode) ||
       !keys.every(key =>
         isValidQrCampaignSetting(key, body[key])
@@ -111,6 +114,9 @@ export async function updateOrganizationQrSettingsController(
       maxRecipientsPerCampaign: body.maxRecipientsPerCampaign,
       sendIntervalSeconds: body.sendIntervalSeconds,
       maxRecipientsPerDay: body.maxRecipientsPerDay,
+      defaultQrMessageFormat: body.defaultQrMessageFormat as
+        | "image-with-caption"
+        | "product-preview",
     };
 
     await OrganizationQrSettings.findOneAndUpdate(

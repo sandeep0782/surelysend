@@ -181,9 +181,16 @@ function CampaignRecipientsContent({
   const eligibleContacts = masterContacts.filter(
     (c) => c.isActive && c.optedIn &&
       Boolean(c.optInSource?.trim()) &&
-      Boolean(c.optedInAt) &&
-      !Number.isNaN(new Date(c.optedInAt || "").getTime()) &&
-      new Date(c.optedInAt || "").getTime() <= Date.now()
+      c.consentStatus !== "opted_out" &&
+      (
+        (Boolean(c.optedInAt) &&
+          !Number.isNaN(new Date(c.optedInAt || "").getTime()) &&
+          new Date(c.optedInAt || "").getTime() <= Date.now()) ||
+        (c.optInSource === "admin_verified_existing_consent" &&
+          Boolean(c.consentApprovedAt) &&
+          !Number.isNaN(new Date(c.consentApprovedAt || "").getTime()) &&
+          new Date(c.consentApprovedAt || "").getTime() <= Date.now())
+      )
   );
 
   const allPageSelected = eligibleContacts.length > 0 &&
@@ -227,20 +234,103 @@ function CampaignRecipientsContent({
     }
   }
 
-  async function addSelectedMasterContacts() {
-    if (!campaignId || selectedContacts.length === 0) return;
-    setAddingContacts(true);
+  const isEligibleMasterContact = (c: Contact) => {
+    if (!c.isActive || !c.optedIn ||
+        c.consentStatus === "opted_out" ||
+        !c.optInSource?.trim()) return false;
+
+    const date =
+      c.optInSource === "admin_verified_existing_consent"
+        ? c.consentApprovedAt
+        : c.optedInAt;
+
+    if (!date) return false;
+
+    const timestamp = new Date(date).getTime();
+    return Number.isFinite(timestamp) && timestamp <= Date.now();
+  };
+
+  async function selectAllMasterContacts() {
+    if (!campaignId || !canManageRecipients || loadingContacts ||
+        addingContacts) return;
+
+    const organizationId = selectedCampaign?.organization?._id;
+
+    if (!organizationMode && !organizationId) {
+      setContactError("Select a campaign organization first");
+      return;
+    }
+
+    setLoadingContacts(true);
     setContactError("");
     setContactMessage("");
 
     try {
-      const result = await recipientApi.fromContacts(
-        campaignId,
-        selectedContacts
-      );
+      const ids: string[] = [];
+      let pageNumber = 1;
+      let totalPages = 1;
+
+      do {
+        const result = await contactApi.list({
+          ...(organizationMode ? {} : { organizationId }),
+          page: pageNumber,
+          limit: 100,
+          search: contactSearch,
+        });
+
+        ids.push(
+          ...result.contacts
+            .filter(isEligibleMasterContact)
+            .map((contact) => contact._id)
+        );
+
+        totalPages = result.pagination.totalPages;
+        pageNumber++;
+      } while (pageNumber <= totalPages);
+
+      setSelectedContacts([...new Set(ids)]);
       setContactMessage(
-        `Added: ${result.inserted}, Duplicates: ${result.duplicates}, Eligible: ${result.eligible}`
+        `${new Set(ids).size} eligible contacts selected. Click Add Selected to Campaign.`
       );
+    } catch (err) {
+      setContactError(
+        err instanceof Error ? err.message : "Unable to select contacts"
+      );
+    } finally {
+      setLoadingContacts(false);
+    }
+  }
+
+  async function addSelectedMasterContacts() {
+    if (!campaignId || selectedContacts.length === 0 || addingContacts) return;
+
+    setAddingContacts(true);
+    setContactError("");
+    setContactMessage("");
+
+    let inserted = 0;
+    let duplicates = 0;
+    let eligible = 0;
+
+    try {
+      for (let i = 0; i < selectedContacts.length; i += 500) {
+        const batch = selectedContacts.slice(i, i + 500);
+
+        const result = await recipientApi.fromContacts(campaignId, batch);
+
+        inserted += result.inserted;
+        duplicates += result.duplicates;
+        eligible += result.eligible;
+
+        setContactMessage(
+          `Processing ${Math.min(i + 500, selectedContacts.length)} / ${selectedContacts.length}`
+        );
+      }
+
+      setContactMessage(
+        `Completed. Added: ${inserted}, Duplicates: ${duplicates}, Eligible: ${eligible}`
+      );
+
       setSelectedContacts([]);
       await loadRecipients(campaignId, 1);
     } catch (err) {
@@ -490,6 +580,14 @@ function CampaignRecipientsContent({
           <p className="text-sm text-muted-foreground">
             Total contacts: {contactTotal} | Selected: {selectedContacts.length}
           </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!canManageRecipients || loadingContacts || addingContacts}
+            onClick={() => void selectAllMasterContacts()}
+          >
+            Select All Eligible Contacts
+          </Button>
           <Button
             type="button"
             disabled={!canManageRecipients || addingContacts || selectedContacts.length === 0}

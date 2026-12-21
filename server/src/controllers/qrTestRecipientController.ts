@@ -5,6 +5,7 @@ import WhatsAppSuppression from "../models/WhatsAppSuppression.js";
 import { Organization } from "../models/Organization.js";
 import { OrganizationQrSettings } from "../models/OrganizationQrSettings.js";
 import { logActivity } from "../services/activityLogService.js";
+import { qrConsentFilter } from "../services/qrAuthorizedTestService.js";
 
 function resolveOrganization(req: Request): string | null {
   const auth = req.authUser;
@@ -86,9 +87,17 @@ export async function getQrTestRecipient(req: Request, res: Response) {
     const eligible =
       contact.isActive &&
       contact.optedIn &&
-      !!contact.optedInAt &&
-      contact.optedInAt <= now &&
+      contact.consentStatus !== "opted_out" &&
       !!contact.optInSource?.trim() &&
+      (
+        (!!contact.optedInAt && contact.optedInAt <= now) ||
+        (
+          contact.optInSource === "admin_verified_existing_consent" &&
+          contact.consentStatus === "opted_in" &&
+          !!contact.consentApprovedAt &&
+          contact.consentApprovedAt <= now
+        )
+      ) &&
       !suppressed;
 
     return res.json({
@@ -132,10 +141,7 @@ export async function updateQrTestRecipient(req: Request, res: Response) {
     const contact = await Contact.findOne({
       _id: body.contactId,
       organization: organizationId,
-      isActive: true,
-      optedIn: true,
-      optedInAt: { $ne: null, $lte: new Date() },
-      optInSource: { $exists: true, $nin: ["", null] },
+      ...qrConsentFilter(new Date()),
     });
 
     if (!contact || !contact.optInSource.trim()) {
@@ -253,18 +259,17 @@ export async function listEligibleQrTestContacts(
 
     const contacts = await Contact.find({
       organization: organizationId,
-      isActive: true,
-      optedIn: true,
-      optedInAt: { $ne: null, $lte: new Date() },
-      optInSource: { $exists: true, $nin: ["", null] },
-      ...(search
-        ? {
-            $or: [
-              { name: { $regex: escaped, $options: "i" } },
-              { phoneNumber: { $regex: escaped } },
-            ],
-          }
-        : {}),
+      $and: [
+        qrConsentFilter(new Date()),
+        ...(search
+          ? [{
+              $or: [
+                { name: { $regex: escaped, $options: "i" } },
+                { phoneNumber: { $regex: escaped } },
+              ],
+            }]
+          : []),
+      ],
     })
       .select("_id name phoneNumber")
       .sort({ createdAt: -1 })

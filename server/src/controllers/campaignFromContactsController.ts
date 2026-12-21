@@ -65,7 +65,17 @@ export async function addCampaignFromContacts(req: Request, res: Response) {
       organization: campaign.organization,
       isActive: true,
       optedIn: true,
-      optedInAt: { $ne: null, $lte: new Date() },
+      $or: [
+          {
+            optedInAt: { $type: "date", $lte: new Date() },
+          },
+          {
+            optInSource: "admin_verified_existing_consent",
+            consentApprovedAt: { $type: "date", $lte: new Date() },
+            consentStatus: "opted_in",
+          },
+        ],
+        consentStatus: { $ne: "opted_out" },
       optInSource: { $exists: true, $nin: ["", null] },
     }).lean();
 
@@ -104,6 +114,7 @@ export async function addCampaignFromContacts(req: Request, res: Response) {
             optedIn: true,
             optInSource: contact.optInSource,
             optedInAt: contact.optedInAt,
+            consentApprovedAt: contact.consentApprovedAt,
             status: "pending",
           },
         },
