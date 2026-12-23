@@ -8,9 +8,7 @@ import {
   Building2,
   Megaphone,
   ContactRound,
-  Smartphone,
   Settings,
-  MessageSquareText,
   ShieldCheck,
   FileText,
   MessagesSquare,
@@ -54,11 +52,6 @@ const workspaceItems = [
     title: "Organizations",
     href: "/admin/organizations",
     icon: Building2,
-  },
-  {
-    title: "WhatsApp Integration",
-    href: "/admin/whatsapp-setup",
-    icon: Smartphone,
   },
   {
     title: "Master Contacts",

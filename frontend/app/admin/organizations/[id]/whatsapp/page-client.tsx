@@ -1,88 +1,41 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useParams } from "next/navigation";
-import { ArrowLeft, Cloud, QrCode } from "lucide-react";
-import MetaOnboardingPage from "@/app/admin/meta-onboarding/page-client";
-import QrConnectionPanel from "@/components/whatsapp/qr-connection-panel";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import WhatsAppSetupPage from "@/app/admin/whatsapp-setup/page-client";
+import { whatsAppAccountApi, type WhatsAppAccount } from "@/lib/whatsapp-account-api";
+import { useOrganizationDashboard } from "../organization-dashboard-shell";
 
-type ConnectionMethod = "api" | "qr";
+type SavedAccount = WhatsAppAccount & { metaAppConnection?: string | null };
 
-function OrganizationWhatsAppContent() {
-  const { id } = useParams<{ id: string }>();
-  const [method, setMethod] = useState<ConnectionMethod | null>(null);
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">
-          WhatsApp Connections
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Connect WhatsApp using Meta Cloud API or QR Code.
-        </p>
-      </div>
-
-      {!method ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          <button
-            onClick={() => setMethod("api")}
-            className="rounded-xl border bg-white p-6 text-left transition hover:border-green-500"
-          >
-            <Cloud className="mb-4 size-8 text-green-600" />
-            <h2 className="font-semibold">Meta Cloud API</h2>
-            <p className="mt-2 text-sm text-gray-500">
-              Official WhatsApp Business API for campaigns,
-              templates and messaging.
-            </p>
-            <span className="mt-4 inline-block text-sm font-medium text-green-700">
-              Connect via API
-            </span>
-          </button>
-
-          <button
-            onClick={() => setMethod("qr")}
-            className="rounded-xl border bg-white p-6 text-left transition hover:border-green-500"
-          >
-            <QrCode className="mb-4 size-8 text-green-600" />
-            <h2 className="font-semibold">Scan QR Code</h2>
-            <p className="mt-2 text-sm text-gray-500">
-              Link an existing WhatsApp account using
-              WhatsApp Linked Devices.
-            </p>
-            <span className="mt-4 inline-block text-sm font-medium text-green-700">
-              Connect via QR
-            </span>
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-5">
-          <button
-            onClick={() => setMethod(null)}
-            className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
-          >
-            <ArrowLeft className="size-4" />
-            Change connection method
-          </button>
-
-          {method === "api" ? (
-            <MetaOnboardingPage
-              key={id}
-              fixedOrganizationId={id}
-            />
-          ) : (
-            <QrConnectionPanel organizationId={id} />
-          )}
-        </div>
-      )}
+function OtherSavedAccounts({ organizationId }: { organizationId: string }) {
+  const [accounts, setAccounts] = useState<SavedAccount[]>([]);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    whatsAppAccountApi.list(organizationId).then(({ accounts }) => {
+      if (!cancelled) setAccounts((accounts as SavedAccount[]).filter(a => !a.metaAppConnection || !a.isActive));
+    }).catch(() => { if (!cancelled) setError(true); });
+    return () => { cancelled = true; };
+  }, [organizationId]);
+  if (!accounts.length && !error) return null;
+  return <section className="rounded-xl border bg-white p-5">
+    <h2 className="mb-3 text-base font-semibold">Other saved accounts</h2>
+    {error && <p role="alert" className="text-sm text-red-700">Unable to load legacy or inactive accounts.</p>}
+    <div className="space-y-2">
+      {accounts.map(a => <div key={a._id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+        <div><p className="text-sm font-medium">{a.name} · {a.displayPhoneNumber}</p><p className="text-xs text-slate-500">{!a.metaAppConnection ? "Legacy connection" : "Inactive account"} · {a.status}</p></div>
+        <Link href={"/admin/accounts/" + a._id} className="rounded-lg border px-3 py-2 text-sm">Account details</Link>
+      </div>)}
     </div>
-  );
+  </section>;
 }
 
 export default function OrganizationWhatsAppPage() {
-  return (
-    <Suspense fallback={<div className="p-6">Loading...</div>}>
-      <OrganizationWhatsAppContent />
-    </Suspense>
-  );
+  const organization = useOrganizationDashboard();
+  return <div key={organization._id} className="space-y-5">
+    {organization.status === "active" ? <WhatsAppSetupPage key={organization._id} fixedOrganizationId={organization._id} /> :
+      <p className="rounded-xl border bg-white p-5 text-sm text-slate-600">Activate this organization before configuring an official WhatsApp connection.</p>}
+    <OtherSavedAccounts organizationId={organization._id} />
+  </div>;
 }

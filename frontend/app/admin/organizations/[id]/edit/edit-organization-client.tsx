@@ -150,7 +150,7 @@ export default function EditOrganizationClient() {
         </h1>
 
         <p className="mt-1 text-[13px] text-[#858590]">
-          Update organization information and status.
+          Update organization business and contact information.
         </p>
       </div>
 

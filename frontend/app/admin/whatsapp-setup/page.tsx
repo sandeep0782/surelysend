@@ -1,6 +1,5 @@
-import PageClient from "./page-client";
-export const instant = false;
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <PageClient />;
+  redirect("/admin/organizations");
 }

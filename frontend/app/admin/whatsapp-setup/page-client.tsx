@@ -48,12 +48,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   </section>;
 }
 
-export default function WhatsAppSetupPage() {
+export default function WhatsAppSetupPage({
+  fixedOrganizationId,
+}: { fixedOrganizationId?: string } = {}) {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [apps, setApps] = useState<App[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
-  const [org, setOrg] = useState("");
+  const [org, setOrg] = useState(fixedOrganizationId ?? "");
   const [appId, setAppId] = useState("");
   const [appName, setAppName] = useState("");
   const [metaId, setMetaId] = useState("");
@@ -69,6 +71,8 @@ export default function WhatsAppSetupPage() {
   const [scopeLoading, setScopeLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [replacementSecret, setReplacementSecret] = useState("");
+  const [renameApp, setRenameApp] = useState("");
   const app = apps.find(a => a._id === appId && ownerId(a.organization) === org);
   const account = accounts.find(a => a._id === accountId && ownerId(a.organization) === org && a.metaAppConnection === appId);
   const scopedApps = apps.filter(a => ownerId(a.organization) === org && a.isActive);
@@ -85,6 +89,20 @@ export default function WhatsAppSetupPage() {
         if (cancelled) return;
         setOrganizations(o.filter(x => x.status === "active"));
         setApps(a.connections);
+        if (fixedOrganizationId) {
+          const selected = o.find(
+            x => x._id === fixedOrganizationId && x.status === "active"
+          );
+          if (!selected) {
+            setOrg("");
+            setError("Organization must be active before configuration.");
+          } else {
+            const existing = a.connections.filter(
+              x => ownerId(x.organization) === fixedOrganizationId && x.isActive
+            );
+            if (existing.length === 1) setAppId(existing[0]._id);
+          }
+        }
       })
       .catch(() => { if (!cancelled) setError("Unable to load setup. Sign in as Super Admin and reload."); })
       .finally(() => { if (!cancelled) setBusy(""); });
@@ -92,7 +110,10 @@ export default function WhatsAppSetupPage() {
   }, []);
 
   useEffect(() => {
-    if (!org || !appId) return;
+    if (!org || !appId) {
+      setScopeLoading(false);
+      return;
+    }
     let cancelled = false;
     setScopeLoading(true);
     const query = new URLSearchParams({ organizationId: org, metaAppConnectionId: appId });
@@ -112,6 +133,9 @@ export default function WhatsAppSetupPage() {
   }, [org, appId]);
 
   function resetScope() {
+    setScopeLoading(false);
+    setReplacementSecret("");
+    setRenameApp("");
     setAccountId(""); setAccounts([]); setPortfolios([]); setBusinessId("");
     setDiscovery(null); setPhoneId(""); setToken(""); setSecret("");
     setSendingToken(""); setVerifyToken(""); setError(""); setNotice("");
@@ -178,7 +202,9 @@ export default function WhatsAppSetupPage() {
   }
   async function discover() {
     if (!/^\d+$/.test(businessId.trim())) throw new Error("Enter a valid Business Portfolio ID.");
-    const current = await ensureApp();
+    if (!app || token.trim())
+      throw new Error("Save Meta configuration first.");
+    const current = app;
     const result = await fetchMetaBusinessDetails(org, current._id, businessId.trim());
     setDiscovery(result);
     setSendingToken("");
@@ -187,10 +213,8 @@ export default function WhatsAppSetupPage() {
     setNotice("Meta business details retrieved. Select the number to register.");
   }
   async function connect(id: string, current: App) {
-    if (token.trim()) {
-      const updatedApp = await ensureApp();
-      if (updatedApp._id !== current._id) throw new Error("Meta App changed. Reload setup.");
-    }
+    if (token.trim())
+      throw new Error("Save Meta configuration first.");
     const value = await refreshAccount(id, current._id);
     if (!value.isActive) throw new Error("The selected number is inactive.");
     if (value.status !== "connected") {
@@ -208,10 +232,10 @@ export default function WhatsAppSetupPage() {
     setNotice("Phone connection verified. Complete the webhook checks below.");
   }
 
-  return <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
+  return <div className={fixedOrganizationId ? "space-y-5" : "mx-auto max-w-5xl space-y-5 p-4 md:p-6"}>
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">WhatsApp Integration</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{fixedOrganizationId ? "Official WhatsApp API" : "WhatsApp Integration"}</h1>
         <p className="mt-1 text-sm text-slate-600">Connect an official WhatsApp number or resume a saved setup.</p>
       </div>
       <span className={"rounded-full px-3 py-1.5 text-sm font-medium " + (ready ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700")}>{ready ? "Connection verified" : "Setup incomplete"}</span>
@@ -219,12 +243,12 @@ export default function WhatsAppSetupPage() {
     {busy && <p role="status" className="rounded-lg bg-slate-100 p-3 text-sm">{busy}…</p>}
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-    <Section title="Organization and Meta App">
+    <Section title="1. Organization, Meta App and Access Token">
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Organization"><select className={input} value={org} disabled={locked} onChange={e => chooseOrg(e.target.value)}>
+        {!fixedOrganizationId && <Field label="Organization"><select className={input} value={org} disabled={locked || !!fixedOrganizationId} onChange={e => chooseOrg(e.target.value)}>
           <option value="">Select organization</option>
           {organizations.map(o => <option key={o._id} value={o._id}>{o.name}</option>)}
-        </select></Field>
+        </select></Field>}
         <Field label="Meta App"><select className={input} value={appId} disabled={!org || locked} onChange={e => chooseApp(e.target.value)}>
           <option value="">Register new Meta App</option>
           {scopedApps.map(a => <option key={a._id} value={a._id}>{a.appName} — {a.metaAppId}</option>)}
@@ -234,23 +258,28 @@ export default function WhatsAppSetupPage() {
           <Field label="Meta App ID"><input className={input} inputMode="numeric" value={metaId} disabled={locked} onChange={e => setMetaId(e.target.value)} /></Field>
           <Field label="App Secret"><input className={input} type="password" autoComplete="new-password" value={secret} disabled={locked} onChange={e => setSecret(e.target.value)} /></Field>
         </>}
-        {org && <Field label={app?.discoveryTokenConfigured ? "Access token (saved; enter only to replace)" : "Meta access token"}>
-          <input className={input} type="password" autoComplete="new-password" value={token} disabled={locked} onChange={e => setToken(e.target.value)} placeholder={app?.discoveryTokenConfigured ? "Saved securely" : "Paste system user access token"} />
+        {org && <Field label={app?.discoveryTokenConfigured ? "Meta Access Token (saved; enter only to replace)" : "Meta Access Token"}>
+          <input className={input} type="password" autoComplete="new-password" value={token} disabled={locked} onChange={e => setToken(e.target.value)} placeholder={app?.discoveryTokenConfigured ? "Saved securely" : "Paste permanent access token from Meta"} />
         </Field>}
       </div>
+      {org && <p className="mt-3 text-xs text-slate-600">
+        Generate the access token in Meta with business_management,
+        whatsapp_business_management and whatsapp_business_messaging
+        permissions. Save it here, not in the webhook verify token field.
+      </p>}
       {org && <div className="mt-4 flex flex-wrap gap-2">
         <button className={secondary} disabled={locked || (!!app && !token.trim())} onClick={() => void run("Saving Meta configuration", async () => { await ensureApp(); setNotice("Meta configuration saved."); })}>Save Meta configuration</button>
         {app && <a className={secondary} target="_blank" rel="noreferrer" href={"https://developers.facebook.com/apps/" + encodeURIComponent(app.metaAppId) + "/"}>Open Meta App ↗</a>}
       </div>}
     </Section>
 
-    <Section title="Business portfolio and WhatsApp number">
+    <Section title="2. Business Portfolio and WhatsApp Number">
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Business Portfolio ID">
           <input className={input} list="saved-meta-portfolios" inputMode="numeric" value={businessId} disabled={!org || locked} onChange={e => { setBusinessId(e.target.value); setDiscovery(null); setPhoneId(""); }} />
           <datalist id="saved-meta-portfolios">{portfolios.map(p => <option key={p.businessPortfolioId} value={p.businessPortfolioId}>{p.businessName || p.businessPortfolioId}</option>)}</datalist>
         </Field>
-        <div className="flex items-end"><button className={primary} disabled={!org || !businessId.trim() || locked} onClick={() => void run("Retrieving numbers from Meta", discover)}>Find WhatsApp numbers</button></div>
+        <div className="flex items-end"><button className={primary} disabled={!app || !!token.trim() || !businessId.trim() || locked} onClick={() => void run("Retrieving numbers from Meta", discover)}>Find WhatsApp numbers</button></div>
       </div>
       {discovery && <div className="mt-4 rounded-lg border p-3">
         <p className="mb-3 text-sm font-semibold">{discovery.businessName || "Meta Business Portfolio"}</p>
@@ -272,7 +301,7 @@ export default function WhatsAppSetupPage() {
         })}>Register &amp; connect selected number</button>
       </div>}
       {app && <div className="mt-5 space-y-3">
-        <Field label="Already registered numbers">
+        <Field label="Saved WhatsApp Accounts">
           <select className={input} value={accountId} disabled={locked} onChange={e => { setAccountId(e.target.value); setSendingToken(""); setNotice(""); setError(""); }}>
             <option value="">{scopeLoading ? "Loading saved numbers…" : "Select registered number"}</option>
             {scopedAccounts.map(a => <option key={a._id} value={a._id}>{a.displayPhoneNumber} — {a.name} ({a.status})</option>)}
@@ -286,33 +315,34 @@ export default function WhatsAppSetupPage() {
           </details>}
           <div className="flex flex-wrap gap-2">
             {account.status !== "connected" && <button className={primary} disabled={locked} onClick={() => void run("Connecting registered account", async () => { await connect(account._id, app); })}>Connect &amp; verify</button>}
-            <button className={secondary} disabled={locked} onClick={() => void run("Verifying saved account", async () => { try { await whatsAppAccountApi.verify(account._id); } finally { await refreshAccount(account._id, app._id); } setNotice("Saved account verified."); })}>Verify saved account</button>
-            <Link className={secondary} href={"/admin/accounts/" + account._id}>Account details / test message</Link>
+            {account.status === "connected" && <button className={secondary} disabled={locked} onClick={() => void run("Verifying saved account", async () => { try { await whatsAppAccountApi.verify(account._id); } finally { await refreshAccount(account._id, app._id); } setNotice("Saved account verified."); })}>Verify saved account</button>}
+            <Link className={secondary} href={"/admin/accounts/" + account._id}>Account details</Link>
           </div>
         </>}
       </div>}
     </Section>
 
-    {app && <Section title="Webhook configuration">
+    {app && <Section title="3. Webhook Configuration">
       <p className="mb-4 text-sm text-slate-600">Copy the callback URL and verify token into this Meta App's WhatsApp webhook settings, then subscribe to messages. Afterwards verify the subscription here.</p>
       <Field label="Callback URL"><div className="flex gap-2">
         <input className={input} readOnly value={"https://surelysend.com" + app.callbackPath} />
         <button className={secondary} onClick={() => void navigator.clipboard.writeText("https://surelysend.com" + app.callbackPath).then(() => setNotice("Callback URL copied.")).catch(() => setError("Copy the URL manually."))}>Copy</button>
       </div></Field>
       <div className="mt-3">
-        {verifyToken ? <Field label="Verify token (shown once)"><div className="flex gap-2">
+        {verifyToken ? <Field label="Webhook Verify Token (shown once)"><div className="flex gap-2">
           <input className={input} readOnly type="text" value={verifyToken} />
           <button className={secondary} onClick={() => void navigator.clipboard.writeText(verifyToken).then(() => setNotice("Verify token copied.")).catch(() => setError("Copy the token manually."))}>Copy</button>
         </div></Field> : <p className="text-sm text-slate-600">The existing verify token is not retrievable. Generate a replacement only if you no longer have it.</p>}
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
+        {app.status !== "verified" && !verifyToken &&
         <button className={secondary} disabled={locked} onClick={() => {
           if (!window.confirm("Generate a replacement token? The old verification token will become invalid. Update Meta's webhook configuration afterwards.")) return;
           void run("Generating webhook token", async () => {
             const result = await api<AppResponse>("/meta-app-connections/" + app._id + "/rotate-webhook-token", "POST");
             setVerifyToken(result.webhookVerifyToken || ""); putApp(result.connection);
           });
-        }}>Generate new verify token</button>
+        }}>Generate new verify token</button>}
         <a className={secondary} target="_blank" rel="noreferrer" href={"https://developers.facebook.com/apps/" + encodeURIComponent(app.metaAppId) + "/"}>Configure in Meta ↗</a>
         <button className={primary} disabled={locked} onClick={() => void run("Checking webhook", async () => {
           const result = await api<AppResponse>("/meta-app-connections/" + app._id);
@@ -329,11 +359,52 @@ export default function WhatsAppSetupPage() {
         <p>WABA subscription: <strong>{account?.webhookSubscribed ? "Verified" : "Pending"}</strong></p>
       </div>
     </Section>}
-    <details className="rounded-xl border bg-white p-4 text-sm">
-      <summary className="cursor-pointer font-medium">Advanced settings</summary>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link className={secondary} href="/admin/meta-app-connections">Manage Meta Apps</Link>
-        <Link className={secondary} href="/admin/meta-onboarding">Manage business onboarding</Link>
+    <details className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+      <summary className="cursor-pointer font-medium">Advanced Meta App settings</summary>
+      <div className="mt-4 space-y-4">
+        {app && app.isActive && <>
+          <Field label="Change App name">
+            <div className="flex flex-wrap gap-2">
+              <input className={input + " flex-1"} value={renameApp} maxLength={120} placeholder={app.appName} disabled={locked} onChange={e => setRenameApp(e.target.value)} />
+              <button className={secondary} disabled={locked || renameApp.trim().length < 2} onClick={() => void run("Updating App name", async () => {
+                const result = await api<AppResponse>("/meta-app-connections/" + app._id, "PATCH", { appName: renameApp.trim() });
+                putApp(result.connection); setRenameApp(""); setNotice("App name updated.");
+              })}>Save name</button>
+            </div>
+          </Field>
+          <Field label="Replace App Secret">
+            <div className="flex flex-wrap gap-2">
+              <input className={input + " flex-1"} type="password" autoComplete="new-password" placeholder="New Meta App Secret" value={replacementSecret} disabled={locked} onChange={e => setReplacementSecret(e.target.value)} />
+              <button className={secondary} disabled={locked || !/^[a-f0-9]{32}$/i.test(replacementSecret.trim())} onClick={() => {
+                if (!window.confirm("Replace the stored App Secret? An incorrect secret can interrupt webhook processing.")) return;
+                void run("Replacing App Secret", async () => {
+                  await api("/meta-app-connections/" + app._id + "/app-secret", "PATCH", { appSecret: replacementSecret.trim() });
+                  setReplacementSecret(""); setNotice("App Secret replaced. Verify the saved access token and webhook.");
+                });
+              }}>Replace secret</button>
+            </div>
+          </Field>
+          <button className={secondary + " text-red-700"} disabled={locked} onClick={() => {
+            if (!window.confirm("Deactivate this Meta App? Its accounts will no longer be eligible for sending.")) return;
+            void run("Deactivating Meta App", async () => {
+              const result = await api<AppResponse>("/meta-app-connections/" + app._id, "PATCH", { isActive: false });
+              putApp(result.connection); chooseApp(""); setNotice("Meta App deactivated.");
+            });
+          }}>Deactivate selected app</button>
+        </>}
+        {apps.filter(a => ownerId(a.organization) === org && !a.isActive).map(a => (
+          <div key={a._id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+            <div><strong>{a.appName}</strong><p className="text-xs text-slate-500">{a.metaAppId} · Inactive</p></div>
+            <button className={secondary} disabled={locked} onClick={() => {
+              if (!window.confirm("Reactivate this Meta App?")) return;
+              void run("Reactivating Meta App", async () => {
+                const result = await api<AppResponse>("/meta-app-connections/" + a._id, "PATCH", { isActive: true });
+                putApp(result.connection); chooseApp(a._id); setNotice("Meta App reactivated.");
+              });
+            }}>Reactivate</button>
+          </div>
+        ))}
+        {!app && !apps.some(a => ownerId(a.organization) === org && !a.isActive) && <p className="text-slate-500">Select or register a Meta App to manage it.</p>}
       </div>
     </details>
   </div>;

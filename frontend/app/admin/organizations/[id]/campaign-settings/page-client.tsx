@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import QrConnectionPanel from "@/components/whatsapp/qr-connection-panel";
+import { useOrganizationDashboard } from "../organization-dashboard-shell";
 import {
-  ArrowLeft,
   Save,
   Settings2,
   ShieldCheck,
@@ -42,9 +43,8 @@ const fields = [
   },
 ] as const;
 
-export default function CampaignSettingsClient() {
+function CampaignLimits() {
   const params = useParams();
-  const router = useRouter();
   const id = String(params.id ?? "");
 
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -158,15 +158,7 @@ export default function CampaignSettingsClient() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-12">
-      <button
-        type="button"
-        onClick={() => router.push(`/admin/organizations/${id}`)}
-        className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to organization
-      </button>
+    <div className="space-y-6">
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex items-start gap-4">
@@ -179,7 +171,7 @@ export default function CampaignSettingsClient() {
               SurelySend / Organization Settings
             </p>
             <h1 className="mt-1 text-2xl font-bold text-slate-900">
-              Campaign Limits
+              QR Campaign Limits
             </h1>
             <p className="mt-2 text-sm text-slate-500">
               {organizationName || "Organization"} — configure QR campaign
@@ -346,11 +338,23 @@ export default function CampaignSettingsClient() {
               {saving
                 ? <Loader2 className="h-4 w-4 animate-spin" />
                 : <Save className="h-4 w-4" />}
-              Save Organization Settings
+              Save QR Campaign Settings
             </button>
           </div>
         </div>
       ) : null}
     </div>
   );
+}
+
+
+export default function CampaignSettingsClient() {
+  const organization = useOrganizationDashboard();
+  return <div className="space-y-5" key={organization._id}>
+    {organization.status === "active" ? <section className="rounded-xl border bg-white p-5">
+      <h2 className="mb-4 text-base font-semibold">QR connections</h2>
+      <QrConnectionPanel organizationId={organization._id} />
+    </section> : <p className="rounded-xl border bg-white p-5 text-sm text-slate-600">QR connection setup is unavailable for inactive organizations.</p>}
+    <CampaignLimits />
+  </div>;
 }
