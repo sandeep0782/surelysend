@@ -134,8 +134,12 @@ async function startServer() {
   try {
     await connectDB();
 
-    // Start background campaign processing.
-    startCampaignWorker();
+    // Allow API-only development and maintenance processes.
+    if (process.env.CAMPAIGN_WORKER_ENABLED !== "false") {
+      startCampaignWorker();
+    } else {
+      console.log("[CAMPAIGN WORKER] Disabled by configuration.");
+    }
 
     app.listen(PORT, HOST, () => {
       console.log(`SurelySend API running at http://${HOST}:${PORT}`);
