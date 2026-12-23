@@ -1,5 +1,6 @@
 import { decryptWhatsAppToken } from "./metaWhatsAppService";
 import WhatsAppAccount from "../models/WhatsAppAccount";
+import { assertMetaAppEligible } from "./metaAppEligibilityService";
 
 const GRAPH_API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
 
@@ -61,6 +62,15 @@ export async function sendWhatsAppTemplate({
   if (!account) {
     throw new WhatsAppSendError(
       "Connected WhatsApp account not found.",
+      "rejected",
+    );
+  }
+
+  try {
+    await assertMetaAppEligible(account);
+  } catch {
+    throw new WhatsAppSendError(
+      "Meta App or organization is inactive or unavailable.",
       "rejected",
     );
   }
@@ -171,13 +181,12 @@ export async function sendWhatsAppTemplate({
             },
           }),
           signal: controller.signal,
+          redirect: "error",
         },
       );
     } catch (error) {
       throw new WhatsAppSendError(
-        error instanceof Error
-          ? error.message
-          : "Network error contacting Meta.",
+        "Meta network request failed.",
         "uncertain",
       );
     }
@@ -196,13 +205,12 @@ export async function sendWhatsAppTemplate({
 
     if (!response.ok) {
       throw new WhatsAppSendError(
-        data.error?.message || "Meta rejected the WhatsApp message.",
+        "Meta rejected the WhatsApp message.",
         "rejected",
         response.status,
         data.error?.code,
         data.error?.error_subcode,
         data.error?.fbtrace_id,
-        data.error?.error_data,
       );
     }
 
@@ -268,6 +276,15 @@ export async function sendWhatsAppText({
     );
   }
 
+  try {
+    await assertMetaAppEligible(account);
+  } catch {
+    throw new WhatsAppSendError(
+      "Meta App or organization is inactive or unavailable.",
+      "rejected",
+    );
+  }
+
   const token = decryptWhatsAppToken({
     accessTokenEncrypted: account.accessTokenEncrypted,
     accessTokenIv: account.accessTokenIv,
@@ -300,11 +317,12 @@ export async function sendWhatsAppText({
             },
           }),
           signal: abort.signal,
+          redirect: "error",
         },
       );
     } catch (error) {
       throw new WhatsAppSendError(
-        error instanceof Error ? error.message : "Meta network error.",
+        "Meta network request failed.",
         "uncertain",
       );
     }
@@ -323,13 +341,12 @@ export async function sendWhatsAppText({
 
     if (!response.ok) {
       throw new WhatsAppSendError(
-        data.error?.message || "Meta rejected the reply.",
+        "Meta rejected the reply.",
         "rejected",
         response.status,
         data.error?.code,
         data.error?.error_subcode,
         data.error?.fbtrace_id,
-        data.error?.error_data,
       );
     }
 

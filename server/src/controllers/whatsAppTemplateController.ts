@@ -2,6 +2,10 @@ import type { Request, Response } from "express";
 import { Types } from "mongoose";
 import WhatsAppAccount from "../models/WhatsAppAccount";
 import { decryptWhatsAppToken } from "../services/metaWhatsAppService";
+import {
+  assertMetaAppEligible,
+  MetaAppEligibilityError,
+} from "../services/metaAppEligibilityService";
 
 export async function listApprovedTemplates(req: Request, res: Response) {
   try {
@@ -66,6 +70,19 @@ export async function listApprovedTemplates(req: Request, res: Response) {
       });
     }
 
+    try {
+      await assertMetaAppEligible(account);
+    } catch (error) {
+      if (error instanceof MetaAppEligibilityError) {
+        return res.status(403).json({
+          success: false,
+          message: error.message,
+        });
+      }
+
+      throw error;
+    }
+
     const token = decryptWhatsAppToken(account);
     const version = process.env.META_GRAPH_API_VERSION || "v23.0";
 
@@ -97,7 +114,7 @@ export async function listApprovedTemplates(req: Request, res: Response) {
           metaError: {
             code: data.error?.code,
             type: data.error?.type,
-            message: data.error?.message,
+            message: "Meta rejected the template request.",
           },
         });
       }
@@ -132,7 +149,7 @@ export async function listApprovedTemplates(req: Request, res: Response) {
 
     return res.json({ success: true, templates });
   } catch (error) {
-    console.error("[LIST WHATSAPP TEMPLATES ERROR]", error);
+    console.error("[LIST WHATSAPP TEMPLATES ERROR] Request failed.");
     return res.status(500).json({
       success: false,
       message: "Unable to load WhatsApp templates.",

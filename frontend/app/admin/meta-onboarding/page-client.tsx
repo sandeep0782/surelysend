@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MetaAppSelect } from "@/components/meta/meta-app-select";
 import { saveMetaPortfolio } from "@/lib/meta-business-portfolio-api";
 import { fetchMetaBusinessDetails } from "@/lib/meta-business-discovery-api";
 import { organizationApi, type Organization } from "@/lib/organization-api";
@@ -13,7 +14,8 @@ export default function MetaOnboardingPage({
 } = {}) {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = useState(fixedOrganizationId || "");
-  const [portfolioId, setPortfolioId] = useState("1794162795121616");
+  const [portfolioId, setPortfolioId] = useState("");
+  const [metaAppConnectionId, setMetaAppConnectionId] = useState("");
   const [organizationsLoading, setOrganizationsLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -47,22 +49,16 @@ export default function MetaOnboardingPage({
   useEffect(() => {
     organizationApi.list()
       .then((items) => {
-        setOrganizations(items);
-        if (!fixedOrganizationId) {
-          setOrganizationId(
-            items.find((item) => item.name.toLowerCase() === "mysmme")?._id
-            || items[0]?._id
-            || ""
-          );
-        }
+        setOrganizations(items.filter(item => item.status === "active"));
+
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Unable to load organizations"))
       .finally(() => setOrganizationsLoading(false));
   }, []);
 
   const handleFetch = async () => {
-    if (!organizationId || !portfolioId.trim()) {
-      setError("Select an organization and enter a Portfolio ID.");
+    if (!organizationId || !metaAppConnectionId || !portfolioId.trim()) {
+      setError("Select an organization, Meta App and Business Portfolio ID.");
       return;
     }
     setFetching(true);
@@ -74,7 +70,8 @@ export default function MetaOnboardingPage({
 
     try {
       const data = await fetchMetaBusinessDetails(
-        "",
+        organizationId,
+        metaAppConnectionId,
         portfolioId.trim(),
       );
       const accounts = await whatsAppAccountApi.list();
@@ -88,7 +85,11 @@ export default function MetaOnboardingPage({
   };
 
   const handleSave = async () => {
-    if (!result || loading || saved) return;
+    if (
+      !result || loading || saved ||
+      !organizationId || !metaAppConnectionId ||
+      !selectedWabaId || !selectedPhoneId
+    ) return;
 
     setSaving(true);
     setError("");
@@ -96,6 +97,7 @@ export default function MetaOnboardingPage({
     try {
       await saveMetaPortfolio(
         organizationId,
+        metaAppConnectionId,
         portfolioId.trim(),
         selectedPhoneId,
       );
@@ -109,80 +111,13 @@ export default function MetaOnboardingPage({
     }
   };
 
-  useEffect(() => {
-    const initializeFacebook = () => {
-      (window as any).FB?.init({
-        appId: "1064263583103853",
-        cookie: true,
-        xfbml: false,
-        version: "v23.0",
-      });
-    };
-
-    (window as any).fbAsyncInit = initializeFacebook;
-
-    if ((window as any).FB) {
-      initializeFacebook();
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://connect.facebook.net/en_US/sdk.js";
-    script.async = true;
-    script.defer = true;
-    script.id = "facebook-jssdk";
-    document.body.appendChild(script);
-  }, []);
-
-  const launchEmbeddedSignup = () => {
-    const FB = (window as any).FB;
-
-    if (!FB) {
-      alert("Facebook SDK is not loaded.");
-      return;
-    }
-
-    FB.login(
-      (response: any) => {
-        console.log("Meta Embedded Signup response:", response);
-      },
-      {
-        config_id: "1739367437557183",
-        response_type: "code",
-        override_default_response_type: true,
-        extras: {
-          setup: {},
-        },
-      },
-    );
-  };
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Meta Embedded Signup</h1>
+        <h1 className="text-2xl font-semibold">Meta Business Onboarding</h1>
         <p className="mt-2 text-sm text-gray-500">
           Connect an organization's WhatsApp Business Account securely through
           Meta.
-        </p>
-      </div>
-
-      <div className="rounded-lg border bg-white p-6">
-        <h2 className="text-lg font-medium">Connect WhatsApp Business</h2>
-
-        <p className="mt-2 text-sm text-gray-500">
-          Authorize your Meta Business Portfolio to connect WhatsApp Business
-          Accounts and phone numbers.
-        </p>
-
-        <button
-          type="button"
-          onClick={launchEmbeddedSignup}
-          className="mt-5 rounded-md bg-blue-600 px-5 py-2.5 text-white disabled:opacity-50"
-        >
-          Connect with Facebook
-        </button>
-        <p className="mt-3 text-xs text-gray-400">
-          Meta authorization will be enabled in the next step.
         </p>
       </div>
 
@@ -201,6 +136,8 @@ export default function MetaOnboardingPage({
               value={organizationId}
               onChange={(e) => {
                 setOrganizationId(e.target.value);
+                setMetaAppConnectionId("");
+                setPortfolioId("");
                 resetFetchedData();
               }}
               disabled={!!fixedOrganizationId || organizationsLoading || loading}
@@ -214,6 +151,17 @@ export default function MetaOnboardingPage({
               ))}
             </select>
           </div>
+
+          <MetaAppSelect
+            organizationId={organizationId}
+            value={metaAppConnectionId}
+            disabled={loading}
+            onChange={value => {
+              setMetaAppConnectionId(value);
+              setPortfolioId("");
+              resetFetchedData();
+            }}
+          />
 
           <div>
             <label htmlFor="meta-portfolio-id" className="block text-sm font-medium">
@@ -236,7 +184,7 @@ export default function MetaOnboardingPage({
         <button
           type="button"
           onClick={handleFetch}
-          disabled={loading || organizationsLoading || !organizationId || !portfolioId.trim()}
+          disabled={loading || organizationsLoading || !organizationId || !metaAppConnectionId || !portfolioId.trim()}
           className="mt-4 rounded-md bg-blue-600 px-5 py-2.5 text-white disabled:opacity-50"
         >
           {fetching ? "Fetching..." : "Fetch Details"}
@@ -256,6 +204,7 @@ export default function MetaOnboardingPage({
                 <label className="block text-sm font-medium">Select WABA</label>
                 <select
                   value={selectedWabaId}
+                  disabled={loading}
                   onChange={(e) => {
                     setSelectedWabaId(e.target.value);
                     setSelectedPhoneId("");
@@ -279,6 +228,7 @@ export default function MetaOnboardingPage({
                   </label>
                   <select
                     value={selectedPhoneId}
+                    disabled={loading}
                     onChange={(e) => {
                       setSelectedPhoneId(e.target.value);
                       setSaved(false);

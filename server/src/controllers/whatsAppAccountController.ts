@@ -1,9 +1,18 @@
+import {
+  assertSendingTokenOwnership,
+} from "../services/metaAccountCredentialService";
+
 import type { Request, Response } from "express";
 import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 import { createCipheriv, randomBytes } from "node:crypto";
 
 import WhatsAppAccount from "../models/WhatsAppAccount";
+import MetaAppConnection from "../models/MetaAppConnection";
+import {
+  assertMetaAppEligible,
+  MetaAppEligibilityError,
+} from "../services/metaAppEligibilityService";
 import { Organization } from "../models/Organization";
 import {
   decryptWhatsAppToken,
@@ -15,6 +24,10 @@ const accountSchema = z.object({
   organization: z.string().refine(Types.ObjectId.isValid, {
     message: "Invalid organization ID",
   }),
+  metaAppConnection: z.string().refine(
+    (value) => Types.ObjectId.isValid(value),
+    { message: "Invalid Meta App connection ID" },
+  ),
   name: z.string().trim().min(2).max(120),
   wabaId: z.string().trim().min(1),
   phoneNumberId: z.string().trim().min(1),
@@ -64,7 +77,14 @@ function encryptToken(token: string) {
 }
 
 function handleError(res: Response, error: unknown, fallback: string) {
-  console.error(fallback, error);
+  console.error(fallback);
+
+  if (error instanceof mongoose.Error.VersionError) {
+    return res.status(409).json({
+      success: false,
+      message: "Account configuration changed. Refresh and retry.",
+    });
+  }
 
   if (
     error &&
@@ -194,6 +214,42 @@ export async function createWhatsAppAccount(req: Request, res: Response) {
       });
     }
 
+    const metaConnection = await MetaAppConnection.findOne({
+      _id: accountData.metaAppConnection,
+      organization,
+      isActive: true,
+    });
+
+    if (!metaConnection) {
+      return res.status(400).json({
+        success: false,
+        message: "Select an active Meta App belonging to this organization.",
+      });
+    }
+
+    if (accessToken) {
+      try {
+        await assertSendingTokenOwnership(
+          {
+            organization,
+            metaAppConnection: accountData.metaAppConnection,
+          },
+          accessToken,
+        );
+
+        await verifyMetaWhatsAppAccount(
+          accountData.phoneNumberId,
+          accountData.wabaId,
+          accessToken,
+        );
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: "Unable to verify sending token ownership and WhatsApp assets.",
+        });
+      }
+    }
+
     const tokenFields = accessToken ? encryptToken(accessToken) : {};
 
     const account = await WhatsAppAccount.create({
@@ -249,7 +305,67 @@ export async function updateWhatsAppAccount(req: Request, res: Response) {
       });
     }
 
-    const { accessToken, organization, ...updates } = parsed.data;
+    const {
+      accessToken,
+      organization,
+      metaAppConnection,
+      ...updates
+    } = parsed.data;
+
+    if (
+      organization &&
+      String(account.organization) !== organization
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Changing WhatsApp account ownership is not allowed.",
+      });
+    }
+
+    if (metaAppConnection) {
+      const connection = await MetaAppConnection.findOne({
+        _id: metaAppConnection,
+        organization: account.organization,
+        isActive: true,
+      });
+
+      if (!connection) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid Meta App for this organization.",
+        });
+      }
+
+      if (
+        String(account.metaAppConnection || "") !==
+        metaAppConnection
+      ) {
+        if (account.status === "connected") {
+          return res.status(400).json({
+            success: false,
+            message: "Disconnect the account before changing its Meta App.",
+          });
+        }
+
+        return res.status(409).json({
+          success: false,
+          message: "Changing a registered Meta App requires controlled account migration.",
+        });
+
+
+      }
+    }
+
+    if (
+      (updates.wabaId && updates.wabaId !== account.wabaId) ||
+      (updates.phoneNumberId &&
+        updates.phoneNumberId !== account.phoneNumberId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Changing registered WABA or Phone Number ID is not allowed.",
+      });
+    }
 
     if (organization) {
       const organizationDoc = await Organization.findById(organization);
@@ -267,7 +383,27 @@ export async function updateWhatsAppAccount(req: Request, res: Response) {
     Object.assign(account, updates);
 
     if (accessToken) {
+      try {
+        await assertSendingTokenOwnership(account, accessToken);
+
+        await verifyMetaWhatsAppAccount(
+          account.phoneNumberId,
+          account.wabaId,
+          accessToken,
+        );
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: "Unable to verify sending token ownership and WhatsApp assets.",
+        });
+      }
+
       Object.assign(account, encryptToken(accessToken));
+
+      account.webhookSubscribed = false;
+      account.webhookVerifiedAt = null;
+      account.lastConnectedAt = null;
+      account.tokenExpiresAt = null;
 
       // A new token requires a new connection verification.
       account.status = "pending";
@@ -393,6 +529,9 @@ export const verifyWhatsAppAccount = async (
 ): Promise<void> => {
   const accountId = req.params.id;
 
+  let verificationVersion: number | undefined;
+  let verificationStarted = false;
+
   try {
     if (
       typeof accountId !== "string" ||
@@ -425,12 +564,31 @@ export const verifyWhatsAppAccount = async (
       return;
     }
 
+    verificationVersion = account.get("__v");
+    verificationStarted = true;
+
     // Verify the credentials without returning the token.
+    try {
+      await assertMetaAppEligible(account);
+    } catch (error) {
+      if (error instanceof MetaAppEligibilityError) {
+        res.status(403).json({
+          success: false,
+          message: error.message,
+        });
+        return;
+      }
+
+      throw error;
+    }
+
     const accessToken = decryptWhatsAppToken({
       accessTokenEncrypted: account.accessTokenEncrypted,
       accessTokenIv: account.accessTokenIv,
       accessTokenAuthTag: account.accessTokenAuthTag,
     });
+
+    await assertSendingTokenOwnership(account, accessToken);
 
     const metaPhone = await verifyMetaWhatsAppAccount(
       account.phoneNumberId,
@@ -440,7 +598,7 @@ export const verifyWhatsAppAccount = async (
 
     account.status = "connected";
     account.lastConnectedAt = new Date();
-    account.lastError = undefined;
+    account.lastError = "";
 
     if (metaPhone.verified_name) {
       account.verifiedName = metaPhone.verified_name;
@@ -482,6 +640,14 @@ export const verifyWhatsAppAccount = async (
       },
     });
   } catch (error) {
+    if (error instanceof mongoose.Error.VersionError) {
+      res.status(409).json({
+        success: false,
+        message: "Account configuration changed during verification. Please retry.",
+      });
+      return;
+    }
+
     console.error(
       "WhatsApp verification failed:",
       error instanceof Error ? error.name : "Unknown error",
@@ -499,17 +665,24 @@ export const verifyWhatsAppAccount = async (
     // A failed check must not leave a previously verified account
     // marked as connected.
     if (
+      verificationStarted &&
       typeof accountId === "string" &&
       mongoose.Types.ObjectId.isValid(accountId)
     ) {
       try {
         await WhatsAppAccount.updateOne(
-          { _id: accountId },
+          {
+            _id: accountId,
+            __v: verificationVersion === undefined
+              ? { $exists: false }
+              : verificationVersion,
+          },
           {
             $set: {
               status: "error",
               lastError: safeMessage,
             },
+            $inc: { __v: 1 },
           },
         );
       } catch {
@@ -539,16 +712,6 @@ export async function syncWhatsAppWebhook(
       return;
     }
 
-    const expectedAppId = process.env.META_APP_ID;
-
-    if (!expectedAppId) {
-      res.status(500).json({
-        success: false,
-        message: "META_APP_ID is not configured.",
-      });
-      return;
-    }
-
     const account = await WhatsAppAccount.findById(accountId).select(
       "+accessTokenEncrypted +accessTokenIv +accessTokenAuthTag",
     );
@@ -569,11 +732,58 @@ export async function syncWhatsAppWebhook(
       return;
     }
 
+    try {
+      await assertMetaAppEligible(account);
+    } catch (error) {
+      if (error instanceof MetaAppEligibilityError) {
+        res.status(403).json({
+          success: false,
+          message: error.message,
+        });
+        return;
+      }
+
+      throw error;
+    }
+
     const accessToken = decryptWhatsAppToken({
       accessTokenEncrypted: account.accessTokenEncrypted,
       accessTokenIv: account.accessTokenIv,
       accessTokenAuthTag: account.accessTokenAuthTag,
     });
+
+    await assertSendingTokenOwnership(account, accessToken);
+
+    let expectedAppId: string | undefined;
+
+    if (account.metaAppConnection) {
+      const connection = await MetaAppConnection.findOne({
+        _id: account.metaAppConnection,
+        organization: account.organization,
+        isActive: true,
+      });
+
+      if (!connection) {
+        res.status(400).json({
+          success: false,
+          message: "Meta App connection is invalid or inactive.",
+        });
+        return;
+      }
+
+      expectedAppId = connection.metaAppId;
+    } else {
+      // Temporary compatibility for existing legacy accounts.
+      expectedAppId = process.env.META_APP_ID;
+    }
+
+    if (!expectedAppId) {
+      res.status(400).json({
+        success: false,
+        message: "No Meta App configured for this WhatsApp account.",
+      });
+      return;
+    }
 
     const subscribed = await verifyMetaWebhookSubscription(
       account.wabaId,
@@ -602,6 +812,14 @@ export async function syncWhatsAppWebhook(
       },
     });
   } catch (error) {
+    if (error instanceof mongoose.Error.VersionError) {
+      res.status(409).json({
+        success: false,
+        message: "Account configuration changed during synchronization. Please retry.",
+      });
+      return;
+    }
+
     console.error(
       "WhatsApp webhook synchronization failed:",
       error instanceof Error ? error.name : "Unknown error",

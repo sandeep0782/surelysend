@@ -12,6 +12,7 @@ export interface SavedMetaBusinessPortfolio extends MetaBusinessDiscovery {
 
 export async function fetchAndSaveMetaPortfolio(
   organizationId: string,
+  metaAppConnectionId: string,
   businessPortfolioId: string,
 ): Promise<SavedMetaBusinessPortfolio> {
   const response = await fetch(
@@ -25,6 +26,7 @@ export async function fetchAndSaveMetaPortfolio(
       },
       body: JSON.stringify({
         organizationId,
+        metaAppConnectionId,
         businessPortfolioId,
       }),
     },
@@ -43,6 +45,7 @@ export async function fetchAndSaveMetaPortfolio(
 
 export async function saveMetaPortfolio(
   organizationId: string,
+  metaAppConnectionId: string,
   businessPortfolioId: string,
   phoneNumberId: string,
 ): Promise<SavedMetaBusinessPortfolio> {
@@ -51,7 +54,12 @@ export async function saveMetaPortfolio(
     credentials: "include",
     cache: "no-store",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ organizationId, businessPortfolioId, phoneNumberId }),
+    body: JSON.stringify({
+      organizationId,
+      metaAppConnectionId,
+      businessPortfolioId,
+      phoneNumberId,
+    }),
   });
 
   const result = await response.json();

@@ -7,6 +7,12 @@ const metaBusinessPortfolioSchema = new Schema(
       ref: "Organization",
       required: true,
     },
+    metaAppConnection: {
+      type: Schema.Types.ObjectId,
+      ref: "MetaAppConnection",
+      default: null,
+      index: true,
+    },
     businessPortfolioId: {
       type: String,
       required: true,

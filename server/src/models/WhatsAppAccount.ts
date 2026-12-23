@@ -10,6 +10,7 @@ export type WhatsAppAccountProvider = "meta-cloud-api";
 
 export interface IWhatsAppAccount extends Document {
   organization: Types.ObjectId;
+  metaAppConnection?: Types.ObjectId | null;
   metaBusinessPortfolio?: Types.ObjectId;
 
   name: string;
@@ -52,6 +53,12 @@ const WhatsAppAccountSchema = new Schema<IWhatsAppAccount>(
       ref: "Organization",
       required: true,
       index: true,
+    },
+
+    metaAppConnection: {
+      type: Schema.Types.ObjectId,
+      ref: "MetaAppConnection",
+      default: null,
     },
 
     metaBusinessPortfolio: {
@@ -172,7 +179,8 @@ const WhatsAppAccountSchema = new Schema<IWhatsAppAccount>(
   },
   {
     timestamps: true,
-    versionKey: false,
+    versionKey: "__v",
+    optimisticConcurrency: true,
   },
 );
 
@@ -183,6 +191,19 @@ WhatsAppAccountSchema.index({ phoneNumberId: 1 }, { unique: true });
 WhatsAppAccountSchema.index({
   organization: 1,
   createdAt: -1,
+});
+
+// Organization-specific Meta App lookup.
+WhatsAppAccountSchema.index({
+  organization: 1,
+  metaAppConnection: 1,
+});
+
+// App-specific webhook account lookup.
+WhatsAppAccountSchema.index({
+  metaAppConnection: 1,
+  wabaId: 1,
+  phoneNumberId: 1,
 });
 
 // Fast lookup by WABA.

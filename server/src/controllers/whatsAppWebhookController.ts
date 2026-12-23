@@ -1,8 +1,17 @@
 import Contact from "../models/Contact";
 import type { Request, Response } from "express";
+import { Types } from "mongoose";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import WhatsAppAccount from "../models/WhatsAppAccount";
+import MetaAppConnection from "../models/MetaAppConnection";
+import {
+  decryptMetaAppSecret,
+  metaSecretContext,
+  verifyWebhookVerifyToken,
+} from "../services/metaCredentialService";
+import { Organization } from "../models/Organization";
+import { createHash } from "node:crypto";
 import WhatsAppWebhookEvent from "../models/WhatsAppWebhookEvent";
 import WhatsAppSuppression from "../models/WhatsAppSuppression";
 import CampaignRecipient from "../models/CampaignRecipient";
@@ -55,8 +64,8 @@ const STOP_KEYWORDS = new Set(["STOP", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"]);
 function verifySignature(
   rawBody: Buffer,
   signatureHeader: string | undefined,
+  secret: string | undefined,
 ): boolean {
-  const secret = process.env.META_APP_SECRET;
 
   if (!secret || !signatureHeader?.startsWith("sha256=")) {
     return false;
@@ -94,6 +103,79 @@ export function verifyWhatsAppWebhook(req: Request, res: Response): void {
     success: false,
     message: "Webhook verification failed",
   });
+}
+
+export async function verifyMetaAppWebhook(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  try {
+    const webhookKey = req.params.webhookKey;
+    const token = req.query["hub.verify_token"];
+    const challenge = req.query["hub.challenge"];
+
+    if (
+      typeof webhookKey !== "string" ||
+      !/^[a-f0-9]{48}$/.test(webhookKey) ||
+      req.query["hub.mode"] !== "subscribe" ||
+      typeof token !== "string" ||
+      typeof challenge !== "string"
+    ) {
+      res.sendStatus(403);
+      return;
+    }
+
+    const connection = await MetaAppConnection.findOne({
+      webhookKey,
+      isActive: true,
+    }).select("+webhookVerifyTokenHash");
+
+    if (
+      !connection ||
+      !verifyWebhookVerifyToken(
+        token,
+        connection.webhookVerifyTokenHash,
+      )
+    ) {
+      res.sendStatus(403);
+      return;
+    }
+
+    const organization = await Organization.exists({
+      _id: connection.organization,
+      status: "active",
+    });
+
+    if (!organization) {
+      res.sendStatus(403);
+      return;
+    }
+
+    const result = await MetaAppConnection.updateOne(
+      {
+        _id: connection._id,
+        isActive: true,
+        webhookVerifyTokenHash:
+          connection.webhookVerifyTokenHash,
+      },
+      {
+        $set: {
+          status: "verified",
+          webhookVerifiedAt: new Date(),
+        },
+      },
+    );
+
+    if (result.matchedCount !== 1) {
+      res.sendStatus(403);
+      return;
+    }
+
+    res.status(200).type("text/plain").send(challenge);
+  } catch {
+    console.error("[META APP WEBHOOK VERIFY FAILED]");
+    res.sendStatus(500);
+  }
 }
 
 async function processStoredEvent(eventId: string): Promise<boolean> {
@@ -359,7 +441,82 @@ export async function receiveWhatsAppWebhook(
     return;
   }
 
-  if (!verifySignature(rawBody, req.header("x-hub-signature-256"))) {
+  const webhookKey = req.params.webhookKey;
+  let appSecret: string | undefined;
+
+  let appScope: {
+    metaAppConnection: Types.ObjectId | null;
+    organization?: Types.ObjectId;
+  } = {
+    metaAppConnection: null,
+  };
+
+  try {
+    if (webhookKey !== undefined) {
+      if (
+        typeof webhookKey !== "string" ||
+        !/^[a-f0-9]{48}$/.test(webhookKey)
+      ) {
+        res.sendStatus(403);
+        return;
+      }
+
+      const connection = await MetaAppConnection.findOne({
+        webhookKey,
+        isActive: true,
+      }).select(
+        "+appSecretEncrypted +appSecretIv +appSecretAuthTag",
+      );
+
+      if (!connection) {
+        res.sendStatus(403);
+        return;
+      }
+
+      const organization = await Organization.exists({
+        _id: connection.organization,
+        status: "active",
+      });
+
+      if (!organization) {
+        res.sendStatus(403);
+        return;
+      }
+
+      appSecret = decryptMetaAppSecret(
+        {
+          appSecretEncrypted: connection.appSecretEncrypted,
+          appSecretIv: connection.appSecretIv,
+          appSecretAuthTag: connection.appSecretAuthTag,
+        },
+        metaSecretContext(
+          String(connection.organization),
+          connection.metaAppId,
+          connection.webhookKey,
+        ),
+      );
+
+      appScope = {
+        metaAppConnection: connection._id,
+        organization: connection.organization,
+      };
+    } else {
+      // Legacy accounts only, during migration.
+      appSecret = process.env.META_APP_SECRET;
+    }
+  } catch {
+    console.error("[WEBHOOK CREDENTIAL RESOLUTION FAILED]");
+    res.sendStatus(500);
+    return;
+  }
+
+  if (
+    !verifySignature(
+      rawBody,
+      req.header("x-hub-signature-256"),
+      appSecret,
+    )
+  ) {
     res.status(401).json({
       success: false,
       message: "Invalid webhook signature",
@@ -411,10 +568,21 @@ export async function receiveWhatsAppWebhook(
           continue;
         }
 
+        if (
+          typeof phoneNumberId !== "string" ||
+          typeof wabaId !== "string" ||
+          !/^\d+$/.test(phoneNumberId) ||
+          !/^\d+$/.test(wabaId)
+        ) {
+          unknownAccounts++;
+          continue;
+        }
+
         const account = await WhatsAppAccount.findOne({
           phoneNumberId,
           wabaId,
           isActive: true,
+          ...appScope,
         }).lean();
 
         if (!account) {
@@ -458,10 +626,11 @@ export async function receiveWhatsAppWebhook(
               ? event.payload.timestamp
               : "";
 
-          const deduplicationKey = createHmac(
-            "sha256",
-            process.env.META_APP_SECRET!,
-          )
+          const deduplicationHasher = webhookKey
+            ? createHash("sha256")
+            : createHmac("sha256", appSecret!);
+
+          const deduplicationKey = deduplicationHasher
             .update(
               JSON.stringify({
                 accountId: String(account._id),

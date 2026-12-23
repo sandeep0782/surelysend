@@ -4,6 +4,7 @@ import { discoverMetaBusiness } from "../services/metaBusinessDiscoveryService";
 import { MetaBusinessPortfolio } from "../models/MetaBusinessPortfolio";
 import { Organization } from "../models/Organization";
 import WhatsAppAccount from "../models/WhatsAppAccount";
+import { resolveMetaDiscoveryAccess } from "../services/metaDiscoveryAccessService";
 
 export async function fetchAndSaveMetaPortfolio(
   req: Request,
@@ -12,11 +13,17 @@ export async function fetchAndSaveMetaPortfolio(
   res.setHeader("Cache-Control", "no-store");
 
   try {
-    const { organizationId, businessPortfolioId } = req.body;
+    const {
+      organizationId,
+      businessPortfolioId,
+      metaAppConnectionId,
+    } = req.body ?? {};
 
     if (
       typeof organizationId !== "string" ||
       !mongoose.isValidObjectId(organizationId) ||
+      typeof metaAppConnectionId !== "string" ||
+      !mongoose.isValidObjectId(metaAppConnectionId) ||
       typeof businessPortfolioId !== "string" ||
       !/^\d+$/.test(businessPortfolioId)
     ) {
@@ -27,12 +34,33 @@ export async function fetchAndSaveMetaPortfolio(
       return;
     }
 
-    const token = process.env.META_ACCESS_TOKEN?.trim();
+    let token: string;
 
-    if (!token) {
-      res.status(503).json({
+    try {
+      token = await resolveMetaDiscoveryAccess(
+        organizationId,
+        metaAppConnectionId,
+      );
+    } catch {
+      res.status(400).json({
         success: false,
-        message: "Meta access token not configured.",
+        message: "Active Meta App and discovery credentials required.",
+      });
+      return;
+    }
+
+    const existingPortfolio = await MetaBusinessPortfolio.findOne({
+      organizationId,
+      businessPortfolioId,
+    });
+
+    if (
+      existingPortfolio &&
+      String(existingPortfolio.metaAppConnection || "") !== metaAppConnectionId
+    ) {
+      res.status(409).json({
+        success: false,
+        message: "Portfolio belongs to another Meta App or requires migration.",
       });
       return;
     }
@@ -43,7 +71,11 @@ export async function fetchAndSaveMetaPortfolio(
     );
 
     const portfolio = await MetaBusinessPortfolio.findOneAndUpdate(
-      { organizationId, businessPortfolioId },
+      {
+        organizationId,
+        businessPortfolioId,
+        metaAppConnection: metaAppConnectionId,
+      },
       {
         $set: {
           businessName: details.businessName,
@@ -60,7 +92,7 @@ export async function fetchAndSaveMetaPortfolio(
       data: portfolio,
     });
   } catch (error) {
-    console.error("[META PORTFOLIO SAVE]", error);
+    console.error("[META PORTFOLIO SAVE] Request failed.");
     res.status(500).json({
       success: false,
       message: "Unable to fetch or save Meta Business Portfolio.",
@@ -75,11 +107,18 @@ export async function saveMetaPortfolio(
   res.setHeader("Cache-Control", "no-store");
 
   try {
-    const { organizationId, businessPortfolioId, phoneNumberId } = req.body ?? {};
+    const {
+      organizationId,
+      businessPortfolioId,
+      phoneNumberId,
+      metaAppConnectionId,
+    } = req.body ?? {};
 
     if (
       typeof organizationId !== "string" ||
       !mongoose.isValidObjectId(organizationId) ||
+      typeof metaAppConnectionId !== "string" ||
+      !mongoose.isValidObjectId(metaAppConnectionId) ||
       typeof businessPortfolioId !== "string" ||
       !/^\d+$/.test(businessPortfolioId)
     ) {
@@ -100,12 +139,33 @@ export async function saveMetaPortfolio(
       return;
     }
 
-    const token = process.env.META_ACCESS_TOKEN?.trim();
+    let token: string;
 
-    if (!token) {
-      res.status(503).json({
+    try {
+      token = await resolveMetaDiscoveryAccess(
+        organizationId,
+        metaAppConnectionId,
+      );
+    } catch {
+      res.status(400).json({
         success: false,
-        message: "Meta access token not configured.",
+        message: "Active Meta App and discovery credentials required.",
+      });
+      return;
+    }
+
+    const existingPortfolio = await MetaBusinessPortfolio.findOne({
+      organizationId,
+      businessPortfolioId,
+    });
+
+    if (
+      existingPortfolio &&
+      String(existingPortfolio.metaAppConnection || "") !== metaAppConnectionId
+    ) {
+      res.status(409).json({
+        success: false,
+        message: "Portfolio belongs to another Meta App or requires migration.",
       });
       return;
     }
@@ -146,17 +206,25 @@ export async function saveMetaPortfolio(
 
     if (
       existingAccount &&
-      existingAccount.organization.toString() !== organizationId
+      (
+        existingAccount.organization.toString() !== organizationId ||
+        String(existingAccount.metaAppConnection || "") !== metaAppConnectionId ||
+        existingAccount.wabaId !== selectedWaba.wabaId
+      )
     ) {
       res.status(409).json({
         success: false,
-        message: "This WhatsApp number belongs to another organization.",
+        message: "This WhatsApp number belongs to another organization or Meta App, or requires migration.",
       });
       return;
     }
 
     const portfolio = await MetaBusinessPortfolio.findOneAndUpdate(
-      { organizationId, businessPortfolioId },
+      {
+        organizationId,
+        businessPortfolioId,
+        metaAppConnection: metaAppConnectionId,
+      },
       {
         $set: {
           businessName: details.businessName,
@@ -169,11 +237,17 @@ export async function saveMetaPortfolio(
     );
 
     const account = existingAccount || await WhatsAppAccount.findOneAndUpdate(
-      { phoneNumberId },
+      {
+        phoneNumberId,
+        organization: organizationId,
+        metaAppConnection: metaAppConnectionId,
+        wabaId: selectedWaba.wabaId,
+      },
       {
         $setOnInsert: {
           organization: organizationId,
           metaBusinessPortfolio: portfolio._id,
+          metaAppConnection: metaAppConnectionId,
           name: selectedPhone.verifiedName || selectedPhone.displayPhoneNumber,
           provider: "meta-cloud-api",
           wabaId: selectedWaba.wabaId,
@@ -202,7 +276,7 @@ export async function saveMetaPortfolio(
       accountStatus: account.status,
     });
   } catch (error) {
-    console.error("[META PORTFOLIO SAVE]", error);
+    console.error("[META PORTFOLIO SAVE] Request failed.");
 
     res.status(500).json({
       success: false,

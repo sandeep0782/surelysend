@@ -19,6 +19,7 @@ import organizationRoutes from "./routes/organizationRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import whatsAppAccountRoutes from "./routes/whatsAppAccountRoutes.js";
+import metaAppConnectionRoutes from "./routes/metaAppConnectionRoutes.js";
 import whatsAppWebhookRoutes from "./routes/whatsAppWebhookRoutes.js";
 import whatsAppMessageRoutes from "./routes/whatsAppMessageRoutes.js";
 import campaignRoutes from "./routes/campaignRoutes.js";
@@ -56,7 +57,7 @@ app.use(
 app.use("/api/webhooks/whatsapp", (req, _res, next) => {
   console.log("[WEBHOOK REQUEST]", {
     method: req.method,
-    path: req.originalUrl,
+    path: req.baseUrl + req.path,
     timestamp: new Date().toISOString(),
     hasSignature: Boolean(req.headers["x-hub-signature-256"]),
     contentType: req.headers["content-type"],
@@ -101,6 +102,7 @@ app.use("/api/activity-logs", activityLogRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/whatsapp-accounts", whatsAppAccountRoutes);
+app.use("/api/meta-app-connections", metaAppConnectionRoutes);
 app.use("/api/whatsapp-qr-connections", whatsAppQrConnectionRoutes);
 app.use("/api/qr-test-recipient", qrTestRecipientRoutes);
 app.use("/api/internal/qr-delivery", qrDeliveryRoutes);

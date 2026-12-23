@@ -1,5 +1,7 @@
 import { Request, Response } from "express";
 import { discoverMetaBusiness } from "../services/metaBusinessDiscoveryService";
+import { resolveMetaDiscoveryAccess } from "../services/metaDiscoveryAccessService";
+
 
 export async function getMetaBusinessDetails(
   req: Request,
@@ -8,7 +10,30 @@ export async function getMetaBusinessDetails(
   res.setHeader("Cache-Control", "no-store");
 
   try {
-    const { businessPortfolioId } = req.query;
+    const {
+      businessPortfolioId,
+      organizationId,
+      metaAppConnectionId,
+    } = req.query;
+
+    if (req.authUser?.role !== "super-admin") {
+      res.status(403).json({
+        success: false,
+        message: "Super Admin access required.",
+      });
+      return;
+    }
+
+    if (
+      typeof organizationId !== "string" ||
+      typeof metaAppConnectionId !== "string"
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Select an organization and Meta App connection.",
+      });
+      return;
+    }
 
     if (
       typeof businessPortfolioId !== "string" ||
@@ -21,12 +46,17 @@ export async function getMetaBusinessDetails(
       return;
     }
 
-    const accessToken = process.env.META_ACCESS_TOKEN?.trim();
+    let accessToken: string;
 
-    if (!accessToken) {
-      res.status(503).json({
+    try {
+      accessToken = await resolveMetaDiscoveryAccess(
+        organizationId,
+        metaAppConnectionId,
+      );
+    } catch {
+      res.status(400).json({
         success: false,
-        message: "Meta access token is not configured.",
+        message: "Active Meta App and valid discovery credentials required.",
       });
       return;
     }
@@ -41,11 +71,11 @@ export async function getMetaBusinessDetails(
       data: details,
     });
   } catch (error) {
-    console.error("[META BUSINESS DISCOVERY]", error);
+    console.error("[META BUSINESS DISCOVERY] Request failed.");
 
     res.status(502).json({
       success: false,
-      message: "Unable to retrieve Meta Business details. Check server logs.",
+      message: "Unable to retrieve Meta Business details.",
     });
   }
 }

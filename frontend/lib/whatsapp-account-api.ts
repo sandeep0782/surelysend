@@ -16,6 +16,7 @@ export interface WhatsAppAccountOrganization {
 export interface WhatsAppAccount {
   _id: string;
   organization: WhatsAppAccountOrganization | string;
+  metaAppConnection?: string | null;
   name: string;
   provider: "meta-cloud-api";
   wabaId: string;
@@ -36,6 +37,7 @@ export interface WhatsAppAccount {
 
 export interface CreateWhatsAppAccountInput {
   organization: string;
+  metaAppConnection: string;
   name: string;
   wabaId: string;
   phoneNumberId: string;

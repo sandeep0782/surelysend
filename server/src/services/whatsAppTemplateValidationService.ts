@@ -1,5 +1,6 @@
 import WhatsAppAccount from "../models/WhatsAppAccount";
 import { decryptWhatsAppToken } from "./metaWhatsAppService";
+import { assertMetaAppEligible } from "./metaAppEligibilityService";
 
 interface TemplateComponent {
   type: string;
@@ -72,6 +73,8 @@ export async function validateCampaignTemplate(
   if (!account) {
     throw new Error("Connected WhatsApp account not found.");
   }
+
+  await assertMetaAppEligible(account);
 
   const token = decryptWhatsAppToken(account);
   const version = process.env.META_GRAPH_API_VERSION || "v23.0";

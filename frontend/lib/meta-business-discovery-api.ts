@@ -25,11 +25,13 @@ export interface MetaBusinessDiscovery {
 }
 
 export async function fetchMetaBusinessDetails(
-  accountId: string,
+  organizationId: string,
+  metaAppConnectionId: string,
   businessPortfolioId: string,
 ): Promise<MetaBusinessDiscovery> {
   const params = new URLSearchParams({
-    accountId,
+    organizationId,
+    metaAppConnectionId,
     businessPortfolioId,
   });
 

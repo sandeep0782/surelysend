@@ -40,6 +40,7 @@ async function metaGet<T>(path: string, accessToken: string): Promise<T> {
         Accept: "application/json",
       },
       signal: AbortSignal.timeout(15000),
+      redirect: "error",
     },
   );
 
@@ -47,7 +48,7 @@ async function metaGet<T>(path: string, accessToken: string): Promise<T> {
 
   if (!response.ok) {
     throw new Error(
-      data.error?.message || `Meta API error: ${response.status}`,
+      `Meta API request failed (HTTP ${response.status}).`,
     );
   }
 
@@ -72,6 +73,7 @@ async function metaGetAll<T>(path: string, accessToken: string): Promise<T[]> {
         Accept: "application/json",
       },
       signal: AbortSignal.timeout(15000),
+      redirect: "error",
     });
 
     const data = (await response.json()) as MetaListResponse<T> & {
@@ -80,12 +82,16 @@ async function metaGetAll<T>(path: string, accessToken: string): Promise<T[]> {
 
     if (!response.ok) {
       throw new Error(
-        data.error?.message || `Meta API error: ${response.status}`,
+        `Meta API request failed (HTTP ${response.status}).`,
       );
     }
 
     results.push(...(data.data || []));
     next = data.paging?.next;
+  }
+
+  if (next) {
+    throw new Error("Meta discovery exceeded the pagination limit.");
   }
 
   return results;

@@ -101,6 +101,7 @@ export async function verifyMetaWhatsAppAccount(
         Accept: "application/json",
       },
       signal: controller.signal,
+      redirect: "error",
     });
 
     console.log("[META PHONE VERIFY]", {
@@ -114,11 +115,11 @@ export async function verifyMetaWhatsAppAccount(
       const metaError = "error" in data ? data.error : undefined;
       console.log("[META PHONE ERROR]", {
         code: metaError?.code,
-        message: metaError?.message,
+        httpStatus: response.status,
       });
 
       throw new MetaVerificationError(
-        metaError?.message || "Meta rejected the WhatsApp credentials.",
+        "Meta rejected the WhatsApp credentials.",
       );
     }
     const phone = data as MetaPhoneNumber;
@@ -148,6 +149,7 @@ export async function verifyMetaWhatsAppAccount(
           Accept: "application/json",
         },
         signal: controller.signal,
+        redirect: "error",
       });
 
       console.log("[META WABA PHONE CHECK]", {
@@ -163,8 +165,7 @@ export async function verifyMetaWhatsAppAccount(
 
       if (!pageResponse.ok) {
         throw new MetaVerificationError(
-          pageData.error?.message ||
-            "Unable to verify WABA phone number ownership.",
+          "Unable to verify WABA phone number ownership.",
         );
       }
 
@@ -313,11 +314,7 @@ export async function verifyMetaWebhookSubscription(
         throw new MetaVerificationError(
           `Meta webhook verification failed (HTTP ${response.status}, ` +
           `code ${metaError?.code ?? "unknown"}, ` +
-          `subcode ${metaError?.error_subcode ?? "unknown"}): ` +
-          (metaError?.message || "Unknown Meta error.") +
-          (metaError?.fbtrace_id
-            ? ` [Trace: ${metaError.fbtrace_id}]`
-            : ""),
+          `subcode ${metaError?.error_subcode ?? "unknown"}).`,
         );
       }
 
@@ -373,9 +370,7 @@ export async function verifyMetaWebhookSubscription(
     }
 
     throw new MetaVerificationError(
-      `Unable to check Meta webhook subscription: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
+      "Unable to check Meta webhook subscription.",
     );
   } finally {
     clearTimeout(timeout);

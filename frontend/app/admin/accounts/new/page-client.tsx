@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { MetaAppSelect } from "@/components/meta/meta-app-select";
 import {
   fetchMetaBusinessDetails,
   type MetaBusinessDiscovery,
@@ -35,6 +36,7 @@ type OrganizationOption = {
 
 type FormState = {
   organization: string;
+  metaAppConnection: string;
   name: string;
   wabaId: string;
   phoneNumberId: string;
@@ -45,6 +47,7 @@ type FormState = {
 
 const INITIAL_FORM: FormState = {
   organization: "",
+  metaAppConnection: "",
   name: "",
   wabaId: "",
   phoneNumberId: "",
@@ -62,13 +65,8 @@ export default function AddWhatsAppAccountPage() {
   const [loadingOrganizations, setLoadingOrganizations] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showToken, setShowToken] = useState(false);
-  const [savedAccounts, setSavedAccounts] = useState<
-    { _id: string; name: string }[]
-  >([]);
-
-  const [sourceAccountId, setSourceAccountId] = useState("");
   const [businessPortfolioId, setBusinessPortfolioId] =
-    useState("1794162795121616");
+    useState("");
 
   const [metaDiscovery, setMetaDiscovery] =
     useState<MetaBusinessDiscovery | null>(null);
@@ -98,24 +96,6 @@ export default function AddWhatsAppAccountPage() {
   }, []);
 
   useEffect(() => {
-    whatsAppAccountApi
-      .list()
-      .then((result) => {
-        setSavedAccounts(
-          result.accounts
-            .filter((account) => account.isActive)
-            .map((account) => ({
-              _id: account._id,
-              name: account.name,
-            })),
-        );
-      })
-      .catch((err) => {
-        console.error("Unable to load saved WhatsApp accounts:", err);
-      });
-  }, []);
-
-  useEffect(() => {
     void loadOrganizations();
   }, [loadOrganizations]);
 
@@ -132,8 +112,12 @@ export default function AddWhatsAppAccountPage() {
   }
 
   async function handleFetchMeta() {
-    if (!sourceAccountId || !businessPortfolioId.trim()) {
-      setError("Select a saved account and enter Business Portfolio ID.");
+    if (
+      !form.organization ||
+      !form.metaAppConnection ||
+      !businessPortfolioId.trim()
+    ) {
+      setError("Select an organization, Meta App and Business Portfolio ID.");
       return;
     }
 
@@ -143,7 +127,8 @@ export default function AddWhatsAppAccountPage() {
 
     try {
       const result = await fetchMetaBusinessDetails(
-        sourceAccountId,
+        form.organization,
+        form.metaAppConnection,
         businessPortfolioId.trim(),
       );
 
@@ -166,6 +151,11 @@ export default function AddWhatsAppAccountPage() {
 
     if (!form.organization) {
       setError("Please select an organization.");
+      return;
+    }
+
+    if (!form.metaAppConnection) {
+      setError("Please select a Meta App connection.");
       return;
     }
 
@@ -195,6 +185,7 @@ export default function AddWhatsAppAccountPage() {
     try {
       const payload: CreateWhatsAppAccountInput = {
         organization: form.organization,
+        metaAppConnection: form.metaAppConnection,
         name: form.name.trim(),
         wabaId: form.wabaId.trim(),
         phoneNumberId: form.phoneNumberId.trim(),
@@ -273,10 +264,16 @@ export default function AddWhatsAppAccountPage() {
               <select
                 id="organization"
                 value={form.organization}
-                onChange={(event) =>
-                  updateField("organization", event.target.value)
-                }
-                disabled={loadingOrganizations || saving}
+                onChange={(event) => {
+                  setForm({
+                    ...INITIAL_FORM,
+                    organization: event.target.value,
+                  });
+                  setMetaDiscovery(null);
+                  setBusinessPortfolioId("");
+                  setError("");
+                }}
+                disabled={loadingOrganizations || saving || fetchingMeta}
                 required
                 className="h-9 w-full rounded-md border border-[#E8E8EB] bg-white px-3 text-sm text-zinc-800 disabled:bg-zinc-50"
               >
@@ -307,27 +304,31 @@ export default function AddWhatsAppAccountPage() {
           </h2>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Saved Account (Credential Source)</Label>
-              <select
-                value={sourceAccountId}
-                onChange={(e) => setSourceAccountId(e.target.value)}
-                className="h-9 w-full rounded-md border px-3 text-sm"
-              >
-                <option value="">Select saved account</option>
-                {savedAccounts.map((account) => (
-                  <option key={account._id} value={account._id}>
-                    {account.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <MetaAppSelect
+              organizationId={form.organization}
+              value={form.metaAppConnection}
+              disabled={saving || fetchingMeta}
+              onChange={value => {
+                setForm({
+                  ...INITIAL_FORM,
+                  organization: form.organization,
+                  metaAppConnection: value,
+                });
+                setBusinessPortfolioId("");
+                setMetaDiscovery(null);
+                setError("");
+              }}
+            />
 
             <div className="space-y-2">
               <Label>Meta Business Portfolio ID</Label>
               <Input
                 value={businessPortfolioId}
-                onChange={(e) => setBusinessPortfolioId(e.target.value)}
+                disabled={fetchingMeta || saving}
+                onChange={(e) => {
+                  setBusinessPortfolioId(e.target.value);
+                  setMetaDiscovery(null);
+                }}
                 placeholder="Enter Business Portfolio ID"
               />
             </div>
@@ -565,7 +566,7 @@ export default function AddWhatsAppAccountPage() {
             Cancel
           </Button>
 
-          <Button type="submit" disabled={saving || loadingOrganizations}>
+          <Button type="submit" disabled={saving || loadingOrganizations || fetchingMeta}>
             {saving ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" />
