@@ -16,6 +16,7 @@ import {
   deleteWhatsAppAccount,
   verifyWhatsAppAccount,
   syncWhatsAppWebhook,
+  connectAccountUsingDiscoveryToken,
 } from "../controllers/whatsAppAccountController";
 
 const router = Router();
@@ -39,6 +40,7 @@ router.post("/:id/verify", verifyWhatsAppAccount);
 
 // Sync webhook subscription with Meta and MongoDB.
 router.post("/:id/sync-webhook", syncWhatsAppWebhook);
+router.post("/:id/connect-from-discovery", requireSuperAdmin, connectAccountUsingDiscoveryToken);
 
 
 // Get a specific WhatsApp account.

@@ -284,3 +284,29 @@ export async function saveMetaPortfolio(
     });
   }
 }
+
+export async function listSetupMetaPortfolios(req: Request, res: Response) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.authUser?.role !== "super-admin") {
+    return res.status(403).json({ success: false, message: "Super Admin access required." });
+  }
+
+  const { organizationId, metaAppConnectionId } = req.query;
+  if (
+    typeof organizationId !== "string" ||
+    !/^[a-f0-9]{24}$/i.test(organizationId) ||
+    typeof metaAppConnectionId !== "string" ||
+    !/^[a-f0-9]{24}$/i.test(metaAppConnectionId)
+  ) {
+    return res.status(400).json({ success: false, message: "Invalid setup selection." });
+  }
+  try {
+    const portfolios = await MetaBusinessPortfolio.find({
+      organizationId,
+      metaAppConnection: metaAppConnectionId,
+    }).select("businessPortfolioId businessName lastSyncedAt").sort({ lastSyncedAt: -1 }).lean();
+    return res.json({ success: true, portfolios });
+  } catch {
+    return res.status(500).json({ success: false, message: "Unable to load saved portfolios." });
+  }
+}

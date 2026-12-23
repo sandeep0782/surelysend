@@ -3,6 +3,7 @@ import {
 } from "../services/metaAccountCredentialService";
 
 import type { Request, Response } from "express";
+import { resolveMetaDiscoveryAccess } from "../services/metaDiscoveryAccessService";
 import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 import { createCipheriv, randomBytes } from "node:crypto";
@@ -834,6 +835,75 @@ export async function syncWhatsAppWebhook(
         error instanceof Error && error.name === "MetaVerificationError"
           ? error.message
           : "Unable to synchronize WhatsApp webhook.",
+    });
+  }
+}
+
+// Explicitly connect a registered, not-yet-connected number using its own
+// organization's stored app credential. Never return the token.
+export async function connectAccountUsingDiscoveryToken(
+  req: Request,
+  res: Response,
+) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.authUser?.role !== "super-admin") {
+    return res.status(403).json({ success: false, message: "Super Admin access required." });
+  }
+
+  const id = String(req.params.id);
+  const { organizationId, metaAppConnectionId } = req.body ?? {};
+  if (
+    !/^[a-f0-9]{24}$/i.test(id) ||
+    typeof organizationId !== "string" ||
+    !/^[a-f0-9]{24}$/i.test(organizationId) ||
+    typeof metaAppConnectionId !== "string" ||
+    !/^[a-f0-9]{24}$/i.test(metaAppConnectionId)
+  ) {
+    return res.status(400).json({ success: false, message: "Invalid setup selection." });
+  }
+
+  try {
+    const account = await WhatsAppAccount.findOne({
+      _id: id,
+      organization: organizationId,
+      metaAppConnection: metaAppConnectionId,
+      isActive: true,
+    });
+    if (!account) {
+      return res.status(404).json({ success: false, message: "WhatsApp account is not available for this organization and Meta App." });
+    }
+    if (account.status === "connected") {
+      return res.status(409).json({ success: false, message: "Account is already connected. Use account settings to replace its credentials." });
+    }
+
+    await assertMetaAppEligible(account);
+    const token = await resolveMetaDiscoveryAccess(organizationId, metaAppConnectionId);
+    await assertSendingTokenOwnership(account, token);
+    const phone = await verifyMetaWhatsAppAccount(account.phoneNumberId, account.wabaId, token);
+
+    // The existing model uses optimistic concurrency; do not overwrite a
+    // concurrent account edit or save credentials that failed verification.
+    await assertMetaAppEligible(account);
+    Object.assign(account, encryptToken(token));
+    account.status = "connected";
+    account.lastConnectedAt = new Date();
+    account.lastError = "";
+    account.tokenExpiresAt = null;
+    account.webhookSubscribed = false;
+    account.webhookVerifiedAt = null;
+    if (phone.verified_name) account.verifiedName = phone.verified_name;
+    if (phone.display_phone_number) account.displayPhoneNumber = phone.display_phone_number;
+    if (phone.quality_rating) account.qualityRating = phone.quality_rating;
+    if (req.authUser.id) account.updatedBy = new Types.ObjectId(req.authUser.id);
+    await account.save();
+    return res.json({ success: true, message: "WhatsApp account connected and verified." });
+  } catch (error) {
+    if (error instanceof mongoose.Error.VersionError) {
+      return res.status(409).json({ success: false, message: "Account changed. Refresh and retry." });
+    }
+    return res.status(400).json({
+      success: false,
+      message: "Unable to connect with the saved Meta credential. Check App ownership, access token expiry, phone access and messaging permissions.",
     });
   }
 }

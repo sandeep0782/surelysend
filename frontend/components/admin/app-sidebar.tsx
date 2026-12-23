@@ -56,13 +56,8 @@ const workspaceItems = [
     icon: Building2,
   },
   {
-    title: "Meta App Connections",
-    href: "/admin/meta-app-connections",
-    icon: ShieldCheck,
-  },
-  {
-    title: "Meta Onboarding",
-    href: "/admin/meta-onboarding",
+    title: "WhatsApp Integration",
+    href: "/admin/whatsapp-setup",
     icon: Smartphone,
   },
   {
