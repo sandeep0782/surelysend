@@ -18,6 +18,7 @@ const assistant = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://surelysend.com"),
   title: "SurelySend",
   description: "WhatsApp Campaign Management Platform",
 

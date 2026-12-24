@@ -1,3 +1,32 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "WhatsApp Marketing & Campaign Management Platform | SurelySend",
+  description:
+    "Manage WhatsApp marketing campaigns, customer contacts, approved message templates and delivery reports with SurelySend.",
+  alternates: {
+    canonical: "https://surelysend.com/",
+  },
+  openGraph: {
+    title: "SurelySend | WhatsApp Marketing Platform",
+    description:
+      "Connect with customers, manage WhatsApp campaigns and track message delivery in one platform.",
+    url: "https://surelysend.com/",
+    siteName: "SurelySend",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "SurelySend | WhatsApp Marketing Platform",
+    description:
+      "Manage WhatsApp campaigns, contacts, templates and delivery reports.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
 import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import Link from "next/link";
@@ -60,9 +89,42 @@ const steps = [
   },
 ];
 
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://surelysend.com/#organization",
+      name: "SurelySend",
+      url: "https://surelysend.com/",
+      description:
+        "WhatsApp marketing and campaign management platform for businesses.",
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://surelysend.com/#website",
+      name: "SurelySend",
+      url: "https://surelysend.com/",
+      description:
+        "WhatsApp campaign management platform and free online business, finance and productivity tools.",
+      publisher: {
+        "@id": "https://surelysend.com/#organization",
+      },
+      inLanguage: "en",
+    },
+  ],
+};
+
 export default function Home() {
   return (
     <div className="min-h-screen bg-white text-slate-900 antialiased">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
+      />
+
       {/* Navigation */}
       <SurelySendHeader />
 

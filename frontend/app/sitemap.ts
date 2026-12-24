@@ -4,6 +4,12 @@ const baseUrl = "https://surelysend.com";
 
 const publicRoutes = [
   "/",
+  "/about",
+  "/contact",
+  "/privacy-policy",
+  "/terms-and-conditions",
+  "/cookie-policy",
+  "/disclaimer",
   "/tools",
   "/tools/age-calculator",
   "/tools/break-even-calculator",
