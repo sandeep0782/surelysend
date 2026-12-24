@@ -236,7 +236,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/pdf-split",
     icon: "scissors",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "PDF Compressor",
@@ -876,11 +876,18 @@ export const tools: ToolItem[] = [
     status: "coming-soon",
   },
   {
-    name: "Marketplace Shipping Label Cropper",
-    description:
-      "Crop, resize and print shipping labels from Amazon, Flipkart, Meesho, Myntra, AJIO, Nykaa and other marketplaces.",
+    name: "Flipkart Shipping Label Cropper",
+    description: "Crop Flipkart shipping labels into print-ready 4x6 inch PDFs for thermal printers.",
     category: "Ecommerce",
-    href: "/tools/marketplace-label-cropper",
+    href: "/tools/flipkart-label-cropper",
+    icon: "scan-line",
+    status: "live",
+  },
+  {
+    name: "Snapdeal Shipping Label Cropper",
+    description: "Crop Snapdeal shipping labels into print-ready PDFs.",
+    category: "Ecommerce",
+    href: "/tools/snapdeal-label-cropper",
     icon: "scan-line",
     status: "coming-soon",
   },
