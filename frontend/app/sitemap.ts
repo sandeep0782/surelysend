@@ -23,6 +23,8 @@ const publicRoutes = [
   "/tools/marketplace-profit-calculator",
   "/tools/markup-calculator",
   "/tools/pdf-merge",
+  "/tools/flipkart-label-cropper",
+  "/tools/pdf-split",
   "/tools/percentage-calculator",
   "/tools/profit-margin-calculator",
   "/tools/reverse-gst",
