@@ -13,6 +13,8 @@ import {
   FileText,
   MessagesSquare,
   LifeBuoy,
+  AudioLines,
+  PhoneCall,
 } from "lucide-react";
 
 import {
@@ -62,6 +64,19 @@ const workspaceItems = [
     title: "WhatsApp Templates",
     href: "/admin/templates",
     icon: FileText,
+  },
+];
+
+const voiceItems = [
+  {
+    title: "Voice AI Agents",
+    href: "/admin/voice-agents",
+    icon: AudioLines,
+  },
+  {
+    title: "Voice Campaigns",
+    href: "/admin/voice-campaigns",
+    icon: PhoneCall,
   },
 ];
 
@@ -174,6 +189,20 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
               {renderMenuItems(workspaceItems)}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarSeparator className="my-3 bg-[#ECECF0] group-data-[collapsible=icon]:hidden" />
+
+        <SidebarGroup className="px-1">
+          <SidebarGroupLabel className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9999A3] group-data-[collapsible=icon]:hidden">
+            Voice AI
+          </SidebarGroupLabel>
+
+          <SidebarGroupContent>
+            <SidebarMenu className="gap-1">
+              {renderMenuItems(voiceItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

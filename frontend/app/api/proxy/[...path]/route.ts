@@ -12,6 +12,23 @@ async function proxy(
 ) {
   const { path } = await context.params;
 
+  const isVoiceTest =
+    path[0] === "voice-agents" &&
+    path.at(-1) === "test-session";
+
+  if (isVoiceTest && (
+    request.method !== "POST" ||
+    request.headers.get("sec-fetch-site") !== "same-origin" ||
+    request.headers.get("origin") !== request.nextUrl.origin ||
+    request.headers.get("x-voice-test") !== "1"
+  )) {
+    return NextResponse.json(
+      { success: false, message: "Invalid voice test request." },
+      { status: 403 },
+    );
+  }
+
+
   const url = new URL(
     `${BACKEND_URL}/${path.map(encodeURIComponent).join("/")}`,
   );
@@ -20,7 +37,7 @@ async function proxy(
 
   const headers = new Headers();
 
-  for (const name of ["content-type", "accept", "cookie", "x-hub-signature-256"]) {
+  for (const name of ["content-type", "accept", "cookie", "x-hub-signature-256", "x-voice-test", "sec-fetch-site"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }

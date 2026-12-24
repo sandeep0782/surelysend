@@ -27,7 +27,11 @@ import contactRoutes from "./routes/contactRoutes.js";
 import organizationDashboardRoutes from "./routes/organizationDashboardRoutes.js";
 import organizationCampaignRoutes from "./routes/organizationCampaignRoutes.js";
 import { startCampaignWorker } from "./services/campaignWorker.js";
+import { startVoiceCampaignWorker } from "./services/voiceCampaignWorker.js";
 import metaOnboardingRoutes from "./routes/metaOnboardingRoutes.js";
+import voiceAgentRoutes from "./routes/voiceAgentRoutes.js";
+import voiceCampaignRoutes from "./routes/voiceCampaignRoutes.js";
+import voiceCallRoutes from "./routes/voiceCallRoutes.js";
 
 const app = express();
 
@@ -115,6 +119,9 @@ app.use("/api/contacts", contactRoutes);
 app.use("/api/organization-dashboard", organizationDashboardRoutes);
 app.use("/api/organization-campaigns", organizationCampaignRoutes);
 app.use("/api/meta-onboarding", metaOnboardingRoutes);
+app.use("/api/voice-agents", voiceAgentRoutes);
+app.use("/api/voice-campaigns", voiceCampaignRoutes);
+app.use("/api/voice-calls", voiceCallRoutes);
 // ============================================
 // 404 HANDLER
 // ============================================
@@ -139,6 +146,15 @@ async function startServer() {
       startCampaignWorker();
     } else {
       console.log("[CAMPAIGN WORKER] Disabled by configuration.");
+    }
+
+
+    // Independent Voice Campaign worker.
+    // Dry-run execution only.
+    if (process.env.VOICE_CAMPAIGN_WORKER_ENABLED === "true") {
+      startVoiceCampaignWorker();
+    } else {
+      console.log("[VOICE CAMPAIGN WORKER] Disabled by configuration.");
     }
 
     app.listen(PORT, HOST, () => {
