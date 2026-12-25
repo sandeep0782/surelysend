@@ -13,7 +13,7 @@ import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import ContactForm from "@/components/contact/ContactForm";
 
 export const metadata: Metadata = {
-  title: "Contact Us | SurelySend",
+  title: "Contact SurelySend - Support & Business Enquiries",
   description:
     "Contact SurelySend for WhatsApp marketing support, business inquiries, partnerships, technical assistance, and privacy requests.",
   alternates: {

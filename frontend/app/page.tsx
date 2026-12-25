@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "WhatsApp Marketing & Campaign Management Platform | SurelySend",
+  title: "WhatsApp Marketing & Automation Software | SurelySend",
   description:
     "Manage WhatsApp marketing campaigns, customer contacts, approved message templates and delivery reports with SurelySend.",
   alternates: {
     canonical: "https://surelysend.com/",
   },
   openGraph: {
-    title: "SurelySend | WhatsApp Marketing Platform",
+    title: "WhatsApp Marketing & Automation Software | SurelySend",
     description:
       "Connect with customers, manage WhatsApp campaigns and track message delivery in one platform.",
     url: "https://surelysend.com/",
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "SurelySend | WhatsApp Marketing Platform",
+    title: "WhatsApp Marketing & Automation Software | SurelySend",
     description:
       "Manage WhatsApp campaigns, contacts, templates and delivery reports.",
   },

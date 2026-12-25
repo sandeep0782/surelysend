@@ -19,14 +19,14 @@ import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import SurelySendFooter from "@/components/layout/SurelySendFooter";
 
 export const metadata: Metadata = {
-  title: "About Us | SurelySend",
+  title: "About SurelySend - WhatsApp Marketing Platform",
   description:
     "Learn about SurelySend, a business messaging platform for WhatsApp campaigns, contact management, conversations, and free online business tools.",
   alternates: {
     canonical: "https://surelysend.com/about",
   },
   openGraph: {
-    title: "About SurelySend",
+    title: "About SurelySend - WhatsApp Marketing Platform",
     description:
       "Discover SurelySend's approach to simpler business messaging, campaign management, and useful online tools.",
     url: "https://surelysend.com/about",

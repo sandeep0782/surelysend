@@ -6,7 +6,7 @@ import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import SurelySendFooter from "@/components/layout/SurelySendFooter";
 
 export const metadata: Metadata = {
-  title: "Cookie Policy | SurelySend",
+  title: "Cookie Policy & Cookie Usage | SurelySend",
   description:
     "Learn how SurelySend uses cookies and similar technologies for website functionality, analytics, advertising, and user preferences.",
   alternates: {

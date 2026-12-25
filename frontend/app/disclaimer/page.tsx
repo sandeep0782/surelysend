@@ -6,7 +6,7 @@ import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import SurelySendFooter from "@/components/layout/SurelySendFooter";
 
 export const metadata: Metadata = {
-  title: "Disclaimer | SurelySend",
+  title: "Website & Online Tools Disclaimer | SurelySend",
   description:
     "Read the SurelySend disclaimer covering WhatsApp marketing, free online calculators, third-party services, accuracy, and liability.",
   alternates: {

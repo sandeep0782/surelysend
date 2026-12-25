@@ -6,7 +6,7 @@ import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import SurelySendFooter from "@/components/layout/SurelySendFooter";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | SurelySend",
+  title: "Privacy Policy & Data Protection | SurelySend",
   description:
     "Learn how SurelySend handles personal information, WhatsApp messaging data, contacts, campaigns, cookies, analytics, and privacy rights.",
   alternates: {
