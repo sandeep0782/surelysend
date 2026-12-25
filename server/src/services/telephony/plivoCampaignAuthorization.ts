@@ -48,14 +48,14 @@ export async function authorizePlivoCampaignContact(
     phoneNumber: destination.slice(1),
     isActive: true,
     optedIn: true,
-    consentStatus: "opted_in",
+    consentStatus: { $ne: "opted_out" },
   })
     .session(input.session ?? null)
     .select("_id organization phoneNumber")
     .lean();
 
   if (!contact) {
-    throw new Error("Active contact with approved consent is required.");
+    throw new Error("Active opted-in pilot contact is required.");
   }
 
   return {
