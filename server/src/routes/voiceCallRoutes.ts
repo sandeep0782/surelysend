@@ -537,6 +537,210 @@ router.get(
   }
 );
 
+
+const telephoneHistorySchema = z.object({
+  voiceAgentId: z.string().regex(/^[a-f0-9]{24}$/i),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  status: z.enum([
+    "all", "queued", "initiated", "ringing", "in-progress",
+    "completed", "busy", "no-answer", "failed", "cancelled",
+  ]).default("all"),
+  q: z.string().trim().max(100).default(""),
+});
+
+router.get("/admin/:organizationId/live-history", async (req, res) => {
+  const parsed = telephoneHistorySchema.safeParse(req.query);
+
+  if (!parsed.success) {
+    fail(res, 400, "Invalid history filters.");
+    return;
+  }
+
+  const { voiceAgentId, page, status, q } = parsed.data;
+  const pageSize = 20;
+
+  try {
+    const organization = new Types.ObjectId(String(organizationId(res)));
+
+    const filter: Record<string, unknown> = {
+      organization,
+      voiceAgent: new Types.ObjectId(voiceAgentId),
+      telephonyProvider: "plivo",
+      simulated: false,
+    };
+
+    if (status !== "all") filter.status = status;
+
+    const search = q
+      ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")
+      : null;
+
+    const results = await VoiceCall.aggregate([
+      { $match: filter },
+      {
+        $lookup: {
+          from: VoiceConversation.collection.name,
+          let: {
+            conversationId: "$conversation",
+            organizationId: "$organization",
+            agentId: "$voiceAgent",
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$_id", "$$conversationId"] },
+                    { $eq: ["$organization", "$$organizationId"] },
+                    { $eq: ["$voiceAgent", "$$agentId"] },
+                    { $eq: ["$channel", "phone"] },
+                    { $eq: ["$direction", "outbound"] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                contactName: 1,
+                outcome: 1,
+                sentiment: 1,
+                analysisStatus: 1,
+                followUpRequired: 1,
+              },
+            },
+          ],
+          as: "conversationInfo",
+        },
+      },
+      {
+        $unwind: {
+          path: "$conversationInfo",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      ...(search ? [{
+        $match: {
+          $or: [
+            { toNumber: search },
+            { "conversationInfo.contactName": search },
+          ],
+        },
+      }] : []),
+      {
+        $facet: {
+          metadata: [{ $count: "total" }],
+          calls: [
+            { $sort: { createdAt: -1, _id: -1 } },
+            { $skip: (page - 1) * pageSize },
+            { $limit: pageSize },
+            {
+              $project: {
+                toNumber: 1,
+                fromNumber: 1,
+                status: 1,
+                dispatchStatus: 1,
+                durationSeconds: 1,
+                billableSeconds: 1,
+                createdAt: 1,
+                endedAt: 1,
+                campaign: 1,
+                currency: 1,
+                conversationInfo: 1,
+                billingCost: {
+                  $convert: {
+                    input: "$providerCost",
+                    to: "string",
+                    onError: null,
+                    onNull: null,
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+    ]);
+
+    const result = results[0];
+
+    res.json({
+      success: true,
+      data: {
+        calls: result?.calls || [],
+        total: result?.metadata?.[0]?.total || 0,
+        page,
+        pageSize,
+      },
+    });
+  } catch {
+    fail(res, 500, "Unable to load telephone history.");
+  }
+});
+
+router.get(
+  "/admin/:organizationId/live-history/:callId",
+  async (req, res) => {
+    const callId = req.params.callId;
+    const voiceAgentId = req.query.voiceAgentId;
+
+    if (
+      typeof callId !== "string" ||
+      !/^[a-f0-9]{24}$/i.test(callId) ||
+      typeof voiceAgentId !== "string" ||
+      !/^[a-f0-9]{24}$/i.test(voiceAgentId)
+    ) {
+      fail(res, 400, "Invalid call reference.");
+      return;
+    }
+
+    try {
+      const organization = organizationId(res);
+
+      const call = await VoiceCall.findOne({
+        _id: callId,
+        organization,
+        voiceAgent: voiceAgentId,
+        telephonyProvider: "plivo",
+        simulated: false,
+      }).select(
+        "toNumber fromNumber status dispatchStatus durationSeconds billableSeconds providerCost currency createdAt endedAt campaign conversation errorMessage"
+      ).lean();
+
+      if (!call) {
+        fail(res, 404, "Telephone call not found.");
+        return;
+      }
+
+      const conversation = call.conversation
+        ? await VoiceConversation.findOne({
+            _id: call.conversation,
+            organization,
+            voiceAgent: voiceAgentId,
+            channel: "phone",
+            direction: "outbound",
+          }).select(
+            "contactName phoneNumber status messages summary outcome sentiment followUpRequired followUpReason keyPoints analysisStatus analysisModel analyzedAt durationSeconds"
+          ).lean()
+        : null;
+
+      res.json({
+        success: true,
+        data: {
+          call: {
+            ...call,
+            billingCost: call.providerCost == null
+              ? null
+              : String(call.providerCost),
+          },
+          conversation,
+        },
+      });
+    } catch {
+      fail(res, 500, "Unable to load telephone call details.");
+    }
+  }
+);
+
 router.get("/admin/:organizationId/config", (_req, res) => {
   res.json({
     success: true,

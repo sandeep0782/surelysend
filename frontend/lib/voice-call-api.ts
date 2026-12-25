@@ -309,3 +309,96 @@ export function listPlivoLiveCalls(
     { signal }
   );
 }
+
+
+export interface TelephoneHistoryRow {
+  _id: string;
+  toNumber: string;
+  fromNumber: string;
+  status: VoiceCallStatus;
+  dispatchStatus: string;
+  durationSeconds: number;
+  billableSeconds: number;
+  createdAt: string;
+  endedAt?: string | null;
+  campaign?: string | null;
+  currency?: string;
+  billingCost?: string | null;
+  errorMessage?: string;
+  conversationInfo?: {
+    contactName?: string;
+    outcome?: string;
+    sentiment?: string;
+    analysisStatus?: string;
+    followUpRequired?: boolean;
+  };
+}
+
+export interface TelephoneHistoryList {
+  calls: TelephoneHistoryRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface TelephoneHistoryDetails {
+  call: TelephoneHistoryRow;
+  conversation: {
+    contactName?: string;
+    phoneNumber?: string;
+    summary?: string;
+    outcome?: string;
+    sentiment?: string;
+    followUpRequired?: boolean;
+    followUpReason?: string;
+    keyPoints?: string[];
+    analysisStatus?: string;
+    analysisModel?: string;
+    analyzedAt?: string;
+    messages: {
+      role: "user" | "assistant";
+      text: string;
+      timestamp: string;
+    }[];
+  } | null;
+}
+
+export function listTelephoneHistory(
+  organizationId: string,
+  voiceAgentId: string,
+  page: number,
+  status: VoiceCallFilter,
+  search: string,
+  signal?: AbortSignal
+) {
+  const query = new URLSearchParams({
+    voiceAgentId,
+    page: String(page),
+    status,
+    q: search,
+  });
+
+  return request<TelephoneHistoryList>(
+    scope(organizationId) + "/live-history?" + query.toString(),
+    { signal }
+  );
+}
+
+export function getTelephoneHistoryDetails(
+  organizationId: string,
+  voiceAgentId: string,
+  callId: string,
+  signal?: AbortSignal
+) {
+  if (!/^[a-f0-9]{24}$/i.test(callId)) {
+    throw new Error("Invalid call reference.");
+  }
+
+  const query = new URLSearchParams({ voiceAgentId });
+
+  return request<TelephoneHistoryDetails>(
+    scope(organizationId) + "/live-history/" +
+      encodeURIComponent(callId) + "?" + query.toString(),
+    { signal }
+  );
+}

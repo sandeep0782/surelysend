@@ -3,6 +3,7 @@
 import VoiceAgentTest from "./voice-agent-test";
 import { organizationApi, type Organization } from "@/lib/organization-api";
 import VoiceTelephoneTest from "./voice-telephone-test";
+import VoiceTelephoneHistory from "./voice-telephone-history";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AudioLines, Bot, ChevronLeft, ChevronRight, Loader2, Plus, Pencil, Settings2, PhoneOff, PhoneCall } from "lucide-react";
@@ -95,10 +96,13 @@ export default function VoiceAgentManager({
   const [telephoneAgent, setTelephoneAgent] =
     useState<VoiceAgent | null>(null);
 
+  const [historyAgent, setHistoryAgent] =
+    useState<VoiceAgent | null>(null);
+
   useEffect(() => {
-    onLockChange?.(formOpen || saving || !!telephoneAgent);
+    onLockChange?.(formOpen || saving || !!telephoneAgent || !!historyAgent);
     return () => onLockChange?.(false);
-  }, [formOpen, saving, telephoneAgent, onLockChange]);
+  }, [formOpen, saving, telephoneAgent, historyAgent, onLockChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -201,7 +205,7 @@ export default function VoiceAgentManager({
 
       <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
         <PhoneOff size={20} className="mt-0.5 shrink-0" />
-        <div><p className="font-semibold">Calling is not enabled</p><p className="mt-0.5">Super Admin can test agents using a browser microphone or simulated telephone calls. Actual telephone calling is disabled.</p></div>
+        <div><p className="font-semibold">Telephone testing is restricted</p><p className="mt-0.5">Super Admin can use browser and telephone tests. Live calls are restricted to the configured test number when enabled.</p></div>
       </div>
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p>{error}</p>{!loading && !saving && !formOpen && <button type="button" className={secondary} onClick={() => setRefresh(n => n + 1)}>Retry</button>}</div>}
       {notice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
@@ -323,13 +327,13 @@ export default function VoiceAgentManager({
                   saving ||
                   formOpen ||
                   !agent.isActive ||
-                  !!telephoneAgent
+                  !!telephoneAgent || !!historyAgent
                 }
                 onClick={() => setTelephoneAgent(agent)}
                 className={secondary + " mt-3 w-full"}
                 title={
                   agent.isActive
-                    ? "Start a simulated telephone test"
+                    ? "Open telephone test"
                     : "Activate this agent first"
                 }
               >
@@ -337,10 +341,31 @@ export default function VoiceAgentManager({
                 Test Telephone
               </button>
             )}
+            {globalAdmin && agentOrganization(agent) && agentManageable(agent) && (
+              <button
+                type="button"
+                disabled={saving || formOpen || !!telephoneAgent || !!historyAgent}
+                onClick={() => setHistoryAgent(agent)}
+                className={secondary + " mt-2 w-full"}
+              >
+                <PhoneCall size={16} />
+                Telephone Call History
+              </button>
+            )}
           </article>
         ))}</div>}
         {data && pages > 1 && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4"><p className="text-sm text-gray-500">Page {page} of {pages}</p><div className="flex gap-2"><button type="button" className={secondary} disabled={page <= 1 || loading || saving || formOpen} onClick={() => setPage(n => n - 1)}><ChevronLeft size={16} /> Previous</button><button type="button" className={secondary} disabled={page >= pages || loading || saving || formOpen} onClick={() => setPage(n => n + 1)}>Next <ChevronRight size={16} /></button></div></div>}
       </section>
+
+      {historyAgent && agentOrganization(historyAgent) && (
+        <VoiceTelephoneHistory
+          key={historyAgent._id}
+          organizationId={agentOrganization(historyAgent)!}
+          voiceAgentId={historyAgent._id}
+          agentName={historyAgent.name}
+          onClose={() => setHistoryAgent(null)}
+        />
+      )}
 
       {telephoneAgent && agentOrganization(telephoneAgent) && (
         <VoiceTelephoneTest
