@@ -1,3 +1,7 @@
+import {
+  attachPlivoGeminiBridge,
+} from "./services/telephony/plivoGeminiBridge.js";
+
 import organizationInboxRoutes from "./routes/organizationInboxRoutes.js";
 import qrDeliveryRoutes from "./routes/qrDeliveryRoutes.js";
 import whatsAppQrConnectionRoutes from "./routes/whatsAppQrConnectionRoutes.js";
@@ -32,6 +36,7 @@ import metaOnboardingRoutes from "./routes/metaOnboardingRoutes.js";
 import voiceAgentRoutes from "./routes/voiceAgentRoutes.js";
 import voiceCampaignRoutes from "./routes/voiceCampaignRoutes.js";
 import voiceCallRoutes from "./routes/voiceCallRoutes.js";
+import plivoWebhookRoutes from "./routes/plivoWebhookRoutes.js";
 
 const app = express();
 
@@ -80,6 +85,12 @@ app.use(
   express.raw({ type: "application/json" }),
   whatsAppWebhookRoutes,
 );
+
+// ============================================
+// PLIVO VOICE WEBHOOK ROUTES
+// ============================================
+
+app.use("/api/plivo/webhooks", plivoWebhookRoutes);
 
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
@@ -157,9 +168,10 @@ async function startServer() {
       console.log("[VOICE CAMPAIGN WORKER] Disabled by configuration.");
     }
 
-    app.listen(PORT, HOST, () => {
+    const server = app.listen(PORT, HOST, () => {
       console.log(`SurelySend API running at http://${HOST}:${PORT}`);
     });
+    attachPlivoGeminiBridge(server);
   } catch (error) {
     console.error("Server startup failed:", error);
     process.exit(1);

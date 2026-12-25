@@ -71,6 +71,49 @@ const schema = new Schema(
       default: "",
     },
 
+    providerRequestId: {
+      type: String,
+      trim: true,
+      maxlength: 250,
+      default: "",
+    },
+
+    dispatchStatus: {
+      type: String,
+      enum: [
+        "pending",
+        "dispatching",
+        "accepted",
+        "uncertain",
+        "rejected",
+      ],
+      default: "pending",
+    },
+
+    streamTokenHash: {
+      type: String,
+      default: "",
+      select: false,
+    },
+    streamTokenExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    streamConsumedAt: {
+      type: Date,
+      default: null,
+    },
+    liveTestLock: {
+      type: String,
+      enum: ["", "plivo-live-test"],
+      default: "",
+    },
+
+    dispatchStartedAt: {
+      type: Date,
+      default: null,
+    },
+
     idempotencyKey: {
       type: String,
       required: true,
@@ -270,6 +313,28 @@ schema.index({
   runRecipient: 1,
   createdAt: -1,
 });
+
+schema.index(
+  { telephonyProvider: 1, providerRequestId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      providerRequestId: { $gt: "" },
+    },
+  },
+);
+
+// Allow only one locked live Plivo test across all organizations.
+schema.index(
+  { liveTestLock: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      liveTestLock: "plivo-live-test",
+    },
+    name: "unique_plivo_live_test_lock",
+  },
+);
 
 export default mongoose.models.VoiceCall ||
   mongoose.model("VoiceCall", schema);

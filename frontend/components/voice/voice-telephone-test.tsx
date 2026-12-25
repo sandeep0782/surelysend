@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import VoiceLiveTelephoneTest from "./voice-live-telephone-test";
 
 import {
   PhoneCall,
@@ -25,7 +26,7 @@ interface Props {
   onClose: () => void;
 }
 
-export default function VoiceTelephoneTest({
+function VoiceSimulatedTelephoneTest({
   organizationId,
   voiceAgentId,
   agentName,
@@ -311,6 +312,83 @@ export default function VoiceTelephoneTest({
           )}
         </div>
 
+      </div>
+    </div>
+  );
+}
+
+
+export default function VoiceTelephoneTest(props: Props) {
+  const [mode, setMode] =
+    useState<"select" | "mock" | "live">("select");
+
+  if (mode === "mock") {
+    return <VoiceSimulatedTelephoneTest {...props} />;
+  }
+
+  if (mode === "live") {
+    return <VoiceLiveTelephoneTest {...props} />;
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Select telephone test mode"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 text-gray-900 shadow-xl">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">
+            Test Telephone Agent
+          </h2>
+
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={props.onClose}
+            className="rounded-lg p-2 hover:bg-gray-100"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <p className="mt-1 text-sm text-gray-500">
+          {props.agentName}
+        </p>
+
+        <div className="mt-5 space-y-3">
+          <button
+            type="button"
+            onClick={() => setMode("mock")}
+            className="w-full rounded-xl border p-4 text-left hover:bg-gray-50"
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              <ShieldCheck size={20} />
+              Simulated Call
+            </div>
+
+            <p className="mt-1 text-xs text-gray-500">
+              Free simulation. No real telephone connection.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMode("live")}
+            className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-left hover:bg-emerald-100"
+          >
+            <div className="flex items-center gap-2 font-semibold text-emerald-700">
+              <PhoneCall size={20} />
+              Live Call
+            </div>
+
+            <p className="mt-1 text-xs text-emerald-700">
+              Real telephone conversation using Plivo and Gemini Live.
+              Charges apply.
+            </p>
+          </button>
+        </div>
       </div>
     </div>
   );

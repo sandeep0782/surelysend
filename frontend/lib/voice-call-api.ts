@@ -259,3 +259,53 @@ export function isTerminalVoiceCall(
     "cancelled",
   ].includes(status);
 }
+
+
+export interface PlivoLiveConfig {
+  provider: string;
+  enabled: boolean;
+  configured: boolean;
+  destination: string;
+  maxDurationSeconds: number;
+}
+
+export interface PlivoLiveCall extends VoiceCall {
+  toNumber: string;
+  fromNumber: string;
+  dispatchStatus: string;
+}
+
+export function getPlivoLiveConfig(
+  organizationId: string,
+  signal?: AbortSignal
+) {
+  return request<PlivoLiveConfig>(
+    scope(organizationId) + "/live-config",
+    { signal }
+  );
+}
+
+export function createPlivoLiveCall(
+  organizationId: string,
+  voiceAgentId: string,
+  idempotencyKey: string
+) {
+  return request<PlivoLiveCall>(
+    scope(organizationId) + "/live-test",
+    post({
+      voiceAgentId,
+      idempotencyKey,
+      confirmed: true,
+    })
+  );
+}
+
+export function listPlivoLiveCalls(
+  organizationId: string,
+  signal?: AbortSignal
+) {
+  return request<{ calls: PlivoLiveCall[] }>(
+    scope(organizationId) + "/live-calls",
+    { signal }
+  );
+}

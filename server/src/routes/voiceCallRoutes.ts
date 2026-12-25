@@ -1,3 +1,8 @@
+
+import {
+  dispatchPlivoTestCall,
+} from "../services/telephony/plivoCallDispatchService.js";
+
 import rateLimit from "express-rate-limit";
 import { createHash } from "node:crypto";
 import { Router, type Request, type Response } from "express";
@@ -296,6 +301,241 @@ function mockFilter(res: Response) {
     simulated: true,
   };
 }
+
+
+function plivoLiveTestEnabled(): boolean {
+  return (
+    process.env.VOICE_TELEPHONY_ENABLED === "true" &&
+    process.env.VOICE_TELEPHONY_LIVE_ENABLED === "true" &&
+    process.env.PLIVO_LIVE_TEST_ENABLED === "true"
+  );
+}
+
+router.get("/admin/:organizationId/live-config", (_req, res) => {
+  const destination = process.env.PLIVO_TEST_TO_NUMBER?.trim() || "";
+  const caller = process.env.PLIVO_FROM_NUMBER?.trim() || "";
+
+  res.json({
+    success: true,
+    data: {
+      provider: "plivo",
+      enabled: plivoLiveTestEnabled(),
+      configured:
+        /^\\+91[0-9]{10}$/.test(destination) &&
+        /^\\+91[0-9]{10}$/.test(caller),
+      destination,
+      maxDurationSeconds: 60,
+    },
+  });
+});
+
+router.post(
+  "/admin/:organizationId/live-test",
+  createCallLimiter,
+  async (req, res) => {
+    const parsed = createSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      fail(res, 400, "Explicit live call confirmation is required.");
+      return;
+    }
+
+    if (!plivoLiveTestEnabled()) {
+      fail(res, 403, "Live Plivo testing is disabled.");
+      return;
+    }
+
+    const organization = organizationId(res);
+    const actor = req.authUser!.id;
+    const { voiceAgentId, idempotencyKey } = parsed.data;
+
+    const destination =
+      process.env.PLIVO_TEST_TO_NUMBER?.trim() || "";
+
+    const caller =
+      process.env.PLIVO_FROM_NUMBER?.trim() || "";
+
+    if (
+      !/^\\+91[0-9]{10}$/.test(destination) ||
+      !/^\\+91[0-9]{10}$/.test(caller)
+    ) {
+      fail(res, 400, "Authorized test numbers are not configured.");
+      return;
+    }
+
+    try {
+      const agent = await VoiceAgent.findOne({
+        _id: voiceAgentId,
+        organization,
+        isActive: true,
+      });
+
+      if (!agent) {
+        fail(res, 404, "Active voice agent not found.");
+        return;
+      }
+
+      const indexes = await VoiceCall.collection.indexes();
+
+      const lockIndex = indexes.find(
+        index =>
+          index.name === "unique_plivo_live_test_lock" &&
+          index.unique === true &&
+          index.key.liveTestLock === 1 &&
+          Object.keys(index.key).length === 1 &&
+          index.partialFilterExpression?.liveTestLock ===
+            "plivo-live-test"
+      );
+
+      if (!lockIndex) {
+        fail(res, 503, "Live call safety index is unavailable.");
+        return;
+      }
+
+      const existing = await VoiceCall.findOne({
+        organization,
+        idempotencyKey,
+      });
+
+      if (existing) {
+        if (
+          existing.telephonyProvider !== "plivo" ||
+          existing.simulated ||
+          String(existing.voiceAgent) !== voiceAgentId ||
+          String(existing.createdBy) !== actor ||
+          existing.toNumber !== destination ||
+          existing.fromNumber !== caller
+        ) {
+          fail(res, 409, "Conflicting live test request.");
+          return;
+        }
+
+        res.json({
+          success: true,
+          data: existing,
+        });
+        return;
+      }
+
+      const active = await VoiceCall.exists({
+        liveTestLock: "plivo-live-test",
+      });
+
+      if (active) {
+        fail(res, 409, "Another live call is active or awaiting reconciliation.");
+        return;
+      }
+
+      const conversationId = createHash("sha256")
+        .update(JSON.stringify([
+          "plivo-live-test",
+          organization,
+          idempotencyKey,
+        ]))
+        .digest("hex")
+        .slice(0, 24);
+
+      const conversation = await VoiceConversation.findOneAndUpdate(
+        {
+          _id: conversationId,
+          organization,
+          voiceAgent: agent._id,
+          createdBy: new Types.ObjectId(actor),
+          channel: "phone",
+          direction: "outbound",
+          phoneNumber: destination,
+        },
+        {
+          $setOnInsert: {
+            organization,
+            voiceAgent: agent._id,
+            provider: "gemini",
+            channel: "phone",
+            direction: "outbound",
+            phoneNumber: destination,
+            language: agent.language,
+            status: "initiated",
+            analysisStatus: "skipped",
+            createdBy: new Types.ObjectId(actor),
+          },
+        },
+        {
+          upsert: true,
+          returnDocument: "after",
+          runValidators: true,
+          setDefaultsOnInsert: true,
+        }
+      );
+
+      if (!conversation) {
+        fail(res, 500, "Unable to create telephone conversation.");
+        return;
+      }
+
+      const call = await VoiceCall.create({
+        organization,
+        voiceAgent: agent._id,
+        conversation: conversation._id,
+        createdBy: new Types.ObjectId(actor),
+        telephonyProvider: "plivo",
+        aiProvider: "gemini",
+        direction: "outbound",
+        fromNumber: caller,
+        toNumber: destination,
+        idempotencyKey,
+        simulated: false,
+        status: "queued",
+        dispatchStatus: "pending",
+        maxDurationSeconds: 60,
+      });
+
+      const result = await dispatchPlivoTestCall(
+        organization,
+        String(call._id)
+      );
+
+      res.status(201).json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        fail(res, 409, "Duplicate or conflicting live test request.");
+        return;
+      }
+
+      fail(
+        res,
+        409,
+        "Live call could not be confirmed. Check call status before retrying."
+      );
+    }
+  }
+);
+
+router.get(
+  "/admin/:organizationId/live-calls",
+  async (_req, res) => {
+    try {
+      const calls = await VoiceCall.find({
+        organization: organizationId(res),
+        telephonyProvider: "plivo",
+        simulated: false,
+      })
+        .populate("voiceAgent", "name language")
+        .sort({ createdAt: -1 })
+        .limit(25)
+        .lean();
+
+      res.json({
+        success: true,
+        data: { calls },
+      });
+    } catch {
+      fail(res, 500, "Unable to load live telephone calls.");
+    }
+  }
+);
 
 router.get("/admin/:organizationId/config", (_req, res) => {
   res.json({

@@ -1,0 +1,406 @@
+import type { Server } from "node:http";
+import { createHash } from "node:crypto";
+import { GoogleGenAI, Modality } from "@google/genai";
+import WebSocket, { WebSocketServer } from "ws";
+
+import VoiceCall from "../../models/VoiceCall.js";
+import VoiceConversation from "../../models/VoiceConversation.js";
+import { VoiceAgent } from "../../models/VoiceAgent.js";
+
+import {
+  plivoToGeminiAudio,
+  geminiToPlivoAudio,
+} from "./plivoAudioService.js";
+
+const languages: Record<string, string> = {
+  "hi-en": "Natural Indian Hindi and Hinglish",
+  hi: "Natural Indian Hindi",
+  en: "Natural Indian English",
+  gu: "Natural Gujarati",
+};
+
+export function plivoStreamingEnabled(): boolean {
+  return (
+    process.env.VOICE_TELEPHONY_ENABLED === "true" &&
+    process.env.VOICE_TELEPHONY_LIVE_ENABLED === "true" &&
+    process.env.PLIVO_LIVE_TEST_ENABLED === "true" &&
+    process.env.PLIVO_AUDIO_STREAM_ENABLED === "true" &&
+    process.env.GEMINI_LIVE_ENABLED === "true" &&
+    Boolean(process.env.GEMINI_API_KEY)
+  );
+}
+
+export function attachPlivoGeminiBridge(server: Server) {
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 65536,
+    perMessageDeflate: false,
+  });
+
+  server.on("upgrade", (req, socket, head) => {
+    let url: URL;
+
+    try {
+      url = new URL(req.url || "/", "https://surelysend.com");
+    } catch {
+      socket.destroy();
+      return;
+    }
+
+    if (url.pathname !== "/api/plivo/audio-stream") return;
+
+    const callId = url.searchParams.get("callId") || "";
+    const token = url.searchParams.get("token") || "";
+
+    if (
+      !plivoStreamingEnabled() ||
+      !/^[a-f0-9]{24}$/i.test(callId) ||
+      !/^[a-f0-9]{64}$/i.test(token)
+    ) {
+      socket.destroy();
+      return;
+    }
+
+    socket.on("error", () => socket.destroy());
+
+    const tokenHash = createHash("sha256")
+      .update(token)
+      .digest("hex");
+
+    void (async () => {
+      const call = await VoiceCall.findOneAndUpdate(
+        {
+          _id: callId,
+          telephonyProvider: "plivo",
+          simulated: false,
+          status: "in-progress",
+          liveTestLock: "plivo-live-test",
+          streamTokenHash: tokenHash,
+          streamTokenExpiresAt: { $gt: new Date() },
+          streamConsumedAt: null,
+        },
+        {
+          $set: {
+            streamConsumedAt: new Date(),
+            streamTokenHash: "",
+          },
+        },
+        { returnDocument: "after" }
+      );
+
+      if (!call || socket.destroyed) {
+        socket.destroy();
+        return;
+      }
+
+      wss.handleUpgrade(req, socket, head, ws => {
+        connectCall(ws, callId);
+      });
+    })().catch(() => socket.destroy());
+  });
+
+  function connectCall(ws: WebSocket, callId: string) {
+    let closed = false;
+    let started = false;
+    let ready = false;
+    let streamId = "";
+
+    let session:
+      Awaited<ReturnType<GoogleGenAI["live"]["connect"]>>
+      | undefined;
+
+    let conversationId = "";
+    let organizationId = "";
+    let userText = "";
+    let assistantText = "";
+
+    const messages: {
+      role: "user" | "assistant";
+      text: string;
+      timestamp: Date;
+    }[] = [];
+
+    function flush() {
+      if (userText.trim()) {
+        messages.push({
+          role: "user",
+          text: userText.trim().slice(0, 10000),
+          timestamp: new Date(),
+        });
+      }
+
+      if (assistantText.trim()) {
+        messages.push({
+          role: "assistant",
+          text: assistantText.trim().slice(0, 10000),
+          timestamp: new Date(),
+        });
+      }
+
+      userText = "";
+      assistantText = "";
+    }
+
+    function send(data: object) {
+      if (closed || ws.readyState !== WebSocket.OPEN) return;
+
+      if (ws.bufferedAmount > 262144) {
+        void cleanup();
+        return;
+      }
+
+      ws.send(JSON.stringify(data));
+    }
+
+    const timeout = setTimeout(() => {
+      void cleanup();
+    }, 60000);
+
+    const setupTimeout = setTimeout(() => {
+      if (!ready) void cleanup();
+    }, 15000);
+
+    async function cleanup() {
+      if (closed) return;
+      closed = true;
+
+      clearTimeout(timeout);
+      clearTimeout(setupTimeout);
+
+      flush();
+
+      try {
+        session?.close();
+      } catch {}
+
+      try {
+        ws.close();
+      } catch {}
+
+      if (conversationId && messages.length) {
+        try {
+          await VoiceConversation.updateOne(
+            {
+              _id: conversationId,
+              organization: organizationId,
+              channel: "phone",
+              direction: "outbound",
+            },
+            {
+              $push: {
+                messages: { $each: messages.slice(0, 200) },
+              },
+            }
+          );
+        } catch {
+          console.error("[PLIVO STREAM] Transcript save failed.");
+        }
+      }
+    }
+
+    ws.on("close", () => void cleanup());
+    ws.on("error", () => void cleanup());
+
+    ws.on("message", raw => {
+      void (async () => {
+        if (closed) return;
+
+        if (!plivoStreamingEnabled()) {
+          await cleanup();
+          return;
+        }
+
+        const event = JSON.parse(raw.toString());
+
+        if (event.event === "start") {
+          if (started) return;
+          started = true;
+
+          const call = await VoiceCall.findOne({
+            _id: callId,
+            status: "in-progress",
+            telephonyProvider: "plivo",
+            simulated: false,
+            liveTestLock: "plivo-live-test",
+          });
+
+          if (
+            !call ||
+            event.start?.callId !== call.providerCallId ||
+            event.start?.accountId !== process.env.PLIVO_AUTH_ID ||
+            event.start?.mediaFormat?.encoding !== "audio/x-mulaw" ||
+            event.start?.mediaFormat?.sampleRate !== 8000 ||
+            typeof event.start?.streamId !== "string"
+          ) {
+            await cleanup();
+            return;
+          }
+
+          streamId = event.start.streamId;
+
+          const agent = await VoiceAgent.findOne({
+            _id: call.voiceAgent,
+            organization: call.organization,
+            isActive: true,
+          });
+
+          if (!agent || closed || !plivoStreamingEnabled()) {
+            await cleanup();
+            return;
+          }
+
+          conversationId = String(call.conversation || "");
+          organizationId = String(call.organization);
+
+          const ai = new GoogleGenAI({
+            apiKey: process.env.GEMINI_API_KEY!,
+            httpOptions: { apiVersion: "v1beta" },
+          });
+
+          const model =
+            process.env.GEMINI_LIVE_MODEL ||
+            "gemini-2.5-flash-native-audio-latest";
+
+          const instructions = [
+            "You are an AI telephone assistant for SurelySend.",
+            "Clearly disclose that you are an AI assistant.",
+            "This is an authorized telephone integration test.",
+            "Tell the recipient the conversation is transcribed.",
+            "Speak naturally with an Indian accent.",
+            "Keep answers short and allow interruptions.",
+            "Never request OTPs, passwords or payment credentials.",
+            "Do not invent order information or claim real transactions.",
+            "Respect requests to stop the conversation.",
+            `Agent name: ${agent.name}`,
+            `Language: ${languages[agent.language] || languages["hi-en"]}`,
+            `Purpose: ${agent.purpose}`,
+            `Opening message: ${agent.openingMessage}`,
+            `Instructions: ${agent.instructions}`,
+          ].join("\n");
+
+          session = await ai.live.connect({
+            model,
+            config: {
+              responseModalities: [Modality.AUDIO],
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              systemInstruction: instructions,
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: process.env.GEMINI_LIVE_VOICE || "Kore",
+                  },
+                },
+              },
+            },
+            callbacks: {
+              onmessage: message => {
+                if (closed) return;
+
+                try {
+                  const content = message.serverContent;
+
+                  if (!content) return;
+
+                  if (content.interrupted) {
+                    send({ event: "clearAudio", streamId });
+                  }
+
+                  userText = (
+                    userText + (content.inputTranscription?.text || "")
+                  ).slice(0, 10000);
+
+                  assistantText = (
+                    assistantText + (content.outputTranscription?.text || "")
+                  ).slice(0, 10000);
+
+                  if (!content.interrupted) {
+                    for (const part of content.modelTurn?.parts || []) {
+                      if (
+                        part.inlineData?.data &&
+                        part.inlineData.mimeType?.startsWith("audio/pcm")
+                      ) {
+                        send({
+                          event: "playAudio",
+                          media: {
+                            contentType: "audio/x-mulaw",
+                            sampleRate: 8000,
+                            payload: geminiToPlivoAudio(
+                              part.inlineData.data
+                            ),
+                          },
+                        });
+                      }
+                    }
+                  }
+
+                  if (content.turnComplete || content.interrupted) {
+                    flush();
+                  }
+                } catch {
+                  void cleanup();
+                }
+              },
+              onerror: () => void cleanup(),
+              onclose: () => void cleanup(),
+            },
+          });
+
+          if (closed) {
+            session.close();
+            return;
+          }
+
+          ready = true;
+          clearTimeout(setupTimeout);
+
+          if (conversationId) {
+            await VoiceConversation.updateOne(
+              {
+                _id: conversationId,
+                organization: organizationId,
+              },
+              { $set: { model } }
+            );
+          }
+
+          if (closed) return;
+
+          session.sendClientContent({
+            turns: [{
+              role: "user",
+              parts: [{
+                text: "Start with your AI disclosure and opening greeting.",
+              }],
+            }],
+            turnComplete: true,
+          });
+
+          console.log("[PLIVO STREAM] Gemini connected.");
+          return;
+        }
+
+        if (
+          event.event === "media" &&
+          ready &&
+          session &&
+          typeof event.media?.payload === "string" &&
+          event.media.payload.length <= 22000
+        ) {
+          session.sendRealtimeInput({
+            audio: {
+              data: plivoToGeminiAudio(event.media.payload),
+              mimeType: "audio/pcm;rate=16000",
+            },
+          });
+        }
+
+        if (event.event === "stop") {
+          await cleanup();
+        }
+      })().catch(() => void cleanup());
+    });
+  }
+
+  console.log("[PLIVO STREAM] WebSocket bridge registered.");
+}
