@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { financeToolContentBatch2 } from "@/lib/tool-seo-data";
 import { Plus, Trash2, Printer, RotateCcw, FileText } from "lucide-react";
 
 type InvoiceItem = {
@@ -639,6 +641,9 @@ export default function GSTInvoiceGenerator() {
           }
         }
       `}</style>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="GST Invoice Generator" data={financeToolContentBatch2["gst-invoice-generator"]} />
+      </div>
     </main>
   );
 }

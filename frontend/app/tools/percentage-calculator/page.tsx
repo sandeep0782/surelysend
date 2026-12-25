@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { financeToolContentBatch2 } from "@/lib/tool-seo-data";
 import { Percent, RotateCcw } from "lucide-react";
 
 type Mode = "percent-of" | "what-percent" | "change" | "increase-decrease";
@@ -100,6 +102,9 @@ export default function PercentageCalculator() {
             </div>
           </section>
         </div>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="Percentage Calculator" data={financeToolContentBatch2["percentage-calculator"]} />
       </div>
     </main>
   );

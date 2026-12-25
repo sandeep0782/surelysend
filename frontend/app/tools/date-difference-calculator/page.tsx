@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { finalToolContent } from "@/lib/tool-seo-data";
 import { CalendarDays, ArrowLeftRight, RotateCcw } from "lucide-react";
 
 const DAY_MS = 86_400_000;
@@ -110,6 +112,9 @@ export default function DateDifferenceCalculator() {
             <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-5 text-slate-500">Dates are calculated as UTC calendar dates to avoid daylight-saving-time errors. Hour counts represent 24-hour calendar days, not elapsed clock hours across time-zone changes.</div>
           </section>
         </div>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="Date Difference Calculator" data={finalToolContent["date-difference-calculator"]} />
       </div>
     </main>
   );

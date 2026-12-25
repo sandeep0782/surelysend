@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { mediaToolContent } from "@/lib/tool-seo-data";
 import { Download, Image as ImageIcon, RotateCcw, Upload, X } from "lucide-react";
 
 type OutputFormat = "image/jpeg" | "image/webp" | "image/png";
@@ -119,6 +121,9 @@ export default function ImageCompressor() {
             <p className="text-xs leading-5 text-slate-500">Processing happens locally in your browser. Output can sometimes be larger than the original, especially with PNG or high quality settings. Animated images are not supported; metadata may be removed.</p>
           </section>
         </div>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="Image Compressor" data={mediaToolContent["image-compressor"]} />
       </div>
     </main>
   );

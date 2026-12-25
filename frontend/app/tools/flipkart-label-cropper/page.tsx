@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { mediaToolContent } from "@/lib/tool-seo-data";
 import { UploadCloud, Download, Scissors, Loader2 } from "lucide-react";
 
 export default function FlipkartLabelCropper() {
@@ -66,6 +68,9 @@ export default function FlipkartLabelCropper() {
         {result && <div className="mt-6 space-y-4"><p className="font-semibold">{result.count} labels ready. Review every page before printing.</p><a href={result.url} download="flipkart-labels-4x6.pdf" className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-3 text-white"><Download size={18}/> Download 4 × 6 PDF</a><iframe title="Cropped labels preview" src={result.url} className="h-[600px] w-full rounded-lg border"/></div>}
       </section>
       <section className="mt-6 rounded-xl border bg-white p-5 text-sm text-slate-600"><h2 className="mb-2 font-bold text-slate-900">Printing instructions</h2><p>Select 4 × 6 inch paper, portrait orientation and actual size (100%). This tool uses the standard Flipkart layout shown in the supplied sample. Other A4 layouts may crop incorrectly; always inspect the preview and test barcode scanning. The output visually excludes invoices, but embedded PDF content may retain hidden source data; do not treat it as a redacted PDF.</p></section>
+    </div>
+    <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+      <ToolSeoContent pageName="Flipkart Label Cropper" data={mediaToolContent["flipkart-label-cropper"]} />
     </div>
   </main>;
 }

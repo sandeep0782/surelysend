@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { financeToolContent } from "@/lib/tool-seo-data";
 import { Calculator, RotateCcw, Info } from "lucide-react";
 
 type Regime = "old" | "new";
@@ -216,6 +218,7 @@ export default function HRACalculator() {
             </div>
           </section>
         </div>
+        <ToolSeoContent pageName="HRA Calculator" data={financeToolContent["hra-calculator"]} />
       </div>
     </main>
   );

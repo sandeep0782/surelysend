@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { financeToolContent } from "@/lib/tool-seo-data";
 import { Calculator, RotateCcw, TrendingUp } from "lucide-react";
 
 const money = (n: number) =>
@@ -97,6 +99,7 @@ export default function CompoundInterestCalculator() {
             <p className="text-xs leading-5 text-slate-500">Illustrative estimates only. The annual nominal rate is compounded at the selected frequency. Monthly deposits use an equivalent effective monthly rate; partial months receive interest but no additional monthly deposit. Taxes, fees, inflation and rate changes are excluded. Actual returns may differ.</p>
           </section>
         </div>
+        <ToolSeoContent pageName="Compound Interest Calculator" data={financeToolContent["compound-interest-calculator"]} />
       </div>
     </main>
   );

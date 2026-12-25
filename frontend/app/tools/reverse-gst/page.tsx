@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { financeToolContentBatch2 } from "@/lib/tool-seo-data";
 
 const GST_RATES = [0, 5, 12, 18, 28];
 
@@ -152,6 +154,9 @@ export default function ReverseGSTCalculator() {
           Reset Calculator
         </button>
       </div>
+        <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+          <ToolSeoContent pageName="Reverse GST Calculator" data={financeToolContentBatch2["reverse-gst"]} />
+        </div>
       </main>
     </>
   );

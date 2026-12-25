@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { finalToolContent } from "@/lib/tool-seo-data";
 import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import ContactForm from "@/components/contact/ContactForm";
 
@@ -187,6 +189,9 @@ export default function ContactPage() {
               <ArrowUpRight size={16} />
             </Link>
           </div>
+        </div>
+        <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+          <ToolSeoContent pageName="SurelySend Support" data={finalToolContent["contact"]} />
         </div>
       </main>
 

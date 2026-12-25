@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { mediaToolContent } from "@/lib/tool-seo-data";
 import { ArrowDown, ArrowUp, Download, FilePlus2, FileText, GripVertical, Loader2, Merge, RotateCcw, ShieldCheck, Trash2, UploadCloud } from "lucide-react";
 
 type PdfItem = { id: number; file: File; pages: number; error?: string };
@@ -167,6 +169,9 @@ export default function PdfMergeToolPage() {
           )}
         </div>
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600"><ShieldCheck size={21} className="shrink-0 text-emerald-600" /><p><strong className="text-slate-800">Private, browser-based processing.</strong> Your files are merged on your device and are not uploaded to SurelySend. Password-protected or damaged PDFs may not be supported. Very large documents may exceed browser memory limits.</p></div>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="PDF Merge" data={mediaToolContent["pdf-merge"]} />
       </div>
     </main>
   );

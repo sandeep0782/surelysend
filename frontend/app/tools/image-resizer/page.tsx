@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { mediaToolContent } from "@/lib/tool-seo-data";
 import { Download, ImagePlus, RotateCcw, Maximize2 } from "lucide-react";
 
 type Format = "image/jpeg" | "image/png" | "image/webp";
@@ -211,6 +213,9 @@ export default function ImageResizerPage() {
             <p className="text-sm leading-6 text-slate-500">All processing happens locally in your browser. Resizing can increase file size, especially when enlarging images or switching to PNG. For best results, keep the aspect ratio locked.</p>
           </section>
         </div>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="Image Resizer" data={mediaToolContent["image-resizer"]} />
       </div>
     </main>
   );

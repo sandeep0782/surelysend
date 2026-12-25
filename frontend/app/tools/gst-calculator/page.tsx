@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { gstCalculatorContent } from "@/lib/tool-seo-data";
 
 const GST_RATES = [0, 5, 12, 18, 28];
 
@@ -152,6 +154,9 @@ export default function GSTCalculator() {
           Reset Calculator
         </button>
       </div>
+
+      <ToolSeoContent pageName="GST Calculator" data={gstCalculatorContent} />
+
       </main>
     </>
   );

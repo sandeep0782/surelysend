@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { financeToolContentBatch2 } from "@/lib/tool-seo-data";
 import { Calculator, RotateCcw, TrendingUp } from "lucide-react";
 
 const money = (value: number) =>
@@ -167,6 +169,9 @@ export default function ProfitMarginCalculator() {
             </p>
           </section>
         </div>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="Profit Margin Calculator" data={financeToolContentBatch2["profit-margin-calculator"]} />
       </div>
     </main>
   );

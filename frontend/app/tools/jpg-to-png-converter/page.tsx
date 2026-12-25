@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { mediaToolContent } from "@/lib/tool-seo-data";
 import { ArrowRight, Download, Image as ImageIcon, RefreshCcw, Upload, X } from "lucide-react";
 
 type Converted = { name: string; url: string; size: number; width: number; height: number };
@@ -132,6 +134,9 @@ export default function JpgToPngConverterPage() {
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
           {[{ title: "Private", body: "All conversion happens locally in your browser." }, { title: "Full resolution", body: "Keeps the original image width and height." }, { title: "Free", body: "No account, watermark or additional packages." }].map((item) => <div key={item.title} className="rounded-xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">{item.title}</h2><p className="mt-2 text-sm text-slate-600">{item.body}</p></div>)}
         </section>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="JPG to PNG Converter" data={mediaToolContent["jpg-to-png-converter"]} />
       </div>
     </main>
   );

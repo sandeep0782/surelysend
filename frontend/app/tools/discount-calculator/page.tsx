@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { financeToolContentBatch2 } from "@/lib/tool-seo-data";
 import { Calculator, RotateCcw, Percent, Tag } from "lucide-react";
 
 const money = (value: number) =>
@@ -164,6 +166,9 @@ export default function DiscountCalculator() {
           </section>
         </div>
         <p className="mt-6 text-xs text-slate-500">Discounts are calculated before any applicable taxes or additional charges. Inputs are calculated locally in your browser.</p>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="Discount Calculator" data={financeToolContentBatch2["discount-calculator"]} />
       </div>
     </main>
   );

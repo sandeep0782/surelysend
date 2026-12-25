@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { finalToolContent } from "@/lib/tool-seo-data";
 import { CalendarDays, Cake, RotateCcw } from "lucide-react";
 
 type DateParts = { year: number; month: number; day: number };
@@ -163,6 +165,9 @@ export default function AgeCalculator() {
             )}
           </section>
         </div>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <ToolSeoContent pageName="Age Calculator" data={finalToolContent["age-calculator"]} />
       </div>
     </main>
   );

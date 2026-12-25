@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
+import ToolSeoContent from "@/components/tools/tool-seo-content";
+import { financeToolContent } from "@/lib/tool-seo-data";
 import { Calculator, RotateCcw, TrendingUp } from "lucide-react";
 
 const money = (value: number) =>
@@ -204,6 +206,7 @@ export default function SIPCalculator() {
             </div>
           </section>
         </div>
+        <ToolSeoContent pageName="SIP Calculator" data={financeToolContent["sip-calculator"]} />
       </div>
     </main>
   );
