@@ -147,6 +147,9 @@ export function attachPlivoGeminiBridge(server: Server) {
       notifySetup = resolve;
     });
     let streamId = "";
+    let firstAudioSent = false;
+
+    console.log("[PLIVO STREAM] Secure WebSocket connected.");
 
     let session:
       Awaited<ReturnType<GoogleGenAI["live"]["connect"]>>
@@ -242,7 +245,10 @@ export function attachPlivoGeminiBridge(server: Server) {
       }
     }
 
-    ws.on("close", () => void cleanup());
+    ws.on("close", code => {
+      console.log("[PLIVO STREAM] Telephone stream closed:", code);
+      void cleanup();
+    });
     ws.on("error", () => void cleanup());
 
     ws.on("message", raw => {
@@ -260,6 +266,8 @@ export function attachPlivoGeminiBridge(server: Server) {
           if (started) return;
           started = true;
 
+          console.log("[PLIVO STREAM] Start event received.");
+
           const call = await VoiceCall.findOne({
             _id: callId,
             status: "in-progress",
@@ -273,9 +281,17 @@ export function attachPlivoGeminiBridge(server: Server) {
             event.start?.callId !== call.providerCallId ||
             event.start?.accountId !== process.env.PLIVO_AUTH_ID ||
             event.start?.mediaFormat?.encoding !== "audio/x-mulaw" ||
-            event.start?.mediaFormat?.sampleRate !== 8000 ||
+            Number(event.start?.mediaFormat?.sampleRate) !== 8000 ||
             typeof event.start?.streamId !== "string"
           ) {
+            console.error("[PLIVO STREAM] Start validation failed.", {
+              callFound: Boolean(call),
+              callMatched: Boolean(call && event.start?.callId === call.providerCallId),
+              accountMatched: event.start?.accountId === process.env.PLIVO_AUTH_ID,
+              encodingMatched: event.start?.mediaFormat?.encoding === "audio/x-mulaw",
+              sampleRateMatched: Number(event.start?.mediaFormat?.sampleRate) === 8000,
+              streamIdPresent: typeof event.start?.streamId === "string",
+            });
             await cleanup();
             return;
           }
@@ -322,6 +338,8 @@ export function attachPlivoGeminiBridge(server: Server) {
             `Instructions: ${agent.instructions}`,
           ].join("\n");
 
+          console.log("[PLIVO STREAM] Connecting Gemini.");
+
           session = await ai.live.connect({
             model,
             config: {
@@ -344,6 +362,7 @@ export function attachPlivoGeminiBridge(server: Server) {
                 try {
                   if (message.setupComplete) {
                     setupConfirmed = true;
+                    console.log("[PLIVO STREAM] Gemini setup confirmed.");
                     notifySetup?.();
                     return;
                   }
@@ -370,6 +389,11 @@ export function attachPlivoGeminiBridge(server: Server) {
                         part.inlineData?.data &&
                         part.inlineData.mimeType?.startsWith("audio/pcm")
                       ) {
+                        if (!firstAudioSent) {
+                          firstAudioSent = true;
+                          console.log("[PLIVO STREAM] First AI audio received.");
+                        }
+
                         send({
                           event: "playAudio",
                           media: {
@@ -391,8 +415,16 @@ export function attachPlivoGeminiBridge(server: Server) {
                   void cleanup();
                 }
               },
-              onerror: () => void cleanup(),
-              onclose: () => void cleanup(),
+              onerror: () => {
+                console.error("[PLIVO STREAM] Gemini WebSocket error.");
+                void cleanup();
+              },
+              onclose: event => {
+                if (!closed) {
+                  console.error("[PLIVO STREAM] Gemini closed:", event.code);
+                }
+                void cleanup();
+              },
             },
           });
 
@@ -423,14 +455,8 @@ export function attachPlivoGeminiBridge(server: Server) {
 
           if (closed) return;
 
-          session.sendClientContent({
-            turns: [{
-              role: "user",
-              parts: [{
-                text: "Start with your AI disclosure and opening greeting.",
-              }],
-            }],
-            turnComplete: true,
+          session.sendRealtimeInput({
+            text: "Start with your AI disclosure and opening greeting now.",
           });
 
           console.log("[PLIVO STREAM] Gemini connected.");
