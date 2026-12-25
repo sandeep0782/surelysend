@@ -19,47 +19,47 @@ const sections = [
     id: "general-information",
     title: "General Information",
     paragraphs: [
-      "SurelySend provides information for general use and business needs. We make reasonable efforts to keep our content correct and useful. We do not guarantee that all information is complete, up to date or free from errors.",
-      "You must check the information independently before using it to make important business, financial or day-to-day work decisions.",
+      "SurelySend shares information for general use and business needs. We try to keep it correct and useful. We cannot promise that all information is complete, current or free from errors.",
+      "You must check the facts yourself before making key business, money or work decisions.",
     ],
   },
   {
     id: "whatsapp-messaging",
     title: "WhatsApp Messaging Services",
     paragraphs: [
-      "SurelySend offers tools to send business messages, manage contacts and run WhatsApp marketing campaigns. These services may depend on other platforms, including WhatsApp and Meta.",
-      "Users must get the required consent from message recipients. They must follow applicable laws, messaging policies and platform rules. Other service providers may change their services or set limits without SurelySend's involvement.",
+      "Our tools help you send business messages, manage contacts and run WhatsApp campaigns. These tools may rely on other platforms, such as WhatsApp and Meta.",
+      "You must get the required consent from the people you message. You must follow all laws and messaging rules that apply. Other service providers may change or limit their services without our involvement.",
     ],
   },
   {
     id: "online-tools",
     title: "Free Online Tools & Calculators",
     paragraphs: [
-      "Our free tools and calculators offer general guidance and help with everyday tasks. Results depend on the values you enter, the assumptions used and how the tool works out the answer.",
-      "Calculator results are estimates. They are not financial, tax, legal or other professional advice. Check the results independently when accuracy matters.",
+      "Our free tools help with daily tasks and offer general guidance. Results depend on the data you enter, the assumptions we use and how each tool works.",
+      "All calculator results are estimates. They are not expert advice on money, tax, law or other matters. Check the results yourself when accuracy matters.",
     ],
   },
   {
     id: "availability",
     title: "Accuracy & Service Availability",
     paragraphs: [
-      "We aim to keep our website reliable and useful. However, technical problems may occur. Services may stop for short periods, results may differ and some information may be out of date.",
-      "We do not guarantee that our services will always be available or that every service will meet each user's specific needs.",
+      "We aim to keep our website working well. Things may go wrong from time to time. Tools may stop working for short periods. Results may vary. Some facts may be out of date.",
+      "We cannot promise that our services will always work or meet all your needs.",
     ],
   },
   {
     id: "third-party-services",
     title: "Third-Party Platforms & Links",
     paragraphs: [
-      "SurelySend may use APIs from other providers or link to other websites. Those services have their own terms, policies and ways of working.",
-      "We do not control the content, service availability or policy changes of independent third-party providers.",
+      "We may use APIs from other providers. We may also link to other sites. These services have their own terms and rules.",
+      "We do not control the content, access to services or changes to the rules of independent third-party providers.",
     ],
   },
   {
     id: "liability",
     title: "Limitation of Liability",
     paragraphs: [
-      "To the extent permitted by applicable law, SurelySend disclaims liability for losses caused by reliance on our information or calculator results, service interruptions, or the actions of independent third parties.",
+      "Where the law allows, SurelySend is not liable for losses caused by reliance on our content or tool results. This also applies to losses caused by service outages or the acts of independent third parties.",
       "Nothing in this disclaimer limits or excludes any liability that cannot lawfully be limited or excluded.",
     ],
   },
@@ -95,7 +95,7 @@ export default function DisclaimerPage() {
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
-              Important information about using our WhatsApp marketing tools, online calculators and related services.
+              Read this before you use our WhatsApp tools, free calculators or other services.
             </p>
           </header>
 
@@ -126,7 +126,7 @@ export default function DisclaimerPage() {
 
             <div className="min-w-0">
               <div className="mb-4 text-sm leading-8 text-slate-600">
-                By accessing or using surelysend.com, you acknowledge the following information about our website and its services.
+                When you access or use surelysend.com, you acknowledge the facts below about our site and services.
               </div>
 
               {sections.map((section, index) => (

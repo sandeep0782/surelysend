@@ -19,111 +19,111 @@ const sections = [
     id: "acceptance",
     title: "Acceptance of Terms",
     paragraphs: [
-      "By accessing or using surelysend.com and its related services, you agree to these Terms and Conditions. If you do not agree, you should not use our services.",
-      "These terms apply to visitors, registered users, businesses and organizations that use our website, messaging features or free online tools.",
+      "When you use or access surelysend.com or its related services, you agree to these terms. If you do not agree, do not use our services.",
+      "These terms apply to site visitors, registered users, firms and other groups. They cover our website, messaging services and free tools.",
     ],
   },
   {
     id: "services",
     title: "Our Services",
     paragraphs: [
-      "SurelySend offers software to help businesses manage WhatsApp messages, contacts, campaigns and related tasks. We also offer free online calculators and tools.",
-      "Our features, limits, availability and how the tools work may change as we develop the platform. Some features may depend on other service providers.",
+      "SurelySend helps firms manage WhatsApp messages, contacts and campaigns. We also offer free online tools and calculators.",
+      "We may change our features, limits, service access and how our tools work as we develop the site. Some tools may rely on other service providers.",
     ],
   },
   {
     id: "accounts",
     title: "User Accounts & Security",
     paragraphs: [
-      "You must provide correct details when you sign up. You are responsible for keeping your account login details private. You must also make sure that all activity through your account is authorized.",
-      "If you suspect unauthorized access to your account, you must notify us through our contact page. We may limit access when reasonably necessary to protect the platform, its users or third parties.",
+      "You must give correct details when you sign up. Keep your login details safe and private. You must make sure that all use of your account is authorized.",
+      "Tell us through our contact page if you think someone has used your account without your consent. We may limit access when reasonably necessary to protect our site, users or third parties.",
     ],
   },
   {
     id: "messaging",
     title: "WhatsApp Messaging & Consent",
     paragraphs: [
-      "You must get the required consent from recipients before sending messages. You must follow applicable laws, including privacy, marketing and anti-spam rules.",
-      "You must follow applicable WhatsApp and Meta policies. These include rules for message templates, opt-outs, permitted content and business messaging. SurelySend does not guarantee message delivery, template approval or continued access to third-party messaging services.",
+      "You must get the required consent from people before you send them messages. Follow all laws that apply, including rules on privacy, marketing and spam.",
+      "You must follow the WhatsApp and Meta rules that apply to you. These cover message templates, opt-outs, allowed content and business messages. We cannot promise that messages will reach their target. We cannot promise template approval or continued access to third-party messaging services.",
     ],
   },
   {
     id: "acceptable-use",
     title: "Acceptable Use",
     paragraphs: [
-      "You must not use SurelySend for illegal, misleading, fraudulent, abusive or unauthorized activities. This includes sending unwanted messages without proper consent, pretending to be someone else, harassment and attempts to harm website or service security.",
-      "You must not misuse APIs, try to gain unauthorized access or interfere with other users. You must not upload content that violates the rights of others. We may investigate suspected misuse and take proportionate action, including limiting access.",
+      "Do not use SurelySend to break the law, mislead people, commit fraud, abuse others or act without permission. Do not send unsolicited messages without the required consent. Do not pose as someone else, harass people or try to harm the security of our site or services.",
+      "Do not misuse APIs or try to gain access without permission. Do not disrupt other users or upload content that violates their rights or the rights of others. We may look into suspected misuse. We may take action that is proportionate to the issue, such as limiting access.",
     ],
   },
   {
     id: "campaigns",
     title: "Campaigns, Contacts & User Content",
     paragraphs: [
-      "You are responsible for the accuracy and lawful use of contact lists, campaign content, message templates and other data you upload or submit. You must also have authorization to submit this information.",
-      "You must have the proper rights and permissions to use the data you submit. You remain responsible for honoring opt-out requests and keeping contact records that comply with applicable rules.",
+      "You are responsible for the data you share with us. This includes contact lists, campaign content and message templates. You must make sure the data is correct and that you have the right to submit and use it under the law.",
+      "You must have the rights and permissions needed to use your data. You must respect requests to opt out. Keep contact records in line with the rules that apply.",
     ],
   },
   {
     id: "tools",
     title: "Free Online Tools",
     paragraphs: [
-      "SurelySend offers free calculators and tools for general information and everyday use. Results may depend on the assumptions used, how the tools work out the results and the details you enter.",
-      "You should check important results independently. These tools do not replace professional financial, tax, legal or other specialist advice.",
+      "Our free tools and calculators offer general information and help with daily tasks. Results may depend on the data you enter, the assumptions used and how each tool works.",
+      "You should check key results yourself. These tools do not replace expert advice on money, tax, law or other matters.",
     ],
   },
   {
     id: "third-party",
     title: "Third-Party Services",
     paragraphs: [
-      "Some SurelySend features may depend on other platforms, APIs or technical systems. Your use of those services may also be subject to their own terms and policies.",
-      "We are not responsible for independent third-party decisions, policy changes, service interruptions, account restrictions or message delivery outcomes.",
+      "Some of our features may rely on other platforms, APIs or technical systems. Their own terms and rules may also apply when you use them.",
+      "We are not responsible for decisions made by independent third parties. This includes their rule changes, service outages, account limits and message delivery outcomes.",
     ],
   },
   {
     id: "intellectual-property",
     title: "Intellectual Property",
     paragraphs: [
-      "Applicable intellectual property laws protect the SurelySend website, software, branding, designs and original content. Unless expressly permitted, you must not copy, distribute or use protected materials for commercial purposes without authorization.",
-      "You remain responsible for the content and data you lawfully submit to our platform. These terms do not transfer ownership of your original content to SurelySend.",
+      "Intellectual property laws protect our website, software, brand, designs and original content. Unless expressly allowed, you must not copy, share or use protected materials for business purposes without permission.",
+      "You remain responsible for the content and data you lawfully share with us. These terms do not give SurelySend ownership of your original content.",
     ],
   },
   {
     id: "availability",
     title: "Service Availability & Changes",
     paragraphs: [
-      "We aim to keep our services reliable. However, we do not guarantee that they will always work without errors or interruptions. Maintenance, security measures, technical failures or third-party issues may affect access for short periods.",
-      "We may change, suspend or stop features when reasonably necessary for operational, security, legal or business reasons.",
+      "We try to keep our services working well. We cannot promise that they will always work without faults or breaks. Site upkeep, safety checks, technical faults or issues with other providers may affect access for short periods.",
+      "We may change, pause or stop features when reasonably necessary to run or protect our services, meet legal duties or address business needs.",
     ],
   },
   {
     id: "liability",
     title: "Disclaimers & Limitation of Liability",
     paragraphs: [
-      "We provide our services and information tools on an as-available basis, subject to applicable law. We do not guarantee specific business results, campaign performance, message delivery or calculator accuracy.",
-      "To the extent permitted by applicable law, SurelySend disclaims liability for indirect or consequential losses arising from use of our services, service interruptions or independent third-party actions. Nothing in these terms excludes liability that cannot lawfully be excluded.",
+      "We offer our services and tools as available, subject to the law. We cannot promise business results, campaign success, message delivery or correct calculator results.",
+      "Where the law allows, SurelySend is not liable for indirect or consequential losses caused by the use of our services, service outages or the acts of independent third parties. Nothing in these terms excludes liability that cannot lawfully be excluded.",
     ],
   },
   {
     id: "termination",
     title: "Suspension & Termination",
     paragraphs: [
-      "We may suspend or limit access when necessary to address suspected rule violations, security risks, legal obligations or misuse of our platform.",
-      "You may stop using our services at any time. You can use our contact page to submit requests about account information or deletion. These requests are subject to applicable legal and operational requirements.",
+      "We may pause or limit access when needed to deal with suspected rule breaches, safety risks, legal duties or misuse of our site.",
+      "You may stop using our services at any time. Use our contact page to ask about your account data or request its removal. These requests are subject to the legal and operational requirements that apply.",
     ],
   },
   {
     id: "updates",
     title: "Changes to These Terms",
     paragraphs: [
-      "We may update these Terms and Conditions when our services, business practices or applicable requirements change. We will post the updated terms on this page.",
-      "Where applicable law requires it, we will provide extra notice or obtain consent before material changes take effect.",
+      "We may update these terms when our services, business practices or the rules that apply to us change. We will post the new terms on this page.",
+      "If the law requires it, we will give extra notice or get your consent before major changes take effect.",
     ],
   },
   {
     id: "contact",
     title: "Contact Us",
     paragraphs: [
-      "Have questions about these Terms and Conditions or your use of SurelySend? Please contact our team through our contact page.",
+      "Have a question about these terms or our services? Please get in touch through our contact page.",
     ],
   },
 ];
@@ -161,7 +161,7 @@ export default function TermsAndConditionsPage() {
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
-              Please read these terms before using SurelySend, our WhatsApp marketing platform or our free online tools.
+              Read these terms before you use SurelySend, our WhatsApp tools or our free online tools.
             </p>
           </header>
 
@@ -193,7 +193,7 @@ export default function TermsAndConditionsPage() {
 
             <article className="min-w-0">
               <p className="mb-5 text-sm leading-8 text-slate-600">
-                These Terms and Conditions explain your rights and duties when using SurelySend. Please read them carefully before you access or use our website and services.
+                These terms set out your rights and duties. Read them with care before you access or use our site and services.
               </p>
 
               {sections.map((section, index) => (
