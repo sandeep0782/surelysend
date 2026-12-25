@@ -328,3 +328,34 @@ export function retryVoiceConversationAnalysis(
     },
   );
 }
+
+
+export type GeminiLiveSession = {
+  token: string;
+  model: string;
+  voice: string;
+  apiVersion: string;
+  expiresAt: string;
+  maxDurationSeconds: number;
+};
+
+export function createGeminiLiveSession(
+  agentId: string,
+  organizationId: string,
+  signal?: AbortSignal,
+) {
+  return request<GeminiLiveSession>(
+    scopePath(organizationId) +
+      "/" + encodeURIComponent(agentId) +
+      "/test-live-session",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Voice-Test": "1",
+      },
+      body: JSON.stringify({}),
+      signal,
+    },
+  );
+}

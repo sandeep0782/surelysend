@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { connectVoiceAgent } from "@/lib/voice-realtime-client";
 import { connectGeminiVoiceAgent } from "@/lib/voice-gemini-client";
+import { connectGeminiLiveVoiceAgent } from "@/lib/voice-gemini-live-client";
 
 import {
   startVoiceConversation,
@@ -109,7 +110,7 @@ export default function VoiceAgentTest({
   }
 
   const [provider, setProvider] =
-    useState<"gemini" | "openai">("gemini");
+    useState<"gemini-live" | "gemini" | "openai">("gemini-live");
 
   const [status, setStatus] = useState("idle");
   const [muted, setMuted] = useState(false);
@@ -189,7 +190,7 @@ export default function VoiceAgentTest({
       const created = await startVoiceConversation(
         organizationId,
         agentId,
-        provider,
+        provider === "gemini-live" ? "gemini" : provider,
         consent,
       );
 
@@ -272,7 +273,13 @@ export default function VoiceAgentTest({
           }
       };
 
-      const result = provider === "gemini"
+      const result = provider === "gemini-live"
+        ? await connectGeminiLiveVoiceAgent(
+            agentId,
+            organizationId,
+            handleEvent,
+          )
+        : provider === "gemini"
         ? await connectGeminiVoiceAgent(
             agentId,
             organizationId,
@@ -341,7 +348,9 @@ export default function VoiceAgentTest({
 
       <p className="mt-1 text-xs text-gray-500">
         Browser conversation only. No telephone call.
-        {provider === "gemini"
+        {provider === "gemini-live"
+          ? " Microphone audio is streamed directly to Gemini Live."
+          : provider === "gemini"
           ? " Speech is recognized by your browser and text is sent to Gemini."
           : " Microphone audio is sent to OpenAI."}
       </p>
@@ -355,10 +364,13 @@ export default function VoiceAgentTest({
           value={provider}
           disabled={status !== "idle"}
           onChange={event =>
-            setProvider(event.target.value as "gemini" | "openai")
+            setProvider(event.target.value as "gemini-live" | "gemini" | "openai")
           }
           className="mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm"
         >
+          <option value="gemini-live">
+            Google Gemini — Live Native Audio
+          </option>
           <option value="gemini">
             Google Gemini — Browser Voice
           </option>
@@ -368,7 +380,9 @@ export default function VoiceAgentTest({
         </select>
 
         <p className="mt-1 text-xs text-gray-500">
-          {provider === "gemini"
+          {provider === "gemini-live"
+            ? "Native AI voice with real-time audio and interruptions. API quotas apply."
+            : provider === "gemini"
             ? "Uses browser speech recognition and synthesis. API quotas apply."
             : "Requires OpenAI Realtime API access and credits."}
         </p>

@@ -14,7 +14,7 @@ async function proxy(
 
   const isVoiceTest =
     path[0] === "voice-agents" &&
-    path.at(-1) === "test-session";
+    ["test-session", "test-live-session"].includes(path.at(-1) || "");
 
   if (isVoiceTest && (
     request.method !== "POST" ||

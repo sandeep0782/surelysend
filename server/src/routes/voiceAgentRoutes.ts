@@ -1,3 +1,4 @@
+import { createGeminiLiveSession } from "../services/voiceGeminiLiveService.js";
 import VoiceConversation from "../models/VoiceConversation.js";
 import { processVoiceConversation } from "../services/voiceConversationProcessor.js";
 import { generateGeminiVoiceReply } from "../services/voiceGeminiService.js";
@@ -443,6 +444,85 @@ router.post(
   testGeminiVoiceAgent,
 );
 
+
+
+const geminiLiveCooldown = new Map<string, number>();
+const geminiLiveBusy = new Set<string>();
+
+async function testGeminiLiveAgent(req: Request, res: Response) {
+  if (
+    process.env.VOICE_BROWSER_TEST_ENABLED !== "true" ||
+    process.env.GEMINI_LIVE_ENABLED !== "true"
+  ) {
+    errorResponse(res, 403, "Gemini Live testing is disabled.");
+    return;
+  }
+
+  if (req.get("X-Voice-Test") !== "1") {
+    errorResponse(res, 403, "Invalid voice test request.");
+    return;
+  }
+
+  if (!validId(req.params.id)) {
+    errorResponse(res, 400, "Invalid voice agent ID.");
+    return;
+  }
+
+  const userId = req.authUser!.id;
+  const now = Date.now();
+
+  for (const [key, expiry] of geminiLiveCooldown) {
+    if (expiry <= now) geminiLiveCooldown.delete(key);
+  }
+
+  if (
+    geminiLiveBusy.has(userId) ||
+    (geminiLiveCooldown.get(userId) ?? 0) > now
+  ) {
+    errorResponse(res, 429, "Please wait before starting another Live session.");
+    return;
+  }
+
+  geminiLiveBusy.add(userId);
+  geminiLiveCooldown.set(userId, now + 30000);
+
+  try {
+    const agent = await VoiceAgent.findOne({
+      _id: req.params.id,
+      organization: scopedOrganization(res),
+      isActive: true,
+    }).lean();
+
+    if (!agent) {
+      errorResponse(res, 404, "Active voice agent not found.");
+      return;
+    }
+
+    const session = await createGeminiLiveSession(agent);
+
+    geminiLiveCooldown.set(
+      userId,
+      new Date(session.expiresAt).getTime()
+    );
+
+    res.json({
+      success: true,
+      data: session,
+    });
+  } catch {
+    errorResponse(res, 502, "Unable to initialize Gemini Live session.");
+  } finally {
+    geminiLiveBusy.delete(userId);
+  }
+}
+
+router.post(
+  "/admin/:organizationId/:id/test-live-session",
+  requireSuperAdmin,
+  requireAdminOrganization,
+  requireManager,
+  testGeminiLiveAgent,
+);
 
 const conversationStartSchema = z.object({
   voiceAgentId: z.string().regex(/^[a-f0-9]{24}$/i),
