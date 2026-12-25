@@ -313,6 +313,11 @@ export function listPlivoLiveCalls(
 
 export interface TelephoneHistoryRow {
   _id: string;
+  organization?: string;
+  organizationName?: string;
+  organizationStatus?: string;
+  voiceAgent?: string;
+  voiceAgentName?: string;
   toNumber: string;
   fromNumber: string;
   status: VoiceCallStatus;
@@ -335,6 +340,13 @@ export interface TelephoneHistoryRow {
 }
 
 export interface TelephoneHistoryList {
+  statistics?: {
+    totalCalls: number;
+    completedCalls: number;
+    activeCalls: number;
+    unsuccessfulCalls: number;
+    totalDurationSeconds: number;
+  };
   calls: TelephoneHistoryRow[];
   total: number;
   page: number;
@@ -399,6 +411,25 @@ export function getTelephoneHistoryDetails(
   return request<TelephoneHistoryDetails>(
     scope(organizationId) + "/live-history/" +
       encodeURIComponent(callId) + "?" + query.toString(),
+    { signal }
+  );
+}
+
+
+export function listAllTelephoneHistory(
+  page: number,
+  status: VoiceCallFilter,
+  search: string,
+  signal?: AbortSignal
+) {
+  const query = new URLSearchParams({
+    page: String(page),
+    status,
+    q: search,
+  });
+
+  return request<TelephoneHistoryList>(
+    "/admin/live-history-all?" + query.toString(),
     { signal }
   );
 }

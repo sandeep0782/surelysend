@@ -6,11 +6,13 @@ import { Bot, History, PhoneCall } from "lucide-react";
 import VoiceAgentManager from "@/components/voice/voice-agent-manager";
 import VoiceConversationHistory from "@/components/voice/voice-conversation-history";
 import VoiceCallHistory from "@/components/voice/voice-call-history";
+import VoiceTelephoneHistory from "@/components/voice/voice-telephone-history";
 
 type Tab = "agents" | "history" | "calls";
 
 export default function VoiceAgentsClient() {
   const [activeTab, setActiveTab] = useState<Tab>("agents");
+  const [callMode, setCallMode] = useState<"live" | "simulated">("live");
   const [locked, setLocked] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
 
@@ -67,7 +69,31 @@ export default function VoiceAgentsClient() {
       )}
 
       {activeTab === "calls" && (
-        <VoiceCallHistory globalAdmin />
+        <div className="space-y-5">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+            {(["live", "simulated"] as const).map(mode => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={callMode === mode}
+                onClick={() => setCallMode(mode)}
+                className={
+                  "rounded-lg px-5 py-2.5 text-sm font-semibold transition " +
+                  (callMode === mode
+                    ? "bg-emerald-600 text-white"
+                    : "text-slate-600 hover:bg-slate-50")
+                }
+              >
+                {mode === "live" ? "Live Calls" : "Simulated Calls"}
+              </button>
+            ))}
+          </div>
+
+          {callMode === "live"
+            ? <VoiceTelephoneHistory globalAdmin embedded />
+            : <VoiceCallHistory globalAdmin />
+          }
+        </div>
       )}
     </div>
   );

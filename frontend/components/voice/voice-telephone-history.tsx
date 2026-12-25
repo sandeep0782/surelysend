@@ -9,6 +9,8 @@ import {
 
 import {
   listTelephoneHistory,
+  listAllTelephoneHistory,
+  type TelephoneHistoryRow,
   getTelephoneHistoryDetails,
   type TelephoneHistoryList,
   type TelephoneHistoryDetails,
@@ -35,7 +37,7 @@ function date(value?: string) {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? "—"
-    : parsed.toLocaleString("en-IN");
+    : parsed.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 }
 
 function cost(value?: string | null, currency?: string) {
@@ -57,20 +59,24 @@ function statusStyle(status: string) {
 }
 
 export default function VoiceTelephoneHistory({
-  organizationId,
-  voiceAgentId,
-  agentName,
-  onClose,
+  organizationId = "",
+  voiceAgentId = "",
+  agentName = "All organizations",
+  globalAdmin = false,
+  embedded = false,
+  onClose = () => {},
 }: {
-  organizationId: string;
-  voiceAgentId: string;
-  agentName: string;
-  onClose: () => void;
+  organizationId?: string;
+  voiceAgentId?: string;
+  agentName?: string;
+  globalAdmin?: boolean;
+  embedded?: boolean;
+  onClose?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [data, setData] = useState<TelephoneHistoryList | null>(null);
   const [detail, setDetail] = useState<TelephoneHistoryDetails | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<TelephoneHistoryRow | null>(null);
   const [status, setStatus] = useState<VoiceCallFilter>("all");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -82,13 +88,14 @@ export default function VoiceTelephoneHistory({
   const [detailError, setDetailError] = useState("");
 
   useEffect(() => {
+    if (embedded) return;
     const node = dialog.current;
     if (node && !node.open) node.showModal();
 
     return () => {
       if (node?.open) node.close();
     };
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,9 +103,12 @@ export default function VoiceTelephoneHistory({
     setLoading(true);
     setError("");
 
-    listTelephoneHistory(
-      organizationId, voiceAgentId, page, status, query,
-      controller.signal
+    (globalAdmin
+      ? listAllTelephoneHistory(page, status, query, controller.signal)
+      : listTelephoneHistory(
+          organizationId, voiceAgentId, page, status, query,
+          controller.signal
+        )
     )
       .then(result => {
         if (!controller.signal.aborted) setData(result);
@@ -113,7 +123,7 @@ export default function VoiceTelephoneHistory({
       });
 
     return () => controller.abort();
-  }, [organizationId, voiceAgentId, page, status, query, refresh]);
+  }, [organizationId, voiceAgentId, page, status, query, refresh, globalAdmin]);
 
   useEffect(() => {
     if (!selected) return;
@@ -125,7 +135,9 @@ export default function VoiceTelephoneHistory({
     setDetailError("");
 
     getTelephoneHistoryDetails(
-      organizationId, voiceAgentId, selected,
+      globalAdmin ? selected.organization || "" : organizationId,
+      globalAdmin ? selected.voiceAgent || "" : voiceAgentId,
+      selected._id,
       controller.signal
     )
       .then(result => {
@@ -141,7 +153,7 @@ export default function VoiceTelephoneHistory({
       });
 
     return () => controller.abort();
-  }, [organizationId, voiceAgentId, selected, refresh]);
+  }, [organizationId, voiceAgentId, selected, refresh, globalAdmin]);
 
   const pages = Math.max(1, Math.ceil(
     (data?.total || 0) / (data?.pageSize || 20)
@@ -149,17 +161,8 @@ export default function VoiceTelephoneHistory({
 
   const conversation = detail?.conversation;
 
-  return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="telephone-history-title"
-      onCancel={event => {
-        event.preventDefault();
-        onClose();
-      }}
-      className="fixed inset-0 m-auto w-[95vw] max-w-6xl overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/60"
-    >
-      <div className="flex max-h-[90dvh] flex-col">
+  const content = (
+      <div className={embedded ? "flex flex-col" : "flex max-h-[90dvh] flex-col"}>
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
             <h2 id="telephone-history-title" className="flex items-center gap-2 text-lg font-bold">
@@ -169,20 +172,39 @@ export default function VoiceTelephoneHistory({
             <p className="mt-1 truncate text-sm text-slate-500">{agentName}</p>
           </div>
 
-          <button
-            type="button"
-            aria-label="Close history"
-            className="rounded-lg p-2 hover:bg-slate-100"
-            onClick={onClose}
-          >
-            <X size={22} />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              aria-label="Close history"
+              className="rounded-lg p-2 hover:bg-slate-100"
+              onClick={onClose}
+            >
+              <X size={22} />
+            </button>
+          )}
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
 
           {!selected && (
             <>
+              <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+                {[
+                  ["Live calls", data?.statistics?.totalCalls],
+                  ["Completed", data?.statistics?.completedCalls],
+                  ["Active", data?.statistics?.activeCalls],
+                  ["Unsuccessful", data?.statistics?.unsuccessfulCalls],
+                  ["Call duration", data?.statistics
+                    ? duration(data.statistics.totalDurationSeconds)
+                    : null],
+                ].map(([name, value]) => (
+                  <div key={String(name)} className="rounded-xl border border-slate-200 bg-white p-4">
+                    <p className="text-xs font-medium text-slate-500">{name}</p>
+                    <p className="mt-2 text-2xl font-bold tabular-nums">{value ?? "—"}</p>
+                  </div>
+                ))}
+              </div>
+
               <div className="mb-4 flex flex-wrap items-center gap-3">
                 <form
                   onSubmit={event => {
@@ -199,7 +221,7 @@ export default function VoiceTelephoneHistory({
                       aria-label="Search customer or phone number"
                       value={search}
                       onChange={event => setSearch(event.target.value)}
-                      placeholder="Search customer or phone number"
+                      placeholder="Search customer, number, agent or organization"
                       className="w-full rounded-lg border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-emerald-500"
                     />
                   </div>
@@ -257,7 +279,7 @@ export default function VoiceTelephoneHistory({
                   <table className="w-full whitespace-nowrap text-left text-sm">
                     <thead className="bg-slate-50 text-xs text-slate-500">
                       <tr>
-                        {["Customer", "Date / Time", "Status", "Duration", "Outcome", "Cost", ""].map((heading, index) => (
+                        {["Customer", ...(globalAdmin ? ["Voice agent", "Organization"] : []), "Created (IST)", "Status", "Duration", "Outcome", "Cost", ""].map((heading, index) => (
                           <th scope="col" key={index} className="px-4 py-3 font-semibold">{heading}</th>
                         ))}
                       </tr>
@@ -271,6 +293,12 @@ export default function VoiceTelephoneHistory({
                               <p className="mt-1 text-xs text-slate-500">{call.toNumber}</p>
                             )}
                           </td>
+                          {globalAdmin && (
+                            <>
+                              <td className="px-4 py-3.5">{call.voiceAgentName || "Unknown agent"}</td>
+                              <td className="px-4 py-3.5">{call.organizationName || "Unknown organization"}</td>
+                            </>
+                          )}
                           <td className="px-4 py-3.5 text-slate-600">{date(call.createdAt)}</td>
                           <td className="px-4 py-3.5">
                             <span className={`${badgeClass} ${statusStyle(call.status)}`}>
@@ -289,9 +317,14 @@ export default function VoiceTelephoneHistory({
                             <button
                               type="button"
                               className={button}
+                              disabled={globalAdmin && (
+                                call.organizationStatus !== "active" ||
+                                !call.organization ||
+                                !call.voiceAgent
+                              )}
                               onClick={() => {
                                 setDetail(null);
-                                setSelected(call._id);
+                                setSelected(call);
                               }}
                             >
                               <MessageSquareText size={15} /> View
@@ -433,6 +466,27 @@ export default function VoiceTelephoneHistory({
           )}
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return (
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        {content}
+      </section>
+    );
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="telephone-history-title"
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="fixed inset-0 m-auto w-[95vw] max-w-6xl overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/60"
+    >
+      {content}
     </dialog>
   );
 }

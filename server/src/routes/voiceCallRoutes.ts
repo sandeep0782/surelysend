@@ -249,6 +249,10 @@ async function listAllAdminCalls(req: Request, res: Response) {
 
 router.get("/admin/all", listAllAdminCalls);
 
+router.get("/admin/live-history-all", (req, res) =>
+  listTelephoneHistory(req, res, true)
+);
+
 router.use("/admin/:organizationId", async (req, res, next) => {
   const parsed = idSchema.safeParse(req.params.organizationId);
 
@@ -539,7 +543,7 @@ router.get(
 
 
 const telephoneHistorySchema = z.object({
-  voiceAgentId: z.string().regex(/^[a-f0-9]{24}$/i),
+  voiceAgentId: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   status: z.enum([
     "all", "queued", "initiated", "ringing", "in-progress",
@@ -548,7 +552,11 @@ const telephoneHistorySchema = z.object({
   q: z.string().trim().max(100).default(""),
 });
 
-router.get("/admin/:organizationId/live-history", async (req, res) => {
+async function listTelephoneHistory(
+  req: Request,
+  res: Response,
+  globalAdmin = false
+) {
   const parsed = telephoneHistorySchema.safeParse(req.query);
 
   if (!parsed.success) {
@@ -560,14 +568,23 @@ router.get("/admin/:organizationId/live-history", async (req, res) => {
   const pageSize = 20;
 
   try {
-    const organization = new Types.ObjectId(String(organizationId(res)));
+    if (!globalAdmin && !voiceAgentId) {
+      fail(res, 400, "Voice agent is required.");
+      return;
+    }
 
     const filter: Record<string, unknown> = {
-      organization,
-      voiceAgent: new Types.ObjectId(voiceAgentId),
       telephonyProvider: "plivo",
       simulated: false,
     };
+
+    if (!globalAdmin) {
+      filter.organization = new Types.ObjectId(String(organizationId(res)));
+    }
+
+    if (voiceAgentId) {
+      filter.voiceAgent = new Types.ObjectId(voiceAgentId);
+    }
 
     if (status !== "all") filter.status = status;
 
@@ -577,6 +594,35 @@ router.get("/admin/:organizationId/live-history", async (req, res) => {
 
     const results = await VoiceCall.aggregate([
       { $match: filter },
+      {
+        $lookup: {
+          from: Organization.collection.name,
+          localField: "organization",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1, status: 1 } }],
+          as: "organizationInfo",
+        },
+      },
+      {
+        $lookup: {
+          from: VoiceAgent.collection.name,
+          let: { agentId: "$voiceAgent", orgId: "$organization" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$_id", "$$agentId"] },
+                    { $eq: ["$organization", "$$orgId"] },
+                  ],
+                },
+              },
+            },
+            { $project: { name: 1 } },
+          ],
+          as: "agentInfo",
+        },
+      },
       {
         $lookup: {
           from: VoiceConversation.collection.name,
@@ -623,12 +669,40 @@ router.get("/admin/:organizationId/live-history", async (req, res) => {
           $or: [
             { toNumber: search },
             { "conversationInfo.contactName": search },
+            { "organizationInfo.name": search },
+            { "agentInfo.name": search },
           ],
         },
       }] : []),
       {
         $facet: {
           metadata: [{ $count: "total" }],
+          statistics: [{
+            $group: {
+              _id: null,
+              totalCalls: { $sum: 1 },
+              completedCalls: {
+                $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] },
+              },
+              activeCalls: {
+                $sum: {
+                  $cond: [{
+                    $in: ["$status", ["queued", "initiated", "ringing", "in-progress"]],
+                  }, 1, 0],
+                },
+              },
+              unsuccessfulCalls: {
+                $sum: {
+                  $cond: [{
+                    $in: ["$status", ["failed", "cancelled", "busy", "no-answer"]],
+                  }, 1, 0],
+                },
+              },
+              totalDurationSeconds: {
+                $sum: { $ifNull: ["$durationSeconds", 0] },
+              },
+            },
+          }],
           calls: [
             { $sort: { createdAt: -1, _id: -1 } },
             { $skip: (page - 1) * pageSize },
@@ -646,6 +720,11 @@ router.get("/admin/:organizationId/live-history", async (req, res) => {
                 campaign: 1,
                 currency: 1,
                 conversationInfo: 1,
+                organization: 1,
+                voiceAgent: 1,
+                organizationName: { $arrayElemAt: ["$organizationInfo.name", 0] },
+                organizationStatus: { $arrayElemAt: ["$organizationInfo.status", 0] },
+                voiceAgentName: { $arrayElemAt: ["$agentInfo.name", 0] },
                 billingCost: {
                   $convert: {
                     input: "$providerCost",
@@ -670,12 +749,23 @@ router.get("/admin/:organizationId/live-history", async (req, res) => {
         total: result?.metadata?.[0]?.total || 0,
         page,
         pageSize,
+        statistics: result?.statistics?.[0] || {
+          totalCalls: 0,
+          completedCalls: 0,
+          activeCalls: 0,
+          unsuccessfulCalls: 0,
+          totalDurationSeconds: 0,
+        },
       },
     });
   } catch {
     fail(res, 500, "Unable to load telephone history.");
   }
-});
+}
+
+router.get("/admin/:organizationId/live-history", (req, res) =>
+  listTelephoneHistory(req, res)
+);
 
 router.get(
   "/admin/:organizationId/live-history/:callId",
