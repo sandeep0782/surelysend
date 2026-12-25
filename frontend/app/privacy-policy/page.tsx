@@ -12,6 +12,25 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/privacy-policy",
   },
+  openGraph: {
+    title: "Privacy Policy & Data Protection | SurelySend",
+    description: "Learn how SurelySend handles personal information, WhatsApp messaging data, contacts, campaigns, cookies, analytics, and privacy rights.",
+    url: "https://surelysend.com/privacy-policy",
+    siteName: "SurelySend",
+    type: "website",
+    images: [
+      {
+        url: "https://surelysend.com/SurelySend_logo.png",
+        alt: "SurelySend",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Privacy Policy & Data Protection | SurelySend",
+    description: "Learn how SurelySend handles personal information, WhatsApp messaging data, contacts, campaigns, cookies, analytics, and privacy rights.",
+    images: ["https://surelysend.com/SurelySend_logo.png"],
+  },
 };
 
 const sections = [

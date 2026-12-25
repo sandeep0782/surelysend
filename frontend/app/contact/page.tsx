@@ -21,6 +21,25 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/contact",
   },
+  openGraph: {
+    title: "Contact SurelySend - Support & Business Enquiries",
+    description: "Contact SurelySend for WhatsApp marketing support, business inquiries, partnerships, technical assistance, and privacy requests.",
+    url: "https://surelysend.com/contact",
+    siteName: "SurelySend",
+    type: "website",
+    images: [
+      {
+        url: "https://surelysend.com/SurelySend_logo.png",
+        alt: "SurelySend",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Contact SurelySend - Support & Business Enquiries",
+    description: "Contact SurelySend for WhatsApp marketing support, business inquiries, partnerships, technical assistance, and privacy requests.",
+    images: ["https://surelysend.com/SurelySend_logo.png"],
+  },
 };
 
 export default function ContactPage() {

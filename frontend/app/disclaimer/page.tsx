@@ -12,6 +12,25 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/disclaimer",
   },
+  openGraph: {
+    title: "Website & Online Tools Disclaimer | SurelySend",
+    description: "Read the SurelySend disclaimer covering WhatsApp marketing, free online calculators, third-party services, accuracy, and liability.",
+    url: "https://surelysend.com/disclaimer",
+    siteName: "SurelySend",
+    type: "website",
+    images: [
+      {
+        url: "https://surelysend.com/SurelySend_logo.png",
+        alt: "SurelySend",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Website & Online Tools Disclaimer | SurelySend",
+    description: "Read the SurelySend disclaimer covering WhatsApp marketing, free online calculators, third-party services, accuracy, and liability.",
+    images: ["https://surelysend.com/SurelySend_logo.png"],
+  },
 };
 
 const sections = [

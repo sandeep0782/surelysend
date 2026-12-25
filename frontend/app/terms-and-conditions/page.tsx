@@ -12,6 +12,25 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/terms-and-conditions",
   },
+  openGraph: {
+    title: "Terms & Conditions | SurelySend",
+    description: "Read SurelySend's Terms and Conditions for WhatsApp marketing, user accounts, campaigns, free online tools, acceptable use, and service limitations.",
+    url: "https://surelysend.com/terms-and-conditions",
+    siteName: "SurelySend",
+    type: "website",
+    images: [
+      {
+        url: "https://surelysend.com/SurelySend_logo.png",
+        alt: "SurelySend",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Terms & Conditions | SurelySend",
+    description: "Read SurelySend's Terms and Conditions for WhatsApp marketing, user accounts, campaigns, free online tools, acceptable use, and service limitations.",
+    images: ["https://surelysend.com/SurelySend_logo.png"],
+  },
 };
 
 const sections = [

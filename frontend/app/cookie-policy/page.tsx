@@ -12,6 +12,25 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/cookie-policy",
   },
+  openGraph: {
+    title: "Cookie Policy & Cookie Usage | SurelySend",
+    description: "Learn how SurelySend uses cookies and similar technologies for website functionality, analytics, advertising, and user preferences.",
+    url: "https://surelysend.com/cookie-policy",
+    siteName: "SurelySend",
+    type: "website",
+    images: [
+      {
+        url: "https://surelysend.com/SurelySend_logo.png",
+        alt: "SurelySend",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Cookie Policy & Cookie Usage | SurelySend",
+    description: "Learn how SurelySend uses cookies and similar technologies for website functionality, analytics, advertising, and user preferences.",
+    images: ["https://surelysend.com/SurelySend_logo.png"],
+  },
 };
 
 const sections = [
