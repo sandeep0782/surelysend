@@ -53,6 +53,29 @@ function cost(
     return "Not available";
   }
 
+  const amount = Number(value);
+  const code = currency?.toUpperCase();
+
+  if (Number.isFinite(amount) && amount >= 0) {
+    const formatINR = (amount: number) =>
+      new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(amount);
+
+    if (code === "USD") {
+      // Conversion factor observed in the Plivo console.
+      const inrPerUsd = 80;
+      return `≈ ${formatINR(amount * inrPerUsd)} (USD ${value})`;
+    }
+
+    if (code === "INR") {
+      return formatINR(amount);
+    }
+  }
+
   return `${currency || ""} ${value}`.trim();
 }
 
@@ -404,7 +427,7 @@ export default function VoiceTelephoneHistory({
 
                   <p className="text-xs text-slate-500">
                     Charges are imported from Plivo call detail records.
-                    Separate audio streaming and Gemini AI charges are not included in this field.
+                    INR equivalents use the observed Plivo conversion factor of ₹80 per USD. Gemini AI charges are not included.
                   </p>
 
                   {detail.call.campaign && (
