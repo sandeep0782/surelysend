@@ -113,6 +113,7 @@ export default function PdfMergeToolPage() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <h2 className="mb-4 text-lg font-bold">Upload PDF Files to Merge</h2>
           <input ref={inputRef} type="file" accept=".pdf,application/pdf" multiple className="hidden" onChange={(e) => { if (e.target.files) void addFiles(e.target.files); }} />
           <div role="button" tabIndex={0} aria-label="Upload PDF files" onClick={() => inputRef.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputRef.current?.click(); } }} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={(e) => { e.preventDefault(); setDragging(false); }} onDrop={(e) => { e.preventDefault(); setDragging(false); void addFiles(e.dataTransfer.files); }} className={`cursor-pointer rounded-xl border-2 border-dashed px-5 py-12 text-center transition ${dragging ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-slate-50 hover:border-emerald-400 hover:bg-emerald-50/40"}`}>
             <UploadCloud className="mx-auto mb-3 text-emerald-600" size={38} />

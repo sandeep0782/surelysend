@@ -212,7 +212,7 @@ export default function Home() {
                 <div className="px-5 pb-5">
                   <div className="rounded-2xl border border-slate-100 p-5">
                     <div className="mb-5 flex items-center justify-between">
-                      <h3 className="text-sm font-bold">Recent Campaigns</h3>
+                      <p className="text-sm font-bold">Recent Campaigns</p>
                       <span className="text-xs text-emerald-600">
                         Sample data
                       </span>

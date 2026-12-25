@@ -103,7 +103,7 @@ export default function ProfitMarginCalculator() {
         <div className="grid items-start gap-6 lg:grid-cols-5">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
             <h2 className="mb-5 text-lg font-bold text-slate-900">
-              Enter Details
+              Enter Cost and Selling Price
             </h2>
             <div className="space-y-4">
               {fields.map(({ label, value, setter }) => (

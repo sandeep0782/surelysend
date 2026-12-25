@@ -98,7 +98,7 @@ export default function SIPCalculator() {
 
         <div className="grid items-start gap-6 lg:grid-cols-5">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
-            <h2 className="mb-6 text-lg font-bold text-slate-900">Investment Details</h2>
+            <h2 className="mb-6 text-lg font-bold text-slate-900">SIP Investment Details</h2>
             <div className="space-y-5">
               <div>
                 <label htmlFor="sip-amount" className={labelClass}>Monthly Investment (₹)</label>

@@ -85,7 +85,7 @@ export default function DiscountCalculator() {
         <div className="grid items-start gap-6 lg:grid-cols-5">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-3">
             <h2 className="mb-5 flex items-center gap-2 text-lg font-bold text-slate-900">
-              <Calculator size={20} className="text-emerald-600" /> Enter Details
+              <Calculator size={20} className="text-emerald-600" /> Enter Price and Discount
             </h2>
             <div className="mb-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
               <button

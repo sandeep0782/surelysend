@@ -66,7 +66,7 @@ export default function CompoundInterestCalculator() {
         <div className="grid items-start gap-6 lg:grid-cols-5">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
             <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-slate-900">Investment Details</h2>
+              <h2 className="text-lg font-bold text-slate-900">Compound Interest Investment Details</h2>
               <button type="button" onClick={reset} className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-900"><RotateCcw size={15} /> Reset</button>
             </div>
             <div className="space-y-5">
@@ -91,7 +91,7 @@ export default function CompoundInterestCalculator() {
               <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>Invested: {result.balance > 0 ? formatNumber((result.deposited / result.balance) * 100) : 0}%</span><span>Interest: {result.balance > 0 ? formatNumber((result.interest / result.balance) * 100) : 0}%</span></div>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-4 text-lg font-bold text-slate-900">Year-wise Growth</h2>
+              <h2 className="mb-4 text-lg font-bold text-slate-900">Year-wise Compound Interest Growth</h2>
               <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead><tr className="border-b border-slate-200 text-slate-500"><th className="py-3 pr-3">Year</th><th className="py-3 pr-3 text-right">Invested</th><th className="py-3 pr-3 text-right">Interest</th><th className="py-3 text-right">Balance</th></tr></thead><tbody>{result.annualRows.map((row) => <tr key={row.year} className="border-b border-slate-100 last:border-0"><td className="py-3 pr-3">{row.year}</td><td className="py-3 pr-3 text-right">{money(row.invested)}</td><td className="py-3 pr-3 text-right">{money(row.interest)}</td><td className="py-3 text-right font-semibold">{money(row.balance)}</td></tr>)}</tbody></table>{result.annualRows.length === 0 && <p className="py-5 text-sm text-slate-500">Enter at least one year to view the annual growth table.</p>}</div>
             </div>
             <p className="text-xs leading-5 text-slate-500">Illustrative estimates only. The annual nominal rate is compounded at the selected frequency. Monthly deposits use an equivalent effective monthly rate; partial months receive interest but no additional monthly deposit. Taxes, fees, inflation and rate changes are excluded. Actual returns may differ.</p>

@@ -254,7 +254,7 @@ export default function FDCalculatorPage() {
         <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 p-6">
             <h2 className="text-lg font-bold text-slate-900">
-              Year-wise Growth
+              Year-wise FD Growth
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               {payout === "cumulative"

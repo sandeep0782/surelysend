@@ -99,7 +99,7 @@ export default function GSTCalculator() {
         </div>
 
         <div className="mt-8 rounded-xl bg-gray-50 p-6">
-          <h2 className="mb-5 text-xl font-semibold">Calculation Results</h2>
+          <h2 className="mb-5 text-xl font-semibold">GST Calculation Results</h2>
 
           <div className="space-y-4">
             <ResultRow
