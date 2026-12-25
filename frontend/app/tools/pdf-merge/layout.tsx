@@ -7,16 +7,37 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/tools/pdf-merge",
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     title: "Merge PDF Online - Free PDF Merger | SurelySend",
     description: "Combine multiple PDF files into a single document using this free online PDF merge tool.",
     url: "https://surelysend.com/tools/pdf-merge",
     siteName: "SurelySend",
     type: "website",
+    locale: "en_IN",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
-  robots: {
-    index: true,
-    follow: true,
+  twitter: {
+    card: "summary_large_image",
+    title: "Merge PDF Online - Free PDF Merger | SurelySend",
+    description: "Combine multiple PDF files into a single document using this free online PDF merge tool.",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
 };
 

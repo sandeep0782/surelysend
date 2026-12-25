@@ -7,16 +7,37 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/tools/gst-invoice-generator",
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     title: "Free GST Invoice Generator India | SurelySend",
     description: "Create GST invoices online with business details, customer information, product values and GST calculations.",
     url: "https://surelysend.com/tools/gst-invoice-generator",
     siteName: "SurelySend",
     type: "website",
+    locale: "en_IN",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
-  robots: {
-    index: true,
-    follow: true,
+  twitter: {
+    card: "summary_large_image",
+    title: "Free GST Invoice Generator India | SurelySend",
+    description: "Create GST invoices online with business details, customer information, product values and GST calculations.",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
 };
 

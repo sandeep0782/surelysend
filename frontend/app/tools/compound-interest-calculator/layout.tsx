@@ -7,16 +7,37 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/tools/compound-interest-calculator",
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     title: "Compound Interest Calculator India | SurelySend",
     description: "Calculate compound interest and estimated investment growth using principal amount, interest rate and investment duration.",
     url: "https://surelysend.com/tools/compound-interest-calculator",
     siteName: "SurelySend",
     type: "website",
+    locale: "en_IN",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
-  robots: {
-    index: true,
-    follow: true,
+  twitter: {
+    card: "summary_large_image",
+    title: "Compound Interest Calculator India | SurelySend",
+    description: "Calculate compound interest and estimated investment growth using principal amount, interest rate and investment duration.",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
 };
 

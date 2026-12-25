@@ -7,16 +7,37 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/tools/gst-calculator",
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     title: "GST Calculator India - Calculate GST Online | SurelySend",
     description: "Calculate GST amounts and prices inclusive or exclusive of GST using applicable tax rates.",
     url: "https://surelysend.com/tools/gst-calculator",
     siteName: "SurelySend",
     type: "website",
+    locale: "en_IN",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
-  robots: {
-    index: true,
-    follow: true,
+  twitter: {
+    card: "summary_large_image",
+    title: "GST Calculator India - Calculate GST Online | SurelySend",
+    description: "Calculate GST amounts and prices inclusive or exclusive of GST using applicable tax rates.",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
 };
 

@@ -27,10 +27,31 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "About SurelySend - WhatsApp Marketing Platform",
-    description:
-      "Discover SurelySend's approach to simpler business messaging, campaign management, and useful online tools.",
+    description: "Discover SurelySend's approach to simpler business messaging, campaign management, and useful online tools.",
     url: "https://surelysend.com/about",
+    siteName: "SurelySend",
     type: "website",
+    locale: "en_IN",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "SurelySend logo",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "About SurelySend - WhatsApp Marketing Platform",
+    description: "Discover SurelySend's approach to simpler business messaging, campaign management, and useful online tools.",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
 };
 

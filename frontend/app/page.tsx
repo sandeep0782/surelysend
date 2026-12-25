@@ -7,23 +7,37 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://surelysend.com/",
   },
-  openGraph: {
-    title: "WhatsApp Marketing & Automation Software | SurelySend",
-    description:
-      "Connect with customers, manage WhatsApp campaigns and track message delivery in one platform.",
-    url: "https://surelysend.com/",
-    siteName: "SurelySend",
-    type: "website",
-  },
-  twitter: {
-    card: "summary",
-    title: "WhatsApp Marketing & Automation Software | SurelySend",
-    description:
-      "Manage WhatsApp campaigns, contacts, templates and delivery reports.",
-  },
   robots: {
     index: true,
     follow: true,
+  },
+  openGraph: {
+    title: "WhatsApp Marketing & Automation Software | SurelySend",
+    description: "Connect with customers, manage WhatsApp campaigns and track message delivery in one platform.",
+    url: "https://surelysend.com/",
+    siteName: "SurelySend",
+    type: "website",
+    locale: "en_IN",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "SurelySend logo",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "WhatsApp Marketing & Automation Software | SurelySend",
+    description: "Manage WhatsApp campaigns, contacts, templates and delivery reports.",
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
 };
 

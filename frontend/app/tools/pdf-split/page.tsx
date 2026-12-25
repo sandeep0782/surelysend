@@ -11,18 +11,27 @@ export const metadata: Metadata = {
     url: "https://surelysend.com/tools/pdf-split",
     siteName: "SurelySend",
     type: "website",
+    locale: "en_IN",
     images: [
       {
-        url: "https://surelysend.com/SurelySend_logo.png",
-        alt: "SurelySend",
+        url: "https://surelysend.com/surelysend-social.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "SurelySend logo",
       },
     ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Split PDF Online – Extract PDF Pages Free | SurelySend",
     description: "Split a PDF into individual pages, separate page ranges, or extract selected pages into one PDF. Free, private and processed directly in your browser.",
-    images: ["https://surelysend.com/SurelySend_logo.png"],
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
 };
 

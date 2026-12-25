@@ -18,18 +18,27 @@ export const metadata: Metadata = {
     url: "https://surelysend.com/terms-and-conditions",
     siteName: "SurelySend",
     type: "website",
+    locale: "en_IN",
     images: [
       {
-        url: "https://surelysend.com/SurelySend_logo.png",
-        alt: "SurelySend",
+        url: "https://surelysend.com/surelysend-social.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "SurelySend logo",
       },
     ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Terms & Conditions | SurelySend",
     description: "Read SurelySend's Terms and Conditions for WhatsApp marketing, user accounts, campaigns, free online tools, acceptable use, and service limitations.",
-    images: ["https://surelysend.com/SurelySend_logo.png"],
+    images: [
+      {
+        url: "https://surelysend.com/surelysend-social.png",
+        alt: "SurelySend logo",
+      },
+    ],
   },
 };
 
