@@ -124,8 +124,9 @@ router.post("/:event", async (req, res) => {
       ) ||
       (
         call.providerRequestId &&
-        body.ALegRequestUUID &&
-        call.providerRequestId !== body.ALegRequestUUID
+        (body.RequestUUID || body.ALegRequestUUID) &&
+        call.providerRequestId !==
+          (body.RequestUUID || body.ALegRequestUUID)
       )
     ) {
       res.sendStatus(409);
@@ -229,9 +230,7 @@ router.post("/:event", async (req, res) => {
       }
 
       res.type("application/xml").send(
-        canSpeak
-          ? "<Response><Speak>Hello. This is an automated SurelySend telephone integration test. Thank you.</Speak><Hangup/></Response>"
-          : "<Response><Hangup/></Response>"
+        "<Response><Hangup/></Response>"
       );
 
       return;

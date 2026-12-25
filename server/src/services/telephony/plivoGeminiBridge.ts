@@ -1,5 +1,5 @@
 import type { Server } from "node:http";
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { GoogleGenAI, Modality } from "@google/genai";
 import WebSocket, { WebSocketServer } from "ws";
 
@@ -61,6 +61,43 @@ export function attachPlivoGeminiBridge(server: Server) {
       return;
     }
 
+    const nonce = req.headers["x-plivo-signature-v3-nonce"];
+    const signature = req.headers["x-plivo-signature-v3"];
+    const authToken = process.env.PLIVO_AUTH_TOKEN?.trim();
+
+    if (
+      !authToken ||
+      typeof nonce !== "string" ||
+      typeof signature !== "string" ||
+      nonce.length > 256 ||
+      signature.length > 2048
+    ) {
+      socket.destroy();
+      return;
+    }
+
+    const publicUrl =
+      "wss://surelysend.com/api/plivo/audio-stream" +
+      "?callId=" + callId + "&token=" + token;
+
+    const expected = Buffer.from(
+      createHmac("sha256", authToken)
+        .update(publicUrl + "." + nonce)
+        .digest("base64"),
+      "utf8"
+    );
+
+    const verified = signature.split(",").some(value => {
+      const received = Buffer.from(value.trim(), "utf8");
+      return received.length === expected.length &&
+        timingSafeEqual(received, expected);
+    });
+
+    if (!verified) {
+      socket.destroy();
+      return;
+    }
+
     socket.on("error", () => socket.destroy());
 
     const tokenHash = createHash("sha256")
@@ -103,6 +140,12 @@ export function attachPlivoGeminiBridge(server: Server) {
     let closed = false;
     let started = false;
     let ready = false;
+    let setupConfirmed = false;
+    let notifySetup: (() => void) | undefined;
+
+    const setupReady = new Promise<void>(resolve => {
+      notifySetup = resolve;
+    });
     let streamId = "";
 
     let session:
@@ -163,6 +206,7 @@ export function attachPlivoGeminiBridge(server: Server) {
     async function cleanup() {
       if (closed) return;
       closed = true;
+      notifySetup?.();
 
       clearTimeout(timeout);
       clearTimeout(setupTimeout);
@@ -298,6 +342,12 @@ export function attachPlivoGeminiBridge(server: Server) {
                 if (closed) return;
 
                 try {
+                  if (message.setupComplete) {
+                    setupConfirmed = true;
+                    notifySetup?.();
+                    return;
+                  }
+
                   const content = message.serverContent;
 
                   if (!content) return;
@@ -347,6 +397,13 @@ export function attachPlivoGeminiBridge(server: Server) {
           });
 
           if (closed) {
+            session.close();
+            return;
+          }
+
+          await setupReady;
+
+          if (closed || !setupConfirmed) {
             session.close();
             return;
           }

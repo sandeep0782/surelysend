@@ -1,4 +1,5 @@
 import VoiceCall from "../../models/VoiceCall.js";
+import { plivoStreamingEnabled } from "./plivoGeminiBridge.js";
 import { createPlivoOutboundCall } from "./plivoOutboundService.js";
 import { PlivoApiError } from "./plivoApiClient.js";
 
@@ -6,12 +7,8 @@ export async function dispatchPlivoTestCall(
   organizationId: string,
   callId: string
 ) {
-  if (
-    process.env.VOICE_TELEPHONY_ENABLED !== "true" ||
-    process.env.VOICE_TELEPHONY_LIVE_ENABLED !== "true" ||
-    process.env.PLIVO_LIVE_TEST_ENABLED !== "true"
-  ) {
-    throw new Error("Live Plivo test calls are disabled.");
+  if (!plivoStreamingEnabled()) {
+    throw new Error("Live Plivo and Gemini streaming must be enabled.");
   }
 
   for (const id of [organizationId, callId]) {
@@ -132,43 +129,49 @@ export async function dispatchPlivoTestCall(
       error instanceof PlivoApiError &&
       [400, 401, 403, 404, 422].includes(error.status);
 
-    await VoiceCall.updateOne(
-      {
-        ...filter,
-        dispatchStatus: "dispatching",
-      },
-      {
-        $set: {
-          dispatchStatus: rejected ? "rejected" : "uncertain",
-          errorCode: rejected
-            ? "PLIVO_REQUEST_REJECTED"
-            : "PLIVO_DISPATCH_UNCERTAIN",
-          errorMessage: rejected
-            ? "Plivo rejected the call request."
-            : "Call submission requires reconciliation. Do not retry.",
-        },
-      }
-    );
+    let rejectionConfirmed = false;
 
     if (rejected) {
-      await VoiceCall.updateOne(
+      const result = await VoiceCall.updateOne(
         {
           ...filter,
-          dispatchStatus: "rejected",
+          dispatchStatus: "dispatching",
           status: "queued",
+          providerCallId: "",
         },
         {
           $set: {
+            dispatchStatus: "rejected",
             status: "failed",
             liveTestLock: "",
             endedAt: new Date(),
+            errorCode: "PLIVO_REQUEST_REJECTED",
+            errorMessage: "Plivo rejected the call request.",
+          },
+        }
+      );
+
+      rejectionConfirmed = result.modifiedCount === 1;
+    }
+
+    if (!rejectionConfirmed) {
+      await VoiceCall.updateOne(
+        {
+          ...filter,
+          dispatchStatus: "dispatching",
+        },
+        {
+          $set: {
+            dispatchStatus: "uncertain",
+            errorCode: "PLIVO_DISPATCH_UNCERTAIN",
+            errorMessage: "Call submission requires reconciliation. Do not retry.",
           },
         }
       );
     }
 
     throw new Error(
-      rejected
+      rejectionConfirmed
         ? "Plivo rejected the call request."
         : "Call submission is uncertain. Automatic retry is disabled."
     );
