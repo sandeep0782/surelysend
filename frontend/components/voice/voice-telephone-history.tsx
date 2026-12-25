@@ -40,8 +40,16 @@ function date(value?: string) {
     : parsed.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 }
 
-function cost(value?: string | null, currency?: string) {
+function cost(
+  value?: string | null,
+  currency?: string,
+  billingStatus?: string
+) {
   if (value === null || value === undefined || value === "") {
+    if (billingStatus === "failed") return "Unavailable";
+    if (billingStatus === "pending" || billingStatus === "syncing") {
+      return "Pending";
+    }
     return "Not available";
   }
 
@@ -279,7 +287,7 @@ export default function VoiceTelephoneHistory({
                   <table className="w-full whitespace-nowrap text-left text-sm">
                     <thead className="bg-slate-50 text-xs text-slate-500">
                       <tr>
-                        {["Customer", ...(globalAdmin ? ["Voice agent", "Organization"] : []), "Created (IST)", "Status", "Duration", "Outcome", "Cost", ""].map((heading, index) => (
+                        {["Customer", ...(globalAdmin ? ["Voice agent", "Organization"] : []), "Created (IST)", "Status", "Duration", "Outcome", "Plivo charge", ""].map((heading, index) => (
                           <th scope="col" key={index} className="px-4 py-3 font-semibold">{heading}</th>
                         ))}
                       </tr>
@@ -312,7 +320,7 @@ export default function VoiceTelephoneHistory({
                               <p className="mt-1 text-xs text-amber-700">Follow-up required</p>
                             )}
                           </td>
-                          <td className="px-4 py-3.5">{cost(call.billingCost, call.currency)}</td>
+                          <td className="px-4 py-3.5">{cost(call.billingCost, call.currency, call.billingStatus)}</td>
                           <td className="px-4 py-3.5">
                             <button
                               type="button"
@@ -381,7 +389,10 @@ export default function VoiceTelephoneHistory({
                     {[
                       ["Duration", duration(detail.call.durationSeconds)],
                       ["Transcript messages", String(conversation?.messages?.length || 0)],
-                      ["Provider cost", cost(detail.call.billingCost, detail.call.currency)],
+                      ["Plivo call charge", cost(detail.call.billingCost, detail.call.currency, detail.call.billingStatus)],
+                      ["Billed duration", detail.call.billingCost != null
+                        ? duration(detail.call.billableSeconds)
+                        : "Not available"],
                       ["Call type", detail.call.campaign ? "Campaign" : "Telephone test"],
                     ].map(([name, value]) => (
                       <div key={name} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -390,6 +401,11 @@ export default function VoiceTelephoneHistory({
                       </div>
                     ))}
                   </div>
+
+                  <p className="text-xs text-slate-500">
+                    Charges are imported from Plivo call detail records.
+                    Separate audio streaming and Gemini AI charges are not included in this field.
+                  </p>
 
                   {detail.call.campaign && (
                     <p className="text-xs text-slate-500">Campaign ID: {detail.call.campaign}</p>

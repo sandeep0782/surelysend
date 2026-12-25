@@ -190,6 +190,44 @@ const schema = new Schema(
       default: 0,
     },
 
+    billingStatus: {
+      type: String,
+      enum: ["pending", "syncing", "synced", "failed"],
+      default: "pending",
+    },
+
+    billingAttempts: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    billingLastAttemptAt: {
+      type: Date,
+      default: null,
+    },
+
+    billingNextAttemptAt: {
+      type: Date,
+      default: null,
+    },
+
+    billingReconciledAt: {
+      type: Date,
+      default: null,
+    },
+
+    billingErrorCode: {
+      type: String,
+      default: "",
+      maxlength: 100,
+    },
+
+    providerRate: {
+      type: Schema.Types.Decimal128,
+      default: null,
+    },
+
     providerCost: {
       type: Schema.Types.Decimal128,
       default: null,
@@ -335,6 +373,14 @@ schema.index(
     name: "unique_plivo_live_test_lock",
   },
 );
+
+schema.index({
+  telephonyProvider: 1,
+  simulated: 1,
+  billingStatus: 1,
+  billingNextAttemptAt: 1,
+  endedAt: 1,
+});
 
 export default mongoose.models.VoiceCall ||
   mongoose.model("VoiceCall", schema);

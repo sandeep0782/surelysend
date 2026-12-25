@@ -725,6 +725,8 @@ async function listTelephoneHistory(
                 organizationName: { $arrayElemAt: ["$organizationInfo.name", 0] },
                 organizationStatus: { $arrayElemAt: ["$organizationInfo.status", 0] },
                 voiceAgentName: { $arrayElemAt: ["$agentInfo.name", 0] },
+                billingStatus: 1,
+                billingReconciledAt: 1,
                 billingCost: {
                   $convert: {
                     input: "$providerCost",
@@ -793,7 +795,7 @@ router.get(
         telephonyProvider: "plivo",
         simulated: false,
       }).select(
-        "toNumber fromNumber status dispatchStatus durationSeconds billableSeconds providerCost currency createdAt endedAt campaign conversation errorMessage"
+        "toNumber fromNumber status dispatchStatus durationSeconds billableSeconds providerCost currency billingStatus billingReconciledAt createdAt endedAt campaign conversation errorMessage"
       ).lean();
 
       if (!call) {

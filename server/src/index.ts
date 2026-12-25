@@ -32,6 +32,7 @@ import organizationDashboardRoutes from "./routes/organizationDashboardRoutes.js
 import organizationCampaignRoutes from "./routes/organizationCampaignRoutes.js";
 import { startCampaignWorker } from "./services/campaignWorker.js";
 import { startVoiceCampaignWorker } from "./services/voiceCampaignWorker.js";
+import { startPlivoBillingWorker } from "./services/telephony/plivoBillingWorker.js";
 import metaOnboardingRoutes from "./routes/metaOnboardingRoutes.js";
 import voiceAgentRoutes from "./routes/voiceAgentRoutes.js";
 import voiceCampaignRoutes from "./routes/voiceCampaignRoutes.js";
@@ -167,6 +168,8 @@ async function startServer() {
     } else {
       console.log("[VOICE CAMPAIGN WORKER] Disabled by configuration.");
     }
+
+    startPlivoBillingWorker();
 
     const server = app.listen(PORT, HOST, () => {
       console.log(`SurelySend API running at http://${HOST}:${PORT}`);

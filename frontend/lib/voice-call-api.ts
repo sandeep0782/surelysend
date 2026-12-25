@@ -329,6 +329,8 @@ export interface TelephoneHistoryRow {
   campaign?: string | null;
   currency?: string;
   billingCost?: string | null;
+  billingStatus?: "pending" | "syncing" | "synced" | "failed";
+  billingReconciledAt?: string | null;
   errorMessage?: string;
   conversationInfo?: {
     contactName?: string;
