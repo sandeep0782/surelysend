@@ -49,10 +49,6 @@ export async function authorizePlivoCampaignContact(
     isActive: true,
     optedIn: true,
     consentStatus: "opted_in",
-    consentApprovedAt: {
-      $ne: null,
-      $lte: new Date(),
-    },
   })
     .session(input.session ?? null)
     .select("_id organization phoneNumber")
