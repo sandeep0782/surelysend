@@ -105,8 +105,7 @@ export default function ToolsDirectory() {
           </h1>
 
           <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-600">
-            Simple, fast and useful tools for GST, business, ecommerce, finance,
-            images and everyday calculations. No registration required.
+            Use free tools for GST, business, online sales and money. Edit images, work with PDFs and solve daily maths problems. No sign-up needed.
           </p>
 
           <div className="mx-auto mt-8 max-w-xl">
@@ -155,7 +154,7 @@ export default function ToolsDirectory() {
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-xl font-bold">
             {category === "All Tools"
-              ? "Explore All Tools"
+              ? "Browse All Tools"
               : `${category} Tools`}
           </h2>
 
@@ -214,7 +213,7 @@ export default function ToolsDirectory() {
                       isLive ? "text-emerald-600" : "text-slate-400"
                     }`}
                   >
-                    {isLive ? "Open Tool" : "In Development"}
+                    {isLive ? "Open Tool" : "Coming Soon"}
                     {isLive && <ArrowRight className="h-4 w-4" />}
                   </div>
                 </>
@@ -250,22 +249,17 @@ export default function ToolsDirectory() {
           </h2>
 
           <p className="mt-4 leading-7 text-slate-600">
-            Our online tools are designed to make everyday calculations easier.
-            Calculate GST, estimate business profits, compare costs and explore
-            practical financial calculators.
+            Make your daily work easier with our free online tools. Work out GST, check your profits and compare costs. You can also plan your savings, check loan costs and edit files.
           </p>
 
           <h3 className="mt-8 text-xl font-bold">Why Use Our Free Tools?</h3>
 
           <p className="mt-3 leading-7 text-slate-600">
-            Our calculators are designed to provide quick, understandable
-            results without complicated spreadsheets or registration. Select a
-            tool, enter your values and review the calculation.
+            Get quick results without using complex spreadsheets. Pick a tool and enter your details. See your results right away. You do not need to sign up.
           </p>
 
           <p className="mt-5 text-sm text-slate-500">
-            Results are informational estimates. Tax and financial calculations
-            should be checked against applicable rules and official information.
+            Our tools give estimates. Check the latest official tax and finance rules before you use the results.
           </p>
         </div>
       </section>

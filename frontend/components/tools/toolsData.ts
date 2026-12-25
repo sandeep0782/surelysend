@@ -25,7 +25,7 @@ export const tools: ToolItem[] = [
   {
     name: "GST Calculator",
     description:
-      "Calculate inclusive and exclusive GST with CGST, SGST and IGST breakdown.",
+      "Work out GST on a price. See CGST, SGST and IGST amounts.",
     category: "Tax",
     href: "/tools/gst-calculator",
     icon: "receipt",
@@ -33,7 +33,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Reverse GST Calculator",
-    description: "Find the taxable value and GST included in a final price.",
+    description: "Find the price before GST. See how much tax is included.",
     category: "Tax",
     href: "/tools/reverse-gst",
     icon: "receipt-text",
@@ -41,7 +41,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "GST Invoice Generator",
-    description: "Create professional, printable GST invoices.",
+    description: "Create GST invoices for your business. Print them when ready.",
     category: "Tax",
     href: "/tools/gst-invoice-generator",
     icon: "file-text",
@@ -57,7 +57,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Profit Margin Calculator",
-    description: "Calculate profit, gross margin and markup.",
+    description: "Find your profit, margin and markup from your costs and sale price.",
     category: "Business",
     href: "/tools/profit-margin-calculator",
     icon: "trending-up",
@@ -66,7 +66,7 @@ export const tools: ToolItem[] = [
   {
     name: "Markup Calculator",
     description:
-      "Calculate selling prices using purchase costs and markup percentages.",
+      "Set your selling price based on cost and markup.",
     category: "Business",
     href: "/tools/markup-calculator",
     icon: "percent",
@@ -82,7 +82,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Discount Calculator",
-    description: "Calculate discount amounts, final prices and savings.",
+    description: "Find your sale price and see how much you save.",
     category: "Business",
     href: "/tools/discount-calculator",
     icon: "tags",
@@ -91,7 +91,7 @@ export const tools: ToolItem[] = [
   {
     name: "Marketplace Profit Calculator",
     description:
-      "Estimate profit after marketplace fees, returns and shipping.",
+      "Check your profit after seller fees, returns and shipping costs.",
     category: "Ecommerce",
     href: "/tools/marketplace-profit-calculator",
     icon: "shopping-cart",
@@ -99,7 +99,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Amazon Seller Calculator",
-    description: "Estimate seller fees, costs and profits on Amazon.",
+    description: "Estimate your Amazon fees, costs and profit.",
     category: "Ecommerce",
     href: "/tools/amazon-seller-calculator",
     icon: "package",
@@ -115,7 +115,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Meesho Seller Calculator",
-    description: "Estimate Meesho seller expenses and net profit.",
+    description: "Check your Meesho costs and find your net profit.",
     category: "Ecommerce",
     href: "/tools/meesho-seller-calculator",
     icon: "shopping-bag",
@@ -123,7 +123,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "EMI Calculator",
-    description: "Calculate loan EMI, total interest and repayment amounts.",
+    description: "Work out your monthly loan payment (EMI). See the total interest and loan cost.",
     category: "Finance",
     href: "/tools/emi-calculator",
     icon: "landmark",
@@ -131,7 +131,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "SIP Calculator",
-    description: "Estimate systematic investment plan growth.",
+    description: "See how your regular SIP payments may grow over time.",
     category: "Finance",
     href: "/tools/sip-calculator",
     icon: "chart-no-axes-combined",
@@ -139,7 +139,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Compound Interest Calculator",
-    description: "Calculate interest and future value with compounding.",
+    description: "See how your money may grow when you earn interest on interest.",
     category: "Finance",
     href: "/tools/compound-interest-calculator",
     icon: "coins",
@@ -147,7 +147,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "FD Calculator",
-    description: "Estimate fixed deposit maturity values.",
+    description: "Find out how much interest your fixed deposit may earn. Check its value when it ends.",
     category: "Finance",
     href: "/tools/fd-calculator",
     icon: "wallet",
@@ -155,7 +155,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "CTC to In-Hand Calculator",
-    description: "Estimate monthly take-home salary after deductions.",
+    description: "Find your estimated take-home pay after salary deductions.",
     category: "Salary",
     href: "/tools/ctc-to-inhand-calculator",
     icon: "briefcase-business",
@@ -163,7 +163,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "HRA Calculator",
-    description: "Estimate house rent allowance tax exemption.",
+    description: "Estimate how much of your house rent allowance may be free from tax.",
     category: "Salary",
     href: "/tools/hra-calculator",
     icon: "house",
@@ -187,7 +187,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Percentage Calculator",
-    description: "Calculate percentages, percentage changes and differences.",
+    description: "Work out percentages. Find the change between two values.",
     category: "Everyday",
     href: "/tools/percentage-calculator",
     icon: "percent",
@@ -195,7 +195,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Image Compressor",
-    description: "Reduce image file size while maintaining visual quality.",
+    description: "Make image files smaller while aiming to keep them clear.",
     category: "Images",
     href: "/tools/image-compressor",
     icon: "image-down",
@@ -203,7 +203,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Image Resizer",
-    description: "Resize images to custom pixel dimensions.",
+    description: "Set the width and height of your image in pixels.",
     category: "Images",
     href: "/tools/image-resizer",
     icon: "scan",
@@ -211,7 +211,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "JPG to PNG Converter",
-    description: "Convert JPG images into PNG format.",
+    description: "Change a JPG image to a PNG file.",
     category: "Images",
     href: "/tools/jpg-to-png-converter",
     icon: "images",
@@ -219,7 +219,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "PDF Merge Tool",
-    description: "Combine multiple PDF documents into one file.",
+    description: "Join two or more PDF files into one.",
     category: "Documents",
     href: "/tools/pdf-merge",
     icon: "files",
@@ -232,7 +232,7 @@ export const tools: ToolItem[] = [
 
   {
     name: "PDF Split Tool",
-    description: "Split PDF documents into separate pages or files.",
+    description: "Split a PDF into separate pages or files.",
     category: "Documents",
     href: "/tools/pdf-split",
     icon: "scissors",
@@ -240,7 +240,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "PDF Compressor",
-    description: "Reduce PDF file size for easier sharing.",
+    description: "Make PDF files smaller and easier to share.",
     category: "Documents",
     href: "/tools/pdf-compressor",
     icon: "minimize",
@@ -248,7 +248,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "PDF to JPG Converter",
-    description: "Convert PDF pages into JPG images.",
+    description: "Turn PDF pages into JPG images.",
     category: "Documents",
     href: "/tools/pdf-to-jpg",
     icon: "file-image",
@@ -256,7 +256,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "JPG to PDF Converter",
-    description: "Convert JPG images into a PDF document.",
+    description: "Turn JPG images into a PDF file.",
     category: "Documents",
     href: "/tools/jpg-to-pdf",
     icon: "file-text",
@@ -264,7 +264,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "PDF Page Organizer",
-    description: "Reorder, rotate and remove pages from PDFs.",
+    description: "Move, turn or remove pages in a PDF file.",
     category: "Documents",
     href: "/tools/pdf-page-organizer",
     icon: "files",
@@ -272,7 +272,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "PDF Watermark Tool",
-    description: "Add text or image watermarks to PDF documents.",
+    description: "Add a text or image watermark to a PDF file.",
     category: "Documents",
     href: "/tools/pdf-watermark",
     icon: "stamp",
@@ -280,7 +280,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "PDF Page Number Tool",
-    description: "Add page numbers to PDF documents.",
+    description: "Add page numbers to your PDF files.",
     category: "Documents",
     href: "/tools/pdf-page-numbers",
     icon: "list-ordered",
@@ -293,7 +293,7 @@ export const tools: ToolItem[] = [
 
   {
     name: "PNG to JPG Converter",
-    description: "Convert PNG images into JPG format.",
+    description: "Change a PNG image to a JPG file.",
     category: "Images",
     href: "/tools/png-to-jpg-converter",
     icon: "image",
@@ -301,7 +301,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "WebP Converter",
-    description: "Convert images between JPG, PNG and WebP formats.",
+    description: "Change images between JPG, PNG and WebP.",
     category: "Images",
     href: "/tools/webp-converter",
     icon: "images",
@@ -309,7 +309,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Image Cropper",
-    description: "Crop images to custom sizes and aspect ratios.",
+    description: "Cut out part of an image. Choose its size and shape.",
     category: "Images",
     href: "/tools/image-cropper",
     icon: "crop",
@@ -317,7 +317,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Image to Base64 Converter",
-    description: "Convert images into Base64 encoded strings.",
+    description: "Turn an image into Base64 text.",
     category: "Images",
     href: "/tools/image-to-base64",
     icon: "code",
@@ -325,7 +325,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Image Watermark Tool",
-    description: "Add text or logo watermarks to images.",
+    description: "Add your name, text or logo to an image as a watermark.",
     category: "Images",
     href: "/tools/image-watermark",
     icon: "stamp",
@@ -333,7 +333,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Passport Photo Maker",
-    description: "Create passport-size photos with custom dimensions.",
+    description: "Make passport-size photos. Set the size you need.",
     category: "Images",
     href: "/tools/passport-photo-maker",
     icon: "contact",
@@ -341,7 +341,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Image Metadata Viewer",
-    description: "View image dimensions and available EXIF metadata.",
+    description: "Check image size and available EXIF data.",
     category: "Images",
     href: "/tools/image-metadata-viewer",
     icon: "info",
@@ -370,7 +370,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Remove Duplicate Lines",
-    description: "Remove repeated lines from text instantly.",
+    description: "Find and remove repeated lines of text.",
     category: "Text",
     href: "/tools/remove-duplicate-lines",
     icon: "list-filter",
@@ -378,7 +378,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Text Compare Tool",
-    description: "Compare two text blocks and identify differences.",
+    description: "Compare two sets of text. See what has changed.",
     category: "Text",
     href: "/tools/text-compare",
     icon: "git-compare",
@@ -394,7 +394,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Lorem Ipsum Generator",
-    description: "Generate placeholder text for websites and designs.",
+    description: "Make sample text for your website or design.",
     category: "Text",
     href: "/tools/lorem-ipsum-generator",
     icon: "align-left",
@@ -407,7 +407,7 @@ export const tools: ToolItem[] = [
 
   {
     name: "JSON Formatter & Validator",
-    description: "Format, validate and beautify JSON data.",
+    description: "Check your JSON code and make it easier to read.",
     category: "Developer",
     href: "/tools/json-formatter",
     icon: "braces",
@@ -423,7 +423,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "URL Encoder / Decoder",
-    description: "Encode and decode URL strings.",
+    description: "Encode or decode text used in web links.",
     category: "Developer",
     href: "/tools/url-encoder-decoder",
     icon: "link",
@@ -431,7 +431,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "UUID Generator",
-    description: "Generate unique UUID identifiers.",
+    description: "Create unique IDs in UUID format.",
     category: "Developer",
     href: "/tools/uuid-generator",
     icon: "fingerprint",
@@ -439,7 +439,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Password Generator",
-    description: "Generate strong and secure random passwords.",
+    description: "Create strong random passwords.",
     category: "Developer",
     href: "/tools/password-generator",
     icon: "key-round",
@@ -447,7 +447,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "JWT Decoder",
-    description: "Decode and inspect JWT headers and payloads.",
+    description: "Decode a JWT and read its header and payload.",
     category: "Developer",
     href: "/tools/jwt-decoder",
     icon: "shield",
@@ -455,7 +455,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Regex Tester",
-    description: "Test regular expressions against sample text.",
+    description: "Test regular expressions on sample text.",
     category: "Developer",
     href: "/tools/regex-tester",
     icon: "regex",
@@ -463,7 +463,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Unix Timestamp Converter",
-    description: "Convert Unix timestamps into readable dates.",
+    description: "Turn a Unix timestamp into a date you can read.",
     category: "Developer",
     href: "/tools/unix-timestamp-converter",
     icon: "clock",
@@ -476,7 +476,7 @@ export const tools: ToolItem[] = [
 
   {
     name: "ROI Calculator",
-    description: "Calculate return on investment and profit percentage.",
+    description: "Find your return on investment (ROI) as a percentage.",
     category: "Finance",
     href: "/tools/roi-calculator",
     icon: "trending-up",
@@ -484,7 +484,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Working Capital Calculator",
-    description: "Estimate working capital requirements for your business.",
+    description: "Estimate how much money your business needs for daily work.",
     category: "Finance",
     href: "/tools/working-capital-calculator",
     icon: "wallet",
@@ -492,7 +492,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Inventory Turnover Calculator",
-    description: "Calculate inventory turnover ratio and stock movement.",
+    description: "Find how often your stock is sold and replaced.",
     category: "Finance",
     href: "/tools/inventory-turnover-calculator",
     icon: "package",
@@ -500,7 +500,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Cash Flow Calculator",
-    description: "Calculate business cash inflows, outflows and balances.",
+    description: "Track money coming in and going out. Check your cash balance.",
     category: "Finance",
     href: "/tools/cash-flow-calculator",
     icon: "banknote",
@@ -508,7 +508,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Salary Increment Calculator",
-    description: "Calculate salary hikes and revised monthly salary.",
+    description: "Work out your pay rise and new monthly salary.",
     category: "Finance",
     href: "/tools/salary-increment-calculator",
     icon: "badge-percent",
@@ -516,7 +516,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "CAGR Calculator",
-    description: "Calculate compound annual growth rate.",
+    description: "Find the average yearly growth rate (CAGR) with compounding.",
     category: "Finance",
     href: "/tools/cagr-calculator",
     icon: "chart-no-axes-combined",
@@ -529,7 +529,7 @@ export const tools: ToolItem[] = [
 
   {
     name: "Meta Tag Generator",
-    description: "Generate SEO title and meta description tags.",
+    description: "Create SEO title tags and meta descriptions for your website.",
     category: "SEO",
     href: "/tools/meta-tag-generator",
     icon: "tags",
@@ -537,7 +537,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "UTM Link Builder",
-    description: "Create campaign tracking URLs with UTM parameters.",
+    description: "Add UTM tags to links so you can track your campaigns.",
     category: "SEO",
     href: "/tools/utm-link-builder",
     icon: "link",
@@ -545,7 +545,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Robots.txt Generator",
-    description: "Generate robots.txt rules for your website.",
+    description: "Create robots.txt rules for search engine bots.",
     category: "SEO",
     href: "/tools/robots-txt-generator",
     icon: "bot",
@@ -553,7 +553,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "XML Sitemap Generator",
-    description: "Generate XML sitemaps from website URLs.",
+    description: "Turn your website links into an XML sitemap.",
     category: "SEO",
     href: "/tools/xml-sitemap-generator",
     icon: "network",
@@ -561,7 +561,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Open Graph Preview",
-    description: "Preview social media sharing metadata.",
+    description: "See how your web page may look when shared on social media.",
     category: "SEO",
     href: "/tools/open-graph-preview",
     icon: "share-2",
@@ -569,7 +569,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Keyword Density Checker",
-    description: "Analyze keyword frequency and density in text.",
+    description: "Find how often a keyword appears in your text.",
     category: "SEO",
     href: "/tools/keyword-density-checker",
     icon: "search",
@@ -577,7 +577,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "WhatsApp Link Generator",
-    description: "Generate WhatsApp click-to-chat links with preset messages.",
+    description: "Create a WhatsApp chat link with a ready-made message.",
     category: "Marketing",
     href: "/tools/whatsapp-link-generator",
     icon: "message-circle",
@@ -585,7 +585,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "QR Code Generator",
-    description: "Generate QR codes for links, text and contact details.",
+    description: "Make QR codes for links, text and contact details.",
     category: "Marketing",
     href: "/tools/qr-code-generator",
     icon: "qr-code",
@@ -595,7 +595,7 @@ export const tools: ToolItem[] = [
   // ADDITIONAL SIMPLE TOOLS (PENDING)
   {
     name: "Slug Generator",
-    description: "Convert text into SEO-friendly URL slugs.",
+    description: "Turn text into a clean, SEO-friendly web address slug.",
     category: "Text",
     href: "/tools/slug-generator",
     icon: "link",
@@ -611,7 +611,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Text Sorter",
-    description: "Sort lines alphabetically or reverse their order.",
+    description: "Sort lines from A to Z or reverse their order.",
     category: "Text",
     href: "/tools/text-sorter",
     icon: "arrow-down-a-z",
@@ -627,7 +627,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "HTML Encoder / Decoder",
-    description: "Encode and decode HTML entities.",
+    description: "Encode and decode special HTML characters.",
     category: "Developer",
     href: "/tools/html-encoder-decoder",
     icon: "code-xml",
@@ -635,7 +635,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "JSON to CSV Converter",
-    description: "Convert JSON arrays into downloadable CSV data.",
+    description: "Turn JSON arrays into CSV files you can download.",
     category: "Developer",
     href: "/tools/json-to-csv",
     icon: "file-spreadsheet",
@@ -643,7 +643,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "CSV to JSON Converter",
-    description: "Convert CSV rows into formatted JSON.",
+    description: "Turn CSV rows into JSON code.",
     category: "Developer",
     href: "/tools/csv-to-json",
     icon: "braces",
@@ -659,7 +659,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Unit Converter",
-    description: "Convert length, weight, area and volume units.",
+    description: "Change units of length, weight, area and volume.",
     category: "Everyday",
     href: "/tools/unit-converter",
     icon: "ruler",
@@ -675,7 +675,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Random Number Generator",
-    description: "Generate random numbers within a selected range.",
+    description: "Pick random numbers between limits you set.",
     category: "Everyday",
     href: "/tools/random-number-generator",
     icon: "dices",
@@ -683,7 +683,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Simple Interest Calculator",
-    description: "Calculate simple interest and total amount.",
+    description: "Find your simple interest and total amount.",
     category: "Finance",
     href: "/tools/simple-interest-calculator",
     icon: "calculator",
@@ -691,7 +691,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Tip Calculator",
-    description: "Calculate tips and split bills among people.",
+    description: "Work out a tip and split the bill.",
     category: "Finance",
     href: "/tools/tip-calculator",
     icon: "receipt",
@@ -699,7 +699,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Meta Description Length Checker",
-    description: "Check SEO title and description character lengths.",
+    description: "Count the characters in your SEO title and meta description.",
     category: "SEO",
     href: "/tools/meta-length-checker",
     icon: "text-search",
@@ -717,7 +717,7 @@ export const tools: ToolItem[] = [
   // ADDITIONAL PENDING TOOLS
   {
     name: "HTML to PDF Converter",
-    description: "Convert HTML content into a downloadable PDF document.",
+    description: "Turn HTML content into a PDF file you can download.",
     category: "Documents",
     href: "/tools/html-to-pdf",
     icon: "file-code",
@@ -725,7 +725,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "PDF Rotate Tool",
-    description: "Rotate individual pages or entire PDF documents.",
+    description: "Turn one page or all pages in a PDF file.",
     category: "Documents",
     href: "/tools/pdf-rotate",
     icon: "rotate-cw",
@@ -733,7 +733,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "PDF Metadata Viewer",
-    description: "Inspect PDF page count, title, author and metadata.",
+    description: "Check the PDF title, author, page count and other file details.",
     category: "Documents",
     href: "/tools/pdf-metadata-viewer",
     icon: "file-search",
@@ -749,7 +749,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Image Background Color Changer",
-    description: "Replace a solid-color image background with another color.",
+    description: "Change the solid background color of an image.",
     category: "Images",
     href: "/tools/image-background-color-changer",
     icon: "paint-bucket",
@@ -757,7 +757,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Image to Grayscale Converter",
-    description: "Convert color images into black-and-white grayscale images.",
+    description: "Turn a color image into shades of grey.",
     category: "Images",
     href: "/tools/image-to-grayscale",
     icon: "image",
@@ -781,7 +781,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "CSS Box Shadow Generator",
-    description: "Design CSS box shadows with adjustable settings.",
+    description: "Create a CSS box shadow. Set its size and other details.",
     category: "Developer",
     href: "/tools/css-box-shadow-generator",
     icon: "layers",
@@ -789,7 +789,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Markdown Previewer",
-    description: "Preview Markdown text as formatted content.",
+    description: "See how your Markdown text will look when displayed.",
     category: "Developer",
     href: "/tools/markdown-previewer",
     icon: "file-text",
@@ -797,7 +797,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "HTML Previewer",
-    description: "Preview HTML snippets in a sandboxed view.",
+    description: "View your HTML code in a separate preview area.",
     category: "Developer",
     href: "/tools/html-previewer",
     icon: "code",
@@ -805,7 +805,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "JSON Minifier",
-    description: "Remove unnecessary whitespace from JSON data.",
+    description: "Remove extra spaces from JSON code.",
     category: "Developer",
     href: "/tools/json-minifier",
     icon: "braces",
@@ -829,7 +829,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Countdown Calculator",
-    description: "Calculate time remaining until a selected date.",
+    description: "Find how much time is left until a date you choose.",
     category: "Everyday",
     href: "/tools/countdown-calculator",
     icon: "timer",
@@ -837,7 +837,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Business Days Calculator",
-    description: "Count working days between dates with optional holidays.",
+    description: "Count work days between two dates. You can exclude holidays.",
     category: "Everyday",
     href: "/tools/business-days-calculator",
     icon: "calendar-check",
@@ -861,7 +861,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Email Signature Generator",
-    description: "Create a professional email signature from contact details.",
+    description: "Make an email signature with your contact details.",
     category: "Marketing",
     href: "/tools/email-signature-generator",
     icon: "mail",
@@ -869,7 +869,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Profit & Loss Statement Generator",
-    description: "Prepare a basic income and expense statement.",
+    description: "Create a simple report of your income and costs.",
     category: "Business",
     href: "/tools/profit-loss-statement-generator",
     icon: "chart-column",
@@ -877,7 +877,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Flipkart Shipping Label Cropper",
-    description: "Crop Flipkart shipping labels into print-ready 4x6 inch PDFs for thermal printers.",
+    description: "Crop Flipkart labels for printing. Get 4x6 inch PDF labels for your thermal printer.",
     category: "Ecommerce",
     href: "/tools/flipkart-label-cropper",
     icon: "scan-line",
@@ -885,7 +885,7 @@ export const tools: ToolItem[] = [
   },
   {
     name: "Snapdeal Shipping Label Cropper",
-    description: "Crop Snapdeal shipping labels into print-ready PDFs.",
+    description: "Crop Snapdeal labels into PDF files ready to print.",
     category: "Ecommerce",
     href: "/tools/snapdeal-label-cropper",
     icon: "scan-line",

@@ -39,37 +39,37 @@ const capabilities = [
     icon: MessageSquareText,
     title: "Business Messaging",
     description:
-      "Manage customer conversations through an organized WhatsApp messaging workflow.",
+      "Chat with your customers on WhatsApp. Keep your messages in one place.",
   },
   {
     icon: Send,
-    title: "Campaign Management",
+    title: "Manage Campaigns",
     description:
-      "Create and manage business messaging campaigns with structured communication workflows.",
+      "Create, send and manage WhatsApp campaigns for your business.",
   },
   {
     icon: ContactRound,
-    title: "Contact Management",
+    title: "Manage Contacts",
     description:
-      "Organize contacts and maintain information needed for business communication.",
+      "Save customer details and keep your contact lists up to date.",
   },
   {
     icon: BarChart3,
-    title: "Campaign Reporting",
+    title: "Campaign Reports",
     description:
-      "Review available campaign activity and message delivery information.",
+      "Check your campaign results and see available message delivery updates.",
   },
   {
     icon: Workflow,
-    title: "Workflow Efficiency",
+    title: "Save Time",
     description:
-      "Bring related messaging activities together to reduce unnecessary manual work.",
+      "Keep your daily messaging tasks in one place. Spend less time on manual work.",
   },
   {
     icon: Wrench,
     title: "Free Online Tools",
     description:
-      "Access practical calculators and utilities for finance, business, and everyday tasks.",
+      "Use free calculators and tools for work, money and daily tasks.",
   },
 ];
 
@@ -78,19 +78,19 @@ const principles = [
     number: "01",
     title: "Keep it simple",
     description:
-      "Business software should be approachable, organized, and easy to navigate.",
+      "Business software should be easy to learn and simple to use.",
   },
   {
     number: "02",
     title: "Focus on usefulness",
     description:
-      "Prioritize practical workflows and tools that address real business needs.",
+      "Build useful tools that help businesses with their daily work.",
   },
   {
     number: "03",
     title: "Build responsibly",
     description:
-      "Encourage appropriate messaging consent, secure access, and responsible platform use.",
+      "Encourage users to get consent before sending messages. Promote safe access and proper use of our tools.",
   },
 ];
 
@@ -126,16 +126,14 @@ export default function AboutPage() {
               </p>
 
               <h1 className="text-4xl font-bold leading-[1.13] tracking-tight sm:text-5xl lg:text-[56px]">
-                Smarter communication.
+                Better customer chats.
                 <span className="block text-emerald-400">
-                  Simpler business.
+                  Less work for your business.
                 </span>
               </h1>
 
               <p className="mt-6 max-w-2xl text-base leading-8 text-white/65">
-                SurelySend brings WhatsApp business messaging,
-                campaign management, and useful online tools
-                into a more accessible digital experience.
+                SurelySend helps you reach customers on WhatsApp. Manage campaigns and use free online tools in one place.
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
@@ -166,28 +164,21 @@ export default function AboutPage() {
               Who we are
             </p>
             <h2 className="text-3xl font-bold tracking-tight text-slate-950">
-              Built for modern business communication.
+              Built to help your business.
             </h2>
           </div>
 
           <div className="space-y-5 text-[15px] leading-8 text-slate-600">
             <p>
-              SurelySend is a digital platform focused on helping
-              businesses organize messaging activities, manage
-              contacts, and work with WhatsApp-based communication
-              workflows from one place.
+              SurelySend helps businesses manage their WhatsApp messages. You can save contacts, send campaigns and keep track of your messages in one place.
             </p>
 
             <p>
-              Alongside its business messaging features, SurelySend
-              offers free online calculators and utilities designed
-              to make everyday tasks more convenient.
+              We also offer free online tools and calculators. They help you with work, money and daily tasks.
             </p>
 
             <p>
-              Our approach is to build practical software with
-              clear navigation, straightforward workflows,
-              and useful features that can evolve with business needs.
+              Our goal is to build software that is easy to use. We focus on clear menus and simple steps. Our tools can grow with your business.
             </p>
           </div>
         </section>
@@ -201,13 +192,11 @@ export default function AboutPage() {
               </p>
 
               <h2 className="text-3xl font-bold tracking-tight text-slate-950">
-                Tools designed around real workflows.
+                Tools for your daily work.
               </h2>
 
               <p className="mt-4 text-sm leading-7 text-slate-600">
-                From messaging and campaigns to practical online
-                utilities, SurelySend focuses on helping users
-                accomplish everyday tasks more efficiently.
+                Send messages, manage campaigns and use free online tools. Get your daily work done with fewer steps.
               </p>
             </div>
 
@@ -247,12 +236,11 @@ export default function AboutPage() {
               </p>
 
               <h2 className="text-3xl font-bold tracking-tight text-slate-950">
-                Practical by design.
+                Built to help.
               </h2>
 
               <p className="mt-4 text-sm leading-7 text-slate-600">
-                We focus on simplicity, usefulness, and responsible
-                business communication.
+                We build simple and useful tools. We encourage safe and responsible business messaging.
               </p>
             </div>
 
@@ -289,13 +277,11 @@ export default function AboutPage() {
 
               <div>
                 <h2 className="text-lg font-bold text-slate-950">
-                  Responsible business messaging
+                  Send messages responsibly
                 </h2>
 
                 <p className="mt-2 text-sm leading-7 text-slate-600">
-                  Businesses should obtain appropriate recipient
-                  consent and follow applicable WhatsApp, Meta,
-                  privacy, and marketing requirements.
+                  Get the right consent from people before sending messages. Follow all applicable WhatsApp and Meta rules, as well as privacy and marketing requirements.
                 </p>
               </div>
             </div>
@@ -319,7 +305,7 @@ export default function AboutPage() {
               </p>
 
               <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                Ready to simplify your workflow?
+                Ready to make your work easier?
               </h2>
 
               <p className="mt-3 text-sm leading-7 text-white/60">

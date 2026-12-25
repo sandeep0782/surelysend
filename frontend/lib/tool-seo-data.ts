@@ -876,26 +876,26 @@ export const financeToolContentBatch2: Record<string, ToolSeoContentData> = {
       {
         "heading": "What Is a Fixed Deposit Calculator?",
         "paragraphs": [
-          "A fixed deposit calculator estimates interest earnings and the maturity value of a deposit using the principal amount, annual interest rate and investment tenure.",
-          "The SurelySend FD Calculator supports cumulative and non-cumulative deposit estimates, tenure in years and months, and different compounding frequencies.",
-          "The year-wise growth table helps users understand how estimated interest accumulates throughout the selected deposit period."
+          "A fixed deposit calculator helps you work out how much interest you may earn. Enter your deposit amount, yearly interest rate and deposit period. The tool shows your estimated maturity value.",
+          "The SurelySend FD Calculator works with both types of FD. Choose a cumulative FD to add interest to your deposit. Choose a non-cumulative FD to estimate interest payouts. Set the deposit period in years and months.",
+          "Use the yearly growth table to see how your interest adds up over time."
         ]
       },
       {
         "heading": "How to Calculate Fixed Deposit Returns",
         "steps": [
-          "Enter the initial deposit amount.",
-          "Enter the annual interest rate offered for the deposit.",
-          "Select the tenure in years and months.",
-          "Choose cumulative or non-cumulative payout.",
-          "Select the compounding frequency where applicable.",
-          "Review estimated interest, total proceeds and year-wise growth."
+          "Enter the amount you wish to deposit.",
+          "Enter the yearly interest rate offered by your bank.",
+          "Choose the deposit period in years and months.",
+          "Choose your FD type.",
+          "For a cumulative FD, choose how often interest is added.",
+          "Check your total interest, total value and yearly growth."
         ]
       },
       {
         "heading": "Fixed Deposit Interest Formulas",
         "paragraphs": [
-          "Cumulative deposits reinvest interest according to the selected compounding frequency. The calculator models non-cumulative deposits using simple interest."
+          "A cumulative FD adds interest to your deposit at set times. You then earn interest on the new balance. For a non-cumulative FD, this tool uses simple interest."
         ],
         "formulas": [
           "Cumulative Maturity = P × (1 + r/n)^(n × t)",
@@ -908,57 +908,57 @@ export const financeToolContentBatch2: Record<string, ToolSeoContentData> = {
       {
         "heading": "Fixed Deposit Calculation Example",
         "paragraphs": [
-          "An illustrative deposit of ₹1,00,000 at 7% annual interest for five years, compounded annually, grows to approximately ₹1,40,255.",
-          "Under the calculator's simple-interest non-cumulative model, the same deposit earns ₹35,000 over five years, with estimated total proceeds of ₹1,35,000 including the original principal.",
-          "For non-cumulative deposits, interest may be paid periodically rather than received entirely at maturity."
+          "Suppose you deposit ₹1,00,000 for five years at a yearly rate of 7%. If interest is added once a year, your FD grows to about ₹1,40,255.",
+          "With simple interest, the same FD earns ₹35,000 over five years. Your original deposit and total interest add up to ₹1,35,000.",
+          "With a non-cumulative FD, you may get interest at set times. You do not have to wait until the FD ends to receive all the interest."
         ]
       },
       {
         "heading": "Factors That Affect Actual FD Returns",
         "paragraphs": [
-          "Actual fixed deposit returns depend on the institution's interest rate, deposit tenure, compounding rules, payout conditions and applicable taxes.",
-          "Monthly interest payouts may be calculated differently by individual banks. Premature withdrawal penalties and interest rate adjustments may also affect actual proceeds.",
-          "The calculator does not automatically retrieve current bank rates, calculate TDS or determine your tax liability. Use the relevant deposit terms when entering assumptions."
+          "Your actual FD returns depend on the rate and term offered by your bank. Interest rules, payout terms and taxes also affect your returns.",
+          "Banks may use different rules for monthly interest payments. If you close your FD early, you may earn a lower rate or pay a penalty.",
+          "This tool does not fetch live bank rates. It does not work out TDS or the tax you owe. Check your bank's FD terms before you enter the details."
         ]
       }
     ],
     "faqs": [
       {
         "question": "What is a cumulative fixed deposit?",
-        "answer": "It is a deposit where interest is accumulated or reinvested rather than paid out regularly."
+        "answer": "It is an FD that adds interest to your deposit instead of paying it out at set times."
       },
       {
         "question": "What is a non-cumulative fixed deposit?",
-        "answer": "It generally pays interest periodically while the principal remains invested until maturity."
+        "answer": "It usually pays interest at set times. Your original deposit stays with the bank until the FD ends."
       },
       {
         "question": "Can I calculate an FD for months instead of years?",
-        "answer": "Yes. Enter the required number of years and additional months."
+        "answer": "Yes. Enter the number of years and months you need."
       },
       {
         "question": "Does this FD calculator deduct TDS?",
-        "answer": "No. The estimates are before applicable tax deductions."
+        "answer": "No. The tool shows your returns before tax."
       },
       {
         "question": "Are the calculated FD returns exact?",
-        "answer": "They are estimates. Bank-specific compounding, rounding and payout rules may produce different results."
+        "answer": "No. They are estimates. Your bank may use different rules to add, round or pay interest."
       }
     ],
     "relatedTools": [
       {
         "name": "Compound Interest Calculator",
         "href": "/tools/compound-interest-calculator",
-        "description": "Estimate compound growth with optional deposits."
+        "description": "See how your savings may grow with compound interest."
       },
       {
         "name": "SIP Calculator",
         "href": "/tools/sip-calculator",
-        "description": "Explore regular investment projections."
+        "description": "See how regular investments may grow over time."
       },
       {
         "name": "Percentage Calculator",
         "href": "/tools/percentage-calculator",
-        "description": "Calculate interest percentages and changes."
+        "description": "Work out interest rates and percentage changes."
       }
     ]
   },

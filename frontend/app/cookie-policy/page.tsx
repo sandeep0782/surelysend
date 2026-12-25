@@ -28,25 +28,25 @@ const cookieCategories = [
   {
     category: "Essential",
     purpose:
-      "Support core website functions such as authentication, security, and session management.",
+      "Help you log in, stay signed in and use the website safely.",
     examples: "Login and session cookies",
   },
   {
     category: "Preferences",
     purpose:
-      "Remember settings and choices where preference-saving features are enabled.",
+      "Remember your choices and settings when this feature is enabled.",
     examples: "Language or display preferences",
   },
   {
     category: "Analytics",
     purpose:
-      "Help understand website usage, page performance, and visitor interactions.",
+      "Help us see how people use our website and how well its pages work.",
     examples: "Google Analytics, where enabled",
   },
   {
     category: "Advertising",
     purpose:
-      "May support advertising delivery, measurement, and personalization, depending on applicable settings and consent.",
+      "May help show ads, measure their results and tailor them to users. This depends on the relevant settings and consent.",
     examples: "Google advertising technologies, where active",
   },
 ];
@@ -83,8 +83,7 @@ export default function CookiePolicyPage() {
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
-              Understand how cookies and similar technologies may be
-              used on SurelySend, and how you can manage your choices.
+              Learn how SurelySend may use cookies and similar tools. Find out how to manage your choices.
             </p>
           </header>
 
@@ -123,17 +122,11 @@ export default function CookiePolicyPage() {
                 <SectionTitle number="01" title="Overview" />
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  SurelySend may use cookies and similar technologies
-                  to support website functionality, maintain security,
-                  understand website usage, and support advertising
-                  where applicable.
+                  SurelySend may use cookies and similar tools to help the website work and stay safe. They may also help us understand how people use the site and support ads where applicable.
                 </p>
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  This policy explains the general purposes of these
-                  technologies. The cookies actually used may vary
-                  depending on the services you access and the
-                  third-party integrations that are active.
+                  This policy explains why these tools may be used. The cookies we use may depend on the services you access and which third-party services are active.
                 </p>
               </section>
 
@@ -144,17 +137,11 @@ export default function CookiePolicyPage() {
                 <SectionTitle number="02" title="What Are Cookies?" />
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  Cookies are small pieces of data that websites may
-                  store in your browser. They can help recognize a
-                  session, remember preferences, support security,
-                  or measure how a website is used.
+                  Cookies are small pieces of data that websites may save in your browser. They can help recognize your session and remember your choices. They can also help keep the site safe or measure how people use it.
                 </p>
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  Similar technologies, such as local storage and
-                  tracking pixels, may perform related functions.
-                  Some are operated by SurelySend and others by
-                  third-party providers.
+                  Other tools, such as local storage and tracking pixels, may do similar jobs. SurelySend runs some of these tools. Other service providers run the rest.
                 </p>
               </section>
 
@@ -165,10 +152,7 @@ export default function CookiePolicyPage() {
                 <SectionTitle number="03" title="Types of Cookies" />
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  The following categories describe technologies
-                  that may be relevant to the website. They do
-                  not necessarily indicate that every category
-                  is active for every visitor.
+                  The table below shows the types of tools that may be used on our site. Not every type is active for every visitor.
                 </p>
 
                 <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200">
@@ -219,18 +203,11 @@ export default function CookiePolicyPage() {
                 <SectionTitle number="04" title="Third-Party Cookies" />
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  Some features may rely on external providers.
-                  If enabled, analytics services such as Google
-                  Analytics may use technologies to help measure
-                  website traffic and usage.
+                  Some features may use services from other companies. When enabled, tools such as Google Analytics may help measure visits and how people use the site.
                 </p>
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  Advertising services such as Google AdSense may
-                  also use cookies or similar technologies,
-                  subject to their configurations and applicable
-                  consent requirements. Third-party providers
-                  maintain their own privacy and cookie policies.
+                  Ad services such as Google AdSense may also use cookies or similar tools. Their use depends on service settings and applicable consent rules. These providers have their own privacy and cookie policies.
                 </p>
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
@@ -253,17 +230,11 @@ export default function CookiePolicyPage() {
                 <SectionTitle number="05" title="Managing Your Choices" />
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  Most browsers allow you to view, block, or delete
-                  cookies through their privacy settings. You can
-                  also control certain advertising preferences
-                  through the relevant provider's settings.
+                  Most browsers let you view, block or delete cookies in their privacy settings. You can also change some ad choices in the relevant ad provider's settings.
                 </p>
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  Blocking essential cookies may affect login
-                  sessions or other website functionality.
-                  Browser controls do not necessarily prevent
-                  all forms of data collection.
+                  Blocking essential cookies may affect your login or other site features. Browser settings may not stop all forms of data collection.
                 </p>
               </section>
 
@@ -274,10 +245,7 @@ export default function CookiePolicyPage() {
                 <SectionTitle number="06" title="Policy Updates" />
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  We may update this Cookie Policy to reflect
-                  changes in website functionality, technologies,
-                  legal requirements, or third-party services.
-                  The latest version will be published on this page.
+                  We may update this Cookie Policy when our website, tools, legal rules or third-party services change. We will post the latest version on this page.
                 </p>
               </section>
 
@@ -288,9 +256,7 @@ export default function CookiePolicyPage() {
                 <SectionTitle number="07" title="Contact Us" />
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  If you have questions about cookies or privacy
-                  practices on SurelySend, please contact us
-                  through our contact page.
+                  Have questions about cookies or privacy on SurelySend? Please use our contact page to get in touch.
                 </p>
 
                 <Link

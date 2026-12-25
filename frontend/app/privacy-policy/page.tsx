@@ -19,114 +19,114 @@ const sections = [
     id: "introduction",
     title: "Introduction",
     paragraphs: [
-      "SurelySend respects the privacy of individuals who visit our website or use our services. This Privacy Policy explains the categories of information that may be collected, how that information may be used, and the choices available to users.",
-      "This policy applies to surelysend.com, its business messaging features, campaign management tools, and free online utilities, unless a separate privacy notice applies.",
+      "SurelySend respects your privacy when you visit our website or use our services. This policy explains what information we may collect, how we may use it and what choices you have.",
+      "This policy covers surelysend.com, our business messaging features, campaign tools and free online tools, unless a separate privacy notice applies.",
     ],
   },
   {
     id: "information-collected",
     title: "Information We Collect",
     paragraphs: [
-      "Depending on the services you use, information may include account registration details, business or organization information, contact details, and information submitted through forms or support requests.",
-      "When businesses use messaging or campaign features, the platform may process contact lists, recipient identifiers, message templates, campaign records, message content, delivery statuses, and related operational data.",
-      "Technical information may include IP addresses, browser characteristics, device information, usage events, and diagnostic records where collected by the website or its service providers.",
+      "The information we may collect depends on the services you use. It may include account sign-up details, business or organization details, contact details and information you share through forms or support requests.",
+      "When businesses use our messaging or campaign tools, we may process contact lists, recipient IDs, message templates and campaign records. We may also process message content, delivery status and related service data.",
+      "Our website or service providers may collect technical data. This may include IP addresses, browser and device details, usage records and records that help diagnose problems.",
     ],
   },
   {
     id: "how-we-use-information",
     title: "How We Use Information",
     paragraphs: [
-      "Information may be used to provide and maintain services, authenticate users, manage business messaging workflows, process campaign activity, provide customer support, and protect the security of the platform.",
-      "We may also use relevant information to investigate errors, improve performance, prevent misuse, meet legal obligations, and understand website usage where analytics technologies are enabled.",
+      "We may use information to provide and maintain our services, verify users and keep the platform safe. We may also use it to manage business messages, process campaigns and provide customer support.",
+      "We may use relevant information to find and fix errors, improve performance, prevent misuse and meet legal duties. When analytics tools are enabled, we may also use it to understand how people use our website.",
     ],
   },
   {
     id: "whatsapp-data",
     title: "WhatsApp Messaging & Contact Data",
     paragraphs: [
-      "SurelySend provides tools intended to support business messaging through WhatsApp-related integrations. Businesses using these tools are responsible for ensuring they have appropriate authorization and recipient consent before uploading contact information or sending messages.",
-      "Messaging data may be processed to support message delivery, conversation history, campaign reporting, opt-out handling, and related functions. Applicable WhatsApp and Meta policies may also govern the use of these integrations.",
-      "Businesses should avoid uploading sensitive personal information unless necessary, authorized, and supported by appropriate safeguards.",
+      "SurelySend offers tools that support business messaging through WhatsApp integrations. Businesses must have the right authorization and recipient consent before they upload contacts or send messages.",
+      "We may process messaging data to support message delivery, chat history, campaign reports, opt-out requests and related features. Applicable WhatsApp and Meta policies may also govern the use of these tools.",
+      "Businesses should avoid uploading sensitive personal information unless it is needed, authorized and protected by suitable safeguards.",
     ],
   },
   {
     id: "cookies",
     title: "Cookies & Similar Technologies",
     paragraphs: [
-      "SurelySend may use cookies and similar technologies for essential website functionality, authentication, security, preferences, analytics, and advertising where applicable.",
-      "Some technologies may be operated by third-party providers. For more details about cookie categories and available browser controls, please review our Cookie Policy.",
+      "SurelySend may use cookies and similar technologies to help the website work, verify users and keep the site safe. They may also support user choices, analytics and ads where applicable.",
+      "Other service providers may operate some of these technologies. Read our Cookie Policy to learn about cookie types and available browser controls.",
     ],
   },
   {
     id: "analytics-advertising",
     title: "Analytics & Advertising",
     paragraphs: [
-      "Where enabled, analytics services may help us understand how visitors use the website and identify opportunities to improve content and performance.",
-      "SurelySend may display advertisements through providers such as Google AdSense. Advertising technologies may use cookies or similar identifiers for ad delivery, measurement, and personalization, subject to applicable consent requirements and provider settings.",
-      "Third-party advertising providers may process information under their own privacy policies.",
+      "When enabled, analytics tools may help us see how people use our website. They may also help us find ways to improve our content and site performance.",
+      "SurelySend may show ads through providers such as Google AdSense. These services may use cookies or similar identifiers to show ads, measure results and tailor ads to users. Their use depends on applicable consent rules and provider settings.",
+      "Third-party ad providers may process information under their own privacy policies.",
     ],
   },
   {
     id: "sharing",
     title: "Information Sharing",
     paragraphs: [
-      "Information may be shared with service providers when reasonably necessary to operate the platform, such as hosting providers, messaging integrations, infrastructure services, analytics providers, and support tools.",
-      "Information may also be disclosed where required by applicable law, lawful requests, or where reasonably necessary to protect rights, security, and service integrity.",
-      "We do not describe business contact information as publicly available merely because it has been uploaded to the platform.",
+      "We may share information with service providers when reasonably necessary to run our platform. These may include web hosting, messaging, technical services, analytics and support providers.",
+      "We may also share information when required by applicable law or lawful requests. We may share it when reasonably necessary to protect rights, security and the proper operation of our services.",
+      "We do not treat business contact details as publicly available simply because someone uploads them to our platform.",
     ],
   },
   {
     id: "security",
     title: "Data Security",
     paragraphs: [
-      "We aim to apply reasonable technical and organizational safeguards appropriate to the nature of the information processed. Such measures may include access restrictions, authentication controls, and secure communication methods.",
-      "No online service can guarantee absolute security. Users should maintain strong account credentials and promptly report suspected unauthorized access.",
+      "We aim to use reasonable technical and organizational safeguards suited to the information we process. These may include limits on access, login controls and secure ways to share data.",
+      "No online service can guarantee complete security. Users should keep their account login details strong and report suspected unauthorized access promptly.",
     ],
   },
   {
     id: "retention",
     title: "Data Retention",
     paragraphs: [
-      "Information may be retained for as long as reasonably necessary to provide services, support legitimate operational requirements, resolve disputes, prevent misuse, or comply with applicable legal obligations.",
-      "Retention periods may differ depending on the type of information, the services used, and relevant legal or contractual requirements.",
+      "We may keep information for as long as reasonably necessary to provide our services and meet legitimate business needs. We may also keep it to settle disputes, prevent misuse or meet applicable legal duties.",
+      "How long we keep information may depend on the type of data, the services used and relevant legal or contract requirements.",
     ],
   },
   {
     id: "rights",
     title: "Your Privacy Rights",
     paragraphs: [
-      "Depending on applicable law, you may have rights to request access to, correction of, or deletion of certain personal information, or to raise concerns about its processing.",
-      "Requests may be submitted through our contact page. We may need to verify identity and assess applicable legal or operational requirements before fulfilling a request.",
+      "Depending on applicable law, you may have the right to ask for access to certain personal information. You may also have the right to ask us to correct or delete it, or raise concerns about how it is used.",
+      "You can send requests through our contact page. Before we act on a request, we may need to check your identity and review applicable legal or operational requirements.",
     ],
   },
   {
     id: "international-processing",
     title: "International Data Processing",
     paragraphs: [
-      "Some service providers or technical infrastructure used by SurelySend may operate in different jurisdictions. Where personal information is processed across borders, applicable legal requirements and relevant safeguards should be considered.",
+      "Some service providers or technical systems we use may operate in different legal jurisdictions. When personal information is processed across borders, applicable legal rules and relevant safeguards should be considered.",
     ],
   },
   {
     id: "children",
     title: "Children's Privacy",
     paragraphs: [
-      "SurelySend is intended primarily for business and general utility use and is not designed to knowingly collect personal information directly from children through business account registration.",
-      "If you believe a child has provided personal information inappropriately, please contact us so the matter can be reviewed.",
+      "SurelySend is mainly designed for businesses and general online tool use. It is not designed to knowingly collect personal information directly from children through business account sign-up.",
+      "If you believe a child has shared personal information in an inappropriate way, please contact us so we can review the matter.",
     ],
   },
   {
     id: "updates",
     title: "Changes to This Policy",
     paragraphs: [
-      "We may update this Privacy Policy to reflect changes in our services, technologies, business practices, or legal requirements. Updated versions will be published on this page.",
-      "Where applicable law requires additional notice or consent for material changes, we will take appropriate steps.",
+      "We may update this Privacy Policy when our services, technology, business practices or legal requirements change. We will post updated versions on this page.",
+      "If applicable law requires extra notice or consent for important changes, we will take the appropriate steps.",
     ],
   },
   {
     id: "contact",
     title: "Contact Us",
     paragraphs: [
-      "If you have questions about this Privacy Policy, the handling of personal information, or privacy-related requests, please contact SurelySend using our contact page.",
+      "Have questions about this Privacy Policy or how we handle personal information? Please use our contact page to ask questions or submit privacy requests.",
     ],
   },
 ];
@@ -164,9 +164,7 @@ export default function PrivacyPolicyPage() {
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
-              Understand how SurelySend handles information,
-              supports business messaging, and approaches
-              privacy across our platform and free online tools.
+              Learn how SurelySend handles your information and supports business messaging. Find out how we approach privacy across our platform and free online tools.
             </p>
           </header>
 
@@ -198,11 +196,7 @@ export default function PrivacyPolicyPage() {
 
             <article className="min-w-0">
               <p className="mb-5 text-sm leading-8 text-slate-600">
-                This Privacy Policy describes how personal and
-                operational information may be handled when
-                individuals and businesses use SurelySend.
-                Please review it alongside our Cookie Policy
-                and Terms & Conditions.
+                This Privacy Policy explains how we may handle personal and business service information when people and businesses use SurelySend. Please also read our Cookie Policy and Terms & Conditions.
               </p>
 
               {sections.map((section, index) => (
@@ -258,8 +252,7 @@ export default function PrivacyPolicyPage() {
                   </h2>
 
                   <p className="mt-1 text-sm leading-6 text-slate-600">
-                    Contact our team about privacy requests
-                    or information handling.
+                    Contact our team with privacy requests or questions about how we handle your information.
                   </p>
                 </div>
 

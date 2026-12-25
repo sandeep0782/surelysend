@@ -82,8 +82,7 @@ export default function FDCalculatorPage() {
             </p>
             <h1 className="text-3xl font-bold text-slate-900">FD Calculator</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Estimate fixed deposit maturity value and interest earnings for
-              cumulative or non-cumulative deposits.
+              Find out how much interest you could earn on a fixed deposit (FD). Check your estimated maturity value and interest payouts.
             </p>
           </div>
           <button
@@ -132,7 +131,7 @@ export default function FDCalculatorPage() {
               </div>
               <div>
                 <label htmlFor="fd-frequency" className={labelClass}>
-                  Compounding Frequency
+                  How Often Interest Is Added
                 </label>
                 <select
                   id="fd-frequency"
@@ -151,7 +150,7 @@ export default function FDCalculatorPage() {
               </div>
               <div>
                 <label htmlFor="fd-years" className={labelClass}>
-                  Tenure (Years)
+                  Deposit Period (Years)
                 </label>
                 <input
                   id="fd-years"
@@ -166,7 +165,7 @@ export default function FDCalculatorPage() {
               </div>
               <div>
                 <label htmlFor="fd-months" className={labelClass}>
-                  Additional Months
+                  Extra Months
                 </label>
                 <input
                   id="fd-months"
@@ -190,7 +189,7 @@ export default function FDCalculatorPage() {
                   onChange={(e) => setPayout(e.target.value as Payout)}
                 >
                   <option value="cumulative">
-                    Cumulative (Interest Reinvested)
+                    Cumulative (Interest Added to FD)
                   </option>
                   <option value="non-cumulative">
                     Non-cumulative (Interest Paid Out)
@@ -199,10 +198,7 @@ export default function FDCalculatorPage() {
               </div>
             </div>
             <p className="mt-5 rounded-xl bg-slate-50 p-4 text-xs leading-5 text-slate-500">
-              Cumulative FD assumes a constant annual rate and periodic
-              compounding. Non-cumulative FD assumes simple interest paid out
-              without reinvestment. Actual bank calculations, payout intervals,
-              taxes, TDS and premature withdrawal rules may differ.
+              A cumulative FD adds interest to your deposit. A non-cumulative FD pays out interest without adding it back. This tool uses a fixed yearly rate. Bank rules, payout dates, taxes, TDS and early withdrawal rules may differ.
             </p>
           </section>
 
@@ -260,8 +256,8 @@ export default function FDCalculatorPage() {
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               {payout === "cumulative"
-                ? "Projected accumulated balance"
-                : "Principal plus cumulative interest paid out"}{" "}
+                ? "Estimated deposit value"
+                : "Original deposit plus all interest paid"}{" "}
               at each year-end.
             </p>
           </div>
@@ -290,15 +286,13 @@ export default function FDCalculatorPage() {
             </table>
             {result.annualRows.length === 0 && (
               <p className="p-6 text-sm text-slate-500">
-                Enter a tenure greater than zero to see the year-wise breakdown.
+                Enter a deposit period above zero to see your yearly results.
               </p>
             )}
           </div>
         </section>
         <p className="mt-5 text-xs leading-5 text-slate-500">
-          Illustrative calculator only. Bank-specific FD terms, day-count
-          conventions, TDS, taxes and interest rounding can affect actual
-          returns.
+          This tool gives estimates only. Banks may count days and round interest in different ways. FD terms, taxes and TDS may also change your actual returns.
         </p>
       </div>
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">

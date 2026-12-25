@@ -34,39 +34,39 @@ import Link from "next/link";
 const features = [
   {
     icon: "◎",
-    title: "Contact Management",
+    title: "Manage Contacts",
     description:
-      "Organize your customers, import contact lists, and manage your audience in one place.",
+      "Add your contacts and keep them in one place. Import your customer lists with ease.",
   },
   {
     icon: "▤",
     title: "Message Templates",
     description:
-      "Use approved WhatsApp templates to create consistent, professional customer communication.",
+      "Use approved WhatsApp templates to send clear messages to your customers.",
   },
   {
     icon: "↗",
-    title: "Campaign Management",
+    title: "Manage Campaigns",
     description:
-      "Create, launch, and manage WhatsApp messaging campaigns from a simple dashboard.",
+      "Create and send WhatsApp campaigns. Manage them from one dashboard.",
   },
   {
     icon: "◷",
     title: "Delivery Tracking",
     description:
-      "Monitor sent, delivered, read, and failed messages using WhatsApp delivery updates.",
+      "See which messages were sent, read or delivered. Check which ones failed using WhatsApp updates.",
   },
   {
     icon: "♧",
-    title: "Team & Organization",
+    title: "Manage Your Team",
     description:
-      "Manage organizations, team access, and WhatsApp accounts in one platform.",
+      "Manage your teams, business accounts and user access in one place.",
   },
   {
     icon: "✧",
     title: "Simple Workflow",
     description:
-      "Go from contacts to campaigns without complicated setup or unnecessary steps.",
+      "Add contacts and set up campaigns in a few simple steps.",
   },
 ];
 
@@ -74,18 +74,18 @@ const steps = [
   {
     number: "01",
     title: "Connect WhatsApp",
-    description: "Configure your WhatsApp Business Cloud API account.",
+    description: "Set up your WhatsApp Business Cloud API account.",
   },
   {
     number: "02",
     title: "Add your contacts",
     description:
-      "Import opted-in contacts and select an approved message template.",
+      "Add contacts who agreed to get your messages. Choose an approved template.",
   },
   {
     number: "03",
     title: "Launch & track",
-    description: "Start your campaign and monitor delivery updates.",
+    description: "Send your campaign and check its delivery status.",
   },
 ];
 
@@ -147,9 +147,7 @@ export default function Home() {
               </h1>
 
               <p className="mt-7 max-w-xl text-lg leading-8 text-slate-600">
-                Connect with customers, manage contacts, create campaigns, and
-                track your WhatsApp messages — all from one easy-to-use
-                platform.
+                Reach your customers on WhatsApp. Add contacts, send campaigns and track your messages. Do it all in one place.
               </p>
 
               <div className="mt-9 flex flex-wrap gap-4">
@@ -186,7 +184,7 @@ export default function Home() {
                     <div>
                       <p className="text-sm font-bold">Campaign Overview</p>
                       <p className="text-xs text-slate-400">
-                        Illustrative dashboard preview
+                        Sample dashboard
                       </p>
                     </div>
                   </div>
@@ -286,11 +284,10 @@ export default function Home() {
                 Everything in one place
               </p>
               <h2 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">
-                Powerful features. Simple experience.
+                Useful features. Easy to use.
               </h2>
               <p className="mt-5 text-lg text-slate-500">
-                All the essentials for managing your business WhatsApp
-                communication.
+                Find the tools you need to send and manage WhatsApp messages for your business.
               </p>
             </div>
 
@@ -324,7 +321,7 @@ export default function Home() {
                 Start in three simple steps
               </h2>
               <p className="mt-5 text-lg text-slate-500">
-                From setup to sending, SurelySend keeps things straightforward.
+                Set up your account and start sending messages in three easy steps.
               </p>
             </div>
 
@@ -355,14 +352,12 @@ export default function Home() {
                 Built for growing businesses
               </p>
               <h2 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-                Less complexity.
+                Less work.
                 <br />
-                More meaningful conversations.
+                Better customer chats.
               </h2>
               <p className="mt-6 text-lg leading-8 text-slate-500">
-                Whether you are sharing updates, launching promotions, or
-                communicating with customers, SurelySend helps you manage your
-                messaging workflow in one organized place.
+                Share news, send offers and stay in touch with your customers. SurelySend helps you manage all your messages in one place.
               </p>
               <Link
                 href="/login"
@@ -377,17 +372,17 @@ export default function Home() {
                 [
                   "✓",
                   "Easy to manage",
-                  "An intuitive dashboard for day-to-day messaging.",
+                  "An easy-to-use dashboard for your daily messages.",
                 ],
                 [
                   "✓",
-                  "Organized campaigns",
+                  "Keep campaigns in order",
                   "Keep contacts, templates, and campaigns together.",
                 ],
                 [
                   "✓",
                   "Clear reporting",
-                  "See delivery updates when provided by WhatsApp.",
+                  "Check delivery updates when WhatsApp sends them.",
                 ],
                 [
                   "✓",
@@ -419,11 +414,10 @@ export default function Home() {
           <div className="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-slate-950 px-7 py-16 text-center text-white sm:px-12">
             <div className="mx-auto max-w-2xl">
               <h2 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
-                Ready to simplify your WhatsApp messaging?
+                Ready to reach your customers on WhatsApp?
               </h2>
               <p className="mt-6 text-lg leading-8 text-slate-300">
-                Manage your campaigns, contacts, and message delivery from a
-                single platform.
+                Manage your contacts and campaigns in one place. Track your messages with ease.
               </p>
               <Link
                 href="/login"
