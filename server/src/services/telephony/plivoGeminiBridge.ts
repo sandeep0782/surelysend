@@ -5,6 +5,7 @@ import WebSocket, { WebSocketServer } from "ws";
 
 import VoiceCall from "../../models/VoiceCall.js";
 import VoiceConversation from "../../models/VoiceConversation.js";
+import { processVoiceConversation } from "../voiceConversationProcessor.js";
 import { VoiceAgent } from "../../models/VoiceAgent.js";
 
 import {
@@ -224,7 +225,7 @@ export function attachPlivoGeminiBridge(server: Server) {
         ws.close();
       } catch {}
 
-      if (conversationId && messages.length) {
+      if (conversationId) {
         try {
           await VoiceConversation.updateOne(
             {
@@ -232,13 +233,27 @@ export function attachPlivoGeminiBridge(server: Server) {
               organization: organizationId,
               channel: "phone",
               direction: "outbound",
+              phoneTranscriptFinalizedAt: null,
             },
             {
               $push: {
                 messages: { $each: messages.slice(0, 200) },
               },
-            }
+              $set: {
+                phoneTranscriptFinalizedAt: new Date(),
+              },
+            },
+            { runValidators: true }
           );
+
+          console.log("[PLIVO STREAM] Telephone transcript finalized.");
+
+          void processVoiceConversation(
+            conversationId,
+            organizationId
+          ).catch(() => {
+            console.error("[PLIVO STREAM] Analysis processing failed.");
+          });
         } catch {
           console.error("[PLIVO STREAM] Transcript save failed.");
         }

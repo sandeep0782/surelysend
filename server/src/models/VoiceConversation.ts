@@ -96,6 +96,11 @@ const voiceConversationSchema = new Schema(
       type: [voiceMessageSchema],
       default: [],
     },
+    phoneTranscriptFinalizedAt: {
+      type: Date,
+      default: null,
+    },
+
     summary: {
       type: String,
       default: "",

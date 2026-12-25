@@ -5,6 +5,7 @@ import {
 
 import { Router, urlencoded } from "express";
 import VoiceCall from "../models/VoiceCall.js";
+import { processVoiceConversation } from "../services/voiceConversationProcessor.js";
 
 import {
   verifyPlivoSignature,
@@ -175,6 +176,19 @@ router.post("/:event", async (req, res) => {
       status,
       durationSeconds,
     });
+
+    if (
+      event === "hangup" &&
+      status === "completed" &&
+      call.conversation
+    ) {
+      void processVoiceConversation(
+        String(call.conversation),
+        String(call.organization)
+      ).catch(() => {
+        console.error("[PLIVO WEBHOOK] Analysis processing failed.");
+      });
+    }
 
     if (event === "answer") {
       const current = await VoiceCall.findById(callId);

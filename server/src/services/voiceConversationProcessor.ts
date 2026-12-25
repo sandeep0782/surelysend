@@ -11,10 +11,19 @@ export async function processVoiceConversation(
   const filter = {
     _id: conversationId,
     organization: organizationId,
-    direction: "test",
-    channel: "browser",
     provider: "gemini",
     status: "completed",
+    $or: [
+      {
+        direction: "test",
+        channel: "browser",
+      },
+      {
+        direction: "outbound",
+        channel: "phone",
+        phoneTranscriptFinalizedAt: { $type: "date" },
+      },
+    ],
   };
 
   const startedAt = new Date();
@@ -28,6 +37,12 @@ export async function processVoiceConversation(
             { analysisStatus: { $exists: false } },
             { analysisStatus: "pending" },
             { analysisStatus: "failed" },
+            {
+              channel: "phone",
+              direction: "outbound",
+              analysisStatus: "skipped",
+              analysisAttempts: 0,
+            },
           ],
         },
         {
