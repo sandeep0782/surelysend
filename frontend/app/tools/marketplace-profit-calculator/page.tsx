@@ -139,7 +139,7 @@ export default function ProfitMarginCalculator() {
               <Calculator size={17} /> Free Business Tools
             </p>
             <h1 className="text-3xl font-bold text-slate-900">
-              Profit Margin Calculator
+              E-commerce Marketplace Profit Calculator
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-slate-600">
               Calculate marketplace selling profit, margin, markup and the
