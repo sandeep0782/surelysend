@@ -279,7 +279,6 @@ export function attachPlivoGeminiBridge(server: Server) {
           if (
             !call ||
             event.start?.callId !== call.providerCallId ||
-            event.start?.accountId !== process.env.PLIVO_AUTH_ID ||
             event.start?.mediaFormat?.encoding !== "audio/x-mulaw" ||
             Number(event.start?.mediaFormat?.sampleRate) !== 8000 ||
             typeof event.start?.streamId !== "string"
@@ -294,6 +293,12 @@ export function attachPlivoGeminiBridge(server: Server) {
             });
             await cleanup();
             return;
+          }
+
+          if (event.start?.accountId !== process.env.PLIVO_AUTH_ID) {
+            console.warn(
+              "[PLIVO STREAM] Account metadata differs; signed call identity verified."
+            );
           }
 
           streamId = event.start.streamId;
