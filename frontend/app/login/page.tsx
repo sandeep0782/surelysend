@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import { Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -78,7 +80,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F8F9FB] px-4 py-12">
+    <div className="min-h-screen bg-[#F8F9FB] text-slate-900 antialiased">
+      <SurelySendHeader />
+      <main className="flex min-h-[calc(100dvh-80px)] items-center justify-center px-4 py-12">
       <div className="w-full max-w-[420px]">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-[#18181B] text-white">
@@ -172,12 +176,13 @@ export default function LoginPage() {
           <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <span>Copyright © 2026 SurelySend. All Rights Reserved.</span>
             <span aria-hidden="true">|</span>
-            <span>Privacy Policy</span>
+            <Link href="/privacy-policy" className="transition hover:text-emerald-600 hover:underline">Privacy Policy</Link>
             <span aria-hidden="true">|</span>
-            <span>Terms of Service</span>
+            <Link href="/terms-and-conditions" className="transition hover:text-emerald-600 hover:underline">Terms of Service</Link>
           </div>
         </footer>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }
