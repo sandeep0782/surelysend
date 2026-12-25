@@ -1,6 +1,7 @@
 export type VoiceCampaignExecutionMode =
   | "dry_run"
-  | "telephone_simulation";
+  | "telephone_simulation"
+  | "telephone_live";
 
 export type VoiceCampaignStatus =
   | "draft"
@@ -340,6 +341,7 @@ export type VoiceRunRecipientStatus =
   | "pending"
   | "processing"
   | "simulated"
+  | "completed"
   | "skipped"
   | "failed"
   | "cancelled";
@@ -353,6 +355,8 @@ export interface VoiceCampaignRun {
   status: VoiceCampaignRunStatus;
   totalRecipients: number;
   eligibleCount: number;
+  completedCount?: number;
+  actualCallCount?: number;
   simulatedCount: number;
   skippedCount: number;
   failedCount: number;

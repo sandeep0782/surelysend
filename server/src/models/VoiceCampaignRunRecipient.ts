@@ -4,6 +4,7 @@ export const VOICE_RUN_RECIPIENT_STATUSES = [
   "pending",
   "processing",
   "simulated",
+  "completed",
   "skipped",
   "failed",
   "cancelled",
@@ -62,7 +63,7 @@ const schema = new Schema(
 
     mode: {
       type: String,
-      enum: ["dry_run", "telephone_simulation"],
+      enum: ["dry_run", "telephone_simulation", "telephone_live"],
       default: "dry_run",
       required: true,
     },

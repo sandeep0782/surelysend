@@ -1,3 +1,7 @@
+import {
+  plivoCallScope,
+} from "./plivoCampaignAuthorization.js";
+
 import mongoose from "mongoose";
 import { createHash } from "node:crypto";
 
@@ -53,9 +57,7 @@ export async function processPlivoWebhookEvent(
         _id: input.callId,
         telephonyProvider: "plivo",
         simulated: false,
-        campaign: null,
-        run: null,
-        runRecipient: null,
+        ...plivoCallScope(true),
         dispatchStatus: {
           $in: ["dispatching", "accepted", "uncertain"],
         },

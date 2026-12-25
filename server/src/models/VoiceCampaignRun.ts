@@ -25,7 +25,7 @@ const schema = new Schema(
 
     mode: {
       type: String,
-      enum: ["dry_run", "telephone_simulation"],
+      enum: ["dry_run", "telephone_simulation", "telephone_live"],
       default: "dry_run",
       required: true,
     },
@@ -50,6 +50,18 @@ const schema = new Schema(
     },
 
     eligibleCount: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    actualCallCount: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    completedCount: {
       type: Number,
       min: 0,
       default: 0,

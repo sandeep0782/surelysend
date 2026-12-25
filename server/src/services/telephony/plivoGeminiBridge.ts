@@ -1,3 +1,7 @@
+import {
+  plivoCallScope,
+} from "./plivoCampaignAuthorization.js";
+
 import type { Server } from "node:http";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { GoogleGenAI, Modality } from "@google/genai";
@@ -113,6 +117,7 @@ export function attachPlivoGeminiBridge(server: Server) {
           simulated: false,
           status: "in-progress",
           liveTestLock: "plivo-live-test",
+          ...plivoCallScope(process.env.PLIVO_LIVE_CAMPAIGNS_ENABLED === "true"),
           streamTokenHash: tokenHash,
           streamTokenExpiresAt: { $gt: new Date() },
           streamConsumedAt: null,
@@ -288,6 +293,7 @@ export function attachPlivoGeminiBridge(server: Server) {
             status: "in-progress",
             telephonyProvider: "plivo",
             simulated: false,
+            ...plivoCallScope(process.env.PLIVO_LIVE_CAMPAIGNS_ENABLED === "true"),
             liveTestLock: "plivo-live-test",
           });
 

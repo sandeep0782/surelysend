@@ -270,7 +270,9 @@ export default function VoiceCampaignReports({
   const successRate =
     displayedRun && displayedRun.totalRecipients > 0
       ? Math.round(
-          displayedRun.simulatedCount /
+          (displayedRun.mode === "telephone_live"
+            ? displayedRun.completedCount ?? 0
+            : displayedRun.simulatedCount) /
           displayedRun.totalRecipients * 100
         )
       : 0;
@@ -287,8 +289,11 @@ export default function VoiceCampaignReports({
       color: "text-blue-600",
     },
     {
-      label: "Simulated",
-      value: displayedRun.simulatedCount,
+      label: displayedRun.mode === "telephone_live"
+        ? "Completed calls" : "Simulated",
+      value: displayedRun.mode === "telephone_live"
+        ? displayedRun.completedCount ?? 0
+        : displayedRun.simulatedCount,
       color: "text-emerald-600",
     },
     {
@@ -308,12 +313,16 @@ export default function VoiceCampaignReports({
     },
     {
       label: "Actual calls",
-      value: 0,
+      value: displayedRun.mode === "telephone_live"
+        ? displayedRun.actualCallCount ?? 0
+        : 0,
       color: "text-gray-900",
     },
     {
       label: "Telephone charges",
-      value: "₹0",
+      value: displayedRun.mode === "telephone_live"
+        ? "See Call History"
+        : "₹0",
       color: "text-emerald-600",
     },
   ] : [];
@@ -354,7 +363,9 @@ export default function VoiceCampaignReports({
       </div>
 
       <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-        {campaign.executionMode === "telephone_simulation"
+        {campaign.executionMode === "telephone_live"
+          ? "Live Plivo campaign reports. AI outcomes are advisory. Actual charges are available in Call History."
+          : campaign.executionMode === "telephone_simulation"
           ? "Telephone simulation reports. No actual calls, customer conversations or telephone charges."
           : "Dry-run reports only. No actual telephone calls or customer outcomes."}
       </div>
@@ -385,7 +396,8 @@ export default function VoiceCampaignReports({
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-600">
                 <tr>
-                  {["Run", "Created (IST)", "Recipients", "Simulated", "Status", "Action"].map(label => (
+                  {["Run", "Created (IST)", "Recipients", campaign.executionMode === "telephone_live"
+                    ? "Completed" : "Simulated", "Status", "Action"].map(label => (
                     <th key={label} className="px-5 py-3 font-medium">
                       {label}
                     </th>
@@ -404,9 +416,11 @@ export default function VoiceCampaignReports({
                     <td className="px-5 py-4 font-semibold">
                       #{item.runNumber}
                       <p className="mt-1 text-xs font-normal text-gray-500">
-                        {item.mode === "telephone_simulation"
-                          ? "Telephone Simulation"
-                          : "Dry Run"}
+                        {item.mode === "telephone_live"
+                          ? "Live Telephone Campaign"
+                          : item.mode === "telephone_simulation"
+                            ? "Telephone Simulation"
+                            : "Dry Run"}
                       </p>
                     </td>
                     <td className="px-5 py-4">
@@ -416,7 +430,9 @@ export default function VoiceCampaignReports({
                       {item.totalRecipients}
                     </td>
                     <td className="px-5 py-4">
-                      {item.simulatedCount}
+                      {item.mode === "telephone_live"
+                        ? item.completedCount ?? 0
+                        : item.simulatedCount}
                     </td>
                     <td className="px-5 py-4">
                       <Status value={item.status} />
@@ -472,9 +488,11 @@ export default function VoiceCampaignReports({
                 <h3 className="font-semibold text-gray-900">
                   Run #{displayedRun.runNumber} Summary
                   <span className="ml-2 text-xs font-normal text-gray-500">
-                    {displayedRun.mode === "telephone_simulation"
-                      ? "Telephone Simulation"
-                      : "Dry Run"}
+                    {displayedRun.mode === "telephone_live"
+                      ? "Live Telephone Campaign"
+                      : displayedRun.mode === "telephone_simulation"
+                        ? "Telephone Simulation"
+                        : "Dry Run"}
                   </span>
                 </h3>
                 <p className="mt-1 text-xs text-gray-500">
@@ -605,7 +623,7 @@ export default function VoiceCampaignReports({
                         "Status",
                         "Outcome",
                         "Attempts",
-                        ...(displayedRun.mode === "telephone_simulation"
+                        ...(displayedRun.mode !== "dry_run"
                           ? ["Retries", "Last Call Status", "Next Retry (IST)"]
                           : []),
                         "Duration",
@@ -636,7 +654,7 @@ export default function VoiceCampaignReports({
                         <td className="px-5 py-4">
                           {item.attempts}
                         </td>
-                        {displayedRun.mode === "telephone_simulation" && (
+                        {displayedRun.mode !== "dry_run" && (
                           <>
                             <td className="px-5 py-4">
                               {item.retryCount ?? Math.max(0, item.attempts - 1)}

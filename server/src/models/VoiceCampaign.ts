@@ -54,7 +54,7 @@ const schema = new Schema(
 
     executionMode: {
       type: String,
-      enum: ["dry_run", "telephone_simulation"],
+      enum: ["dry_run", "telephone_simulation", "telephone_live"],
       default: "dry_run",
       required: true,
     },

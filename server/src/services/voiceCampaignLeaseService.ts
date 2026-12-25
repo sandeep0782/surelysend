@@ -9,7 +9,8 @@ export const VOICE_WORKER_ID =
 
 export type VoiceExecutionMode =
   | "dry_run"
-  | "telephone_simulation";
+  | "telephone_simulation"
+  | "telephone_live";
 
 export const VOICE_LEASE_MS = 120_000;
 export const VOICE_HEARTBEAT_MS = 15_000;

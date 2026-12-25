@@ -1,4 +1,12 @@
 import {
+  authorizePlivoCampaignContact,
+} from "../services/telephony/plivoCampaignAuthorization.js";
+
+import {
+  plivoStreamingEnabled,
+} from "../services/telephony/plivoGeminiBridge.js";
+
+import {
   controlVoiceCampaign,
   type VoiceCampaignControlAction,
 } from "../services/voiceCampaignControlService.js";
@@ -42,10 +50,21 @@ const timeSchema = z.string().regex(
 const executionModeSchema = z.enum([
   "dry_run",
   "telephone_simulation",
+  "telephone_live",
 ]);
 
 function telephoneCampaignsEnabled() {
   return process.env.VOICE_TELEPHONE_CAMPAIGNS_ENABLED === "true";
+}
+
+function liveCampaignsEnabled(req: Request) {
+  return (
+    req.authUser?.role === "super-admin" &&
+    process.env.PLIVO_LIVE_CAMPAIGNS_ENABLED === "true" &&
+    process.env.VOICE_CAMPAIGN_WORKER_ENABLED === "true" &&
+    telephoneCampaignsEnabled() &&
+    plivoStreamingEnabled()
+  );
 }
 
 const createSchema = z.object({
@@ -246,7 +265,7 @@ async function listCampaigns(req: Request, res: Response) {
         pageSize: PAGE_SIZE,
         canManage: canManage(req),
         telephoneSimulationEnabled: telephoneCampaignsEnabled(),
-        liveCallingEnabled: false,
+        liveCallingEnabled: liveCampaignsEnabled(req),
       },
     });
   } catch {
@@ -263,6 +282,22 @@ async function createCampaign(req: Request, res: Response) {
   }
 
   const data = parsed.data;
+
+  if (data.executionMode === "telephone_live") {
+    if (!liveCampaignsEnabled(req)) {
+      fail(res, 403, "Live campaign pilot is disabled.");
+      return;
+    }
+
+    if (
+      data.maxAttempts !== 1 ||
+      data.dailyCallLimit !== 1 ||
+      data.maxCallDurationSeconds > 60
+    ) {
+      fail(res, 400, "Live pilot requires one attempt, a daily limit of one and a maximum duration of 60 seconds.");
+      return;
+    }
+  }
 
   if (
     data.executionMode === "telephone_simulation" &&
@@ -356,7 +391,7 @@ async function getCampaign(req: Request, res: Response) {
         totalRuns,
         canManage: canManage(req),
         telephoneSimulationEnabled: telephoneCampaignsEnabled(),
-        liveCallingEnabled: false,
+        liveCallingEnabled: liveCampaignsEnabled(req),
       },
     });
   } catch {
@@ -600,7 +635,7 @@ async function addVoiceRecipients(req: Request, res: Response) {
       organization,
       status: "draft",
       executionMode: {
-        $in: ["dry_run", "telephone_simulation"],
+        $in: ["dry_run", "telephone_simulation", "telephone_live"],
       },
     }).lean();
 
@@ -622,6 +657,31 @@ async function addVoiceRecipients(req: Request, res: Response) {
     if (contacts.length !== contactIds.length) {
       fail(res, 400, "One or more selected contacts are unavailable.");
       return;
+    }
+
+    if (campaign.executionMode === "telephone_live") {
+      if (!liveCampaignsEnabled(req)) {
+        fail(res, 403, "Live campaign pilot is disabled.");
+        return;
+      }
+
+      if (contacts.length !== 1) {
+        fail(res, 400, "Select one authorized pilot contact.");
+        return;
+      }
+
+      try {
+        await authorizePlivoCampaignContact({
+          organizationId: String(organization),
+          contactId: String(contacts[0]._id),
+          snapshotPhoneNumber: contacts[0].phoneNumber,
+        });
+      } catch (error) {
+        fail(res, 400, error instanceof Error
+          ? error.message
+          : "Pilot contact authorization failed.");
+        return;
+      }
     }
 
     const operations = contacts.map(contact => ({
@@ -790,6 +850,11 @@ async function startVoiceCampaign(req: Request, res: Response) {
   }
 
   try {
+    if (req.body?.mode === "telephone_live" && !liveCampaignsEnabled(req)) {
+      fail(res, 403, "Live campaign pilot is disabled.");
+      return;
+    }
+
     const result = await queueVoiceCampaignExecution({
       organization: organizationId(res),
       campaignId: req.params.id,
@@ -1033,6 +1098,14 @@ async function scheduleVoiceCampaign(req: Request, res: Response) {
   }
 
   if (
+    parsed.data.mode === "telephone_live" &&
+    !liveCampaignsEnabled(req)
+  ) {
+    fail(res, 403, "Live campaign pilot is disabled.");
+    return;
+  }
+
+  if (
     parsed.data.mode === "telephone_simulation" &&
     !telephoneCampaignsEnabled()
   ) {
@@ -1185,7 +1258,7 @@ async function cancelVoiceCampaignSchedule(
         _id: req.params.id,
         organization,
         executionMode: {
-          $in: ["dry_run", "telephone_simulation"],
+          $in: ["dry_run", "telephone_simulation", "telephone_live"],
         },
         status: "scheduled",
       },
@@ -1373,7 +1446,7 @@ async function listAllAdminCampaigns(req: Request, res: Response) {
         pageSize: PAGE_SIZE,
         canManage: true,
         telephoneSimulationEnabled: telephoneCampaignsEnabled(),
-        liveCallingEnabled: false,
+        liveCallingEnabled: liveCampaignsEnabled(req),
       },
     });
   } catch {

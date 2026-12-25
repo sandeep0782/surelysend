@@ -130,9 +130,9 @@ function CampaignWorkspace({
   }
 
   function campaignManageable(campaign: VoiceCampaign) {
-    return canManage && (
-      !globalAdmin || campaign.organizationStatus === "active"
-    );
+    return canManage &&
+      (campaign.executionMode !== "telephone_live" || globalAdmin) &&
+      (!globalAdmin || campaign.organizationStatus === "active");
   }
 
   useEffect(() => {
@@ -159,6 +159,7 @@ function CampaignWorkspace({
   const [canManage, setCanManage] = useState(false);
   const [telephoneSimulationEnabled, setTelephoneSimulationEnabled] =
     useState(false);
+  const [liveCallingEnabled, setLiveCallingEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -188,6 +189,7 @@ function CampaignWorkspace({
         setCampaigns(result.campaigns);
         setTotal(result.total);
         setPageSize(result.pageSize);
+        setLiveCallingEnabled(Boolean(result.liveCallingEnabled));
         setCanManage(result.canManage);
         setTelephoneSimulationEnabled(
           result.telephoneSimulationEnabled === true
@@ -360,6 +362,7 @@ function CampaignWorkspace({
 
 
   async function retriggerCampaign(campaign: VoiceCampaign) {
+    if (campaign.executionMode === "telephone_live") return;
     if ((campaign.totalRecipients ?? 0) === 0) {
       setNotice("");
       setError("Add at least one contact before executing this campaign.");
@@ -447,10 +450,11 @@ function CampaignWorkspace({
     if (!window.confirm(
       "Schedule " + campaign.name + " for " +
       scheduledTime + " IST? Mode: " +
-      (campaign.executionMode === "telephone_simulation"
-        ? "Telephone Simulation"
-        : "Dry Run") +
-      ". No actual calls will be made."
+      (campaign.executionMode === "telephone_live"
+        ? "Live Telephone Campaign. One real paid call will be placed."
+        : campaign.executionMode === "telephone_simulation"
+          ? "Telephone Simulation. No actual calls will be made."
+          : "Dry Run. No actual calls will be made.")
     )) return;
 
     setSaving(true);
@@ -597,12 +601,15 @@ function CampaignWorkspace({
     if (saving || !canManage || campaign.status !== "draft") return;
 
     const confirmed = window.confirm(
-      "Start " +
-      (campaign.executionMode === "telephone_simulation"
-        ? "telephone simulation"
-        : "dry-run") +
-      " campaign: " + campaign.name +
-      "? No actual telephone calls will be made."
+      campaign.executionMode === "telephone_live"
+        ? "Start live campaign: " + campaign.name +
+          "? This will place one real telephone call to the authorized recipient. Plivo and Gemini charges apply."
+        : "Start " +
+          (campaign.executionMode === "telephone_simulation"
+            ? "telephone simulation"
+            : "dry-run") +
+          " campaign: " + campaign.name +
+          "? No actual telephone calls will be made."
     );
 
     if (!confirmed) return;
@@ -877,12 +884,24 @@ function CampaignWorkspace({
                 <select
                   value={form.executionMode || "dry_run"}
                   disabled={Boolean(editing)}
-                  onChange={e => change(
-                    "executionMode",
-                    e.target.value === "telephone_simulation"
-                      ? "telephone_simulation"
-                      : "dry_run"
-                  )}
+                  onChange={e => {
+                    if (e.target.value === "telephone_live") {
+                      setForm(current => ({
+                        ...current,
+                        executionMode: "telephone_live",
+                        maxAttempts: 1,
+                        dailyCallLimit: 1,
+                        maxCallDurationSeconds: 60,
+                      }));
+                    } else {
+                      change(
+                        "executionMode",
+                        e.target.value === "telephone_simulation"
+                          ? "telephone_simulation"
+                          : "dry_run"
+                      );
+                    }
+                  }}
                   className={inputClass}
                 >
                   <option value="dry_run">Dry Run</option>
@@ -893,10 +912,21 @@ function CampaignWorkspace({
                     Telephone Simulation
                     {!telephoneSimulationEnabled ? " (Disabled)" : ""}
                   </option>
+                  {globalAdmin && (
+                    <option
+                      value="telephone_live"
+                      disabled={!liveCallingEnabled}
+                    >
+                      Live Telephone Campaign
+                      {!liveCallingEnabled ? " (Disabled)" : ""}
+                    </option>
+                  )}
                 </select>
                 <p className="text-xs font-normal text-gray-500">
                   {editing
                     ? "Execution mode cannot be changed after creation."
+                    : form.executionMode === "telephone_live"
+                      ? "Real paid Plivo call with Gemini AI. Pilot: one authorized recipient, one attempt, 60 seconds."
                     : form.executionMode === "telephone_simulation"
                       ? "Simulate telephone calls, statuses and retries without actual calls."
                       : "Validate campaign recipients without creating telephone calls."}
@@ -970,6 +1000,7 @@ function CampaignWorkspace({
                       required
                       min={min}
                       max={max}
+                      disabled={form.executionMode === "telephone_live"}
                       step={1}
                       value={form[key]}
                       onChange={e => change(key, Number(e.target.value))}
@@ -981,7 +1012,9 @@ function CampaignWorkspace({
 
               <p className="text-xs text-gray-500">
                 AI provider: Gemini.{" "}
-                {form.executionMode === "telephone_simulation"
+                {form.executionMode === "telephone_live"
+                  ? "Plivo live calling. Actual telephone and Gemini charges apply."
+                  : form.executionMode === "telephone_simulation"
                   ? "Mock telephony provider. Calling windows, daily limits and retries apply."
                   : "Dry Run mode. No telephone calls are created."}
               </p>
@@ -1061,9 +1094,11 @@ function CampaignWorkspace({
                     <td className="px-5 py-4">
                       <p className="font-semibold text-gray-900">{campaign.name}</p>
                       <p className="mt-1 text-xs font-medium text-emerald-700">
-                        {campaign.executionMode === "telephone_simulation"
-                          ? "Telephone Simulation"
-                          : "Dry Run"}
+                        {campaign.executionMode === "telephone_live"
+                          ? "Live Telephone Campaign"
+                          : campaign.executionMode === "telephone_simulation"
+                            ? "Telephone Simulation"
+                            : "Dry Run"}
                       </p>
                       <p className="mt-1 max-w-xs truncate text-xs text-gray-500">
                         {campaign.description || "No description"}
@@ -1134,7 +1169,7 @@ function CampaignWorkspace({
                         {campaignManageable(campaign) && campaign.status === "running" && (
                           <button
                             type="button"
-                            disabled={saving || formOpen || loading}
+                            disabled={saving || formOpen || loading || campaign.executionMode === "telephone_live"}
                             onClick={() => void executeCampaignControl(campaign, "pause")}
                             className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100 disabled:opacity-50"
                           >
@@ -1146,7 +1181,7 @@ function CampaignWorkspace({
                         {campaignManageable(campaign) && campaign.status === "paused" && (
                           <button
                             type="button"
-                            disabled={saving || formOpen || loading}
+                            disabled={saving || formOpen || loading || campaign.executionMode === "telephone_live"}
                             onClick={() => void executeCampaignControl(campaign, "resume")}
                             className="inline-flex items-center gap-2 rounded-lg bg-[#00A878] px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                           >
@@ -1158,7 +1193,7 @@ function CampaignWorkspace({
                         {campaignManageable(campaign) && ["running", "paused"].includes(campaign.status) && (
                           <button
                             type="button"
-                            disabled={saving || formOpen || loading}
+                            disabled={saving || formOpen || loading || campaign.executionMode === "telephone_live"}
                             onClick={() => void executeCampaignControl(campaign, "cancel")}
                             className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
                           >
@@ -1168,6 +1203,7 @@ function CampaignWorkspace({
                         )}
 
                         {campaignManageable(campaign) &&
+                          campaign.executionMode !== "telephone_live" &&
                           ["completed", "failed"].includes(campaign.status) && (
                           <button
                             type="button"
@@ -1194,7 +1230,9 @@ function CampaignWorkspace({
                               saving || formOpen || loading ||
                               (campaign.totalRecipients ?? 0) === 0 ||
                               (campaign.executionMode === "telephone_simulation" &&
-                                !telephoneSimulationEnabled)
+                                !telephoneSimulationEnabled) ||
+                              (campaign.executionMode === "telephone_live" &&
+                                (!liveCallingEnabled || campaign.totalRecipients !== 1))
                             }
                             title={(campaign.totalRecipients ?? 0) === 0 ? "Add contacts before execution" : undefined}
                             onClick={() => void scheduleCampaign(campaign)}
@@ -1224,7 +1262,9 @@ function CampaignWorkspace({
                               saving || formOpen || loading ||
                               (campaign.totalRecipients ?? 0) === 0 ||
                               (campaign.executionMode === "telephone_simulation" &&
-                                !telephoneSimulationEnabled)
+                                !telephoneSimulationEnabled) ||
+                              (campaign.executionMode === "telephone_live" &&
+                                (!liveCallingEnabled || campaign.totalRecipients !== 1))
                             }
                             title={(campaign.totalRecipients ?? 0) === 0 ? "Add contacts before execution" : undefined}
                             onClick={() => void startCampaign(campaign)}

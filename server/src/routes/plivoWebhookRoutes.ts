@@ -1,3 +1,8 @@
+import {
+  plivoCallScope,
+  canSpeakOnPlivoCampaignCall,
+} from "../services/telephony/plivoCampaignAuthorization.js";
+
 import { randomBytes, createHash } from "node:crypto";
 import {
   plivoStreamingEnabled,
@@ -101,9 +106,7 @@ router.post("/:event", async (req, res) => {
       _id: callId,
       telephonyProvider: "plivo",
       simulated: false,
-      campaign: null,
-      run: null,
-      runRecipient: null,
+      ...plivoCallScope(true),
       dispatchStatus: {
         $in: ["dispatching", "accepted", "uncertain"],
       },
@@ -195,6 +198,17 @@ router.post("/:event", async (req, res) => {
 
       const canSpeak =
         current &&
+        (
+          !current.campaign ||
+          await canSpeakOnPlivoCampaignCall({
+            organizationId: String(current.organization),
+            campaignId: String(current.campaign),
+            runId: String(current.run),
+            recipientId: String(current.runRecipient),
+            contactId: String(current.contact),
+            toNumber: current.toNumber,
+          })
+        ) &&
         !isTerminalCallStatus(current.status) &&
         process.env.VOICE_TELEPHONY_ENABLED === "true" &&
         process.env.VOICE_TELEPHONY_LIVE_ENABLED === "true" &&

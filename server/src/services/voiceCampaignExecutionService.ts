@@ -3,6 +3,9 @@ import type {
 } from "./voiceCampaignLeaseService.js";
 
 import mongoose, { Types } from "mongoose";
+import {
+  authorizePlivoCampaignContact,
+} from "./telephony/plivoCampaignAuthorization.js";
 
 import { Organization } from "../models/Organization.js";
 import { VoiceAgent } from "../models/VoiceAgent.js";
@@ -37,7 +40,8 @@ export async function queueVoiceCampaignExecution({
 }) {
   if (
     mode !== "dry_run" &&
-    mode !== "telephone_simulation"
+    mode !== "telephone_simulation" &&
+    mode !== "telephone_live"
   ) {
     throw new VoiceCampaignExecutionError(
       400,
@@ -53,6 +57,23 @@ export async function queueVoiceCampaignExecution({
       403,
       "Telephone campaign simulation is disabled.",
     );
+  }
+
+  if (mode === "telephone_live") {
+    if (
+      process.env.PLIVO_LIVE_CAMPAIGNS_ENABLED !== "true" ||
+      process.env.VOICE_TELEPHONE_CAMPAIGNS_ENABLED !== "true"
+    ) {
+      throw new VoiceCampaignExecutionError(
+        403, "Live voice campaigns are disabled."
+      );
+    }
+
+    if (action === "retrigger") {
+      throw new VoiceCampaignExecutionError(
+        400, "Live pilot redial is disabled."
+      );
+    }
   }
 
   const allowedStatuses =
@@ -194,6 +215,37 @@ export async function queueVoiceCampaignExecution({
       throw new Error("Invalid recipient snapshot size.");
     }
 
+    if (mode === "telephone_live") {
+      if (
+        recipients.length !== 1 ||
+        campaign.maxAttempts !== 1 ||
+        campaign.dailyCallLimit !== 1 ||
+        campaign.maxCallDurationSeconds < 30 ||
+        campaign.maxCallDurationSeconds > 60
+      ) {
+        throw new VoiceCampaignExecutionError(
+          400,
+          "Live pilot requires one recipient, one attempt, a daily limit of one and a 30–60 second call."
+        );
+      }
+
+      try {
+        await authorizePlivoCampaignContact({
+          organizationId: String(organization),
+          contactId: String(recipients[0].contact),
+          snapshotPhoneNumber: recipients[0].phoneNumber,
+          session,
+        });
+      } catch (error) {
+        throw new VoiceCampaignExecutionError(
+          400,
+          error instanceof Error
+            ? error.message
+            : "Live pilot authorization failed."
+        );
+      }
+    }
+
     const previousRun = await VoiceCampaignRun.findOne({
       organization,
       campaign: campaignId,
@@ -252,7 +304,7 @@ export async function queueVoiceCampaignExecution({
       mode,
       status: "queued" as const,
       totalRecipients: recipients.length,
-      liveCallingEnabled: false,
+      liveCallingEnabled: mode === "telephone_live",
     };
 
     }, {

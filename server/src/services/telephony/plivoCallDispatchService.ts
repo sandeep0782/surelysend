@@ -24,7 +24,7 @@ export async function dispatchPlivoTestCall(
     throw new Error("Plivo test numbers are not configured.");
   }
 
-  const filter = {
+  const filter: PlivoDispatchFilter = {
     _id: callId,
     organization: organizationId,
     telephonyProvider: "plivo",
@@ -90,6 +90,32 @@ export async function dispatchPlivoTestCall(
     return existing;
   }
 
+  return submitReservedPlivoCall(filter, call);
+}
+
+export interface PlivoDispatchFilter {
+  _id: string;
+  organization: string;
+  telephonyProvider: "plivo";
+  simulated: false;
+  campaign: string | null;
+  run: string | null;
+  runRecipient: string | null;
+  direction: "outbound";
+  toNumber: string;
+  fromNumber: string;
+}
+
+// Internal submission helper. Call only after acquiring
+// the database dispatch reservation and live-call lock.
+export async function submitReservedPlivoCall(
+  filter: PlivoDispatchFilter,
+  call: {
+    _id: unknown;
+    toNumber: string;
+    maxDurationSeconds: number;
+  }
+) {
   try {
     const result = await createPlivoOutboundCall({
       callId: String(call._id),

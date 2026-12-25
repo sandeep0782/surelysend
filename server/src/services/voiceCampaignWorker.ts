@@ -3,6 +3,11 @@ import {
 } from "./voiceCampaignTelephoneService.js";
 
 import { Types } from "mongoose";
+import type { VoiceExecutionMode } from "./voiceCampaignLeaseService.js";
+import {
+  processVoiceCampaignLive,
+  reconcileLiveVoiceCampaignRuns,
+} from "./voiceCampaignLiveService.js";
 import VoiceCampaign from "../models/VoiceCampaign.js";
 
 import {
@@ -23,9 +28,17 @@ import {
 const POLL_INTERVAL_MS = 5000;
 
 function enabledExecutionModes() {
-  return process.env.VOICE_TELEPHONE_CAMPAIGNS_ENABLED === "true"
-    ? ["dry_run", "telephone_simulation"]
-    : ["dry_run"];
+  const modes: VoiceExecutionMode[] = ["dry_run"];
+
+  if (process.env.VOICE_TELEPHONE_CAMPAIGNS_ENABLED === "true") {
+    modes.push("telephone_simulation");
+
+    if (process.env.PLIVO_LIVE_CAMPAIGNS_ENABLED === "true") {
+      modes.push("telephone_live");
+    }
+  }
+
+  return modes;
 }
 
 let workerStarted = false;
@@ -65,9 +78,11 @@ async function processScheduledVoiceCampaigns(): Promise<void> {
         campaignId: campaign._id.toString(),
         actorId: campaign.updatedBy.toString(),
         action: "scheduled",
-        mode: campaign.executionMode === "telephone_simulation"
-          ? "telephone_simulation"
-          : "dry_run",
+        mode: campaign.executionMode === "telephone_live"
+          ? "telephone_live"
+          : campaign.executionMode === "telephone_simulation"
+            ? "telephone_simulation"
+            : "dry_run",
       });
 
       console.log("[VOICE CAMPAIGN SCHEDULER] Queued", {
@@ -112,6 +127,7 @@ async function pollVoiceCampaignQueue(): Promise<void> {
   if (!workerStarted) return;
 
   try {
+    await reconcileLiveVoiceCampaignRuns();
     await recoverExpiredVoiceRuns();
 
     await processScheduledVoiceCampaigns();
@@ -142,6 +158,11 @@ async function pollVoiceCampaignQueue(): Promise<void> {
             run.organization.toString(),
           );
         }
+      } else if (run.mode === "telephone_live") {
+        await processVoiceCampaignLive(
+          String(run._id),
+          String(run.organization),
+        );
       } else if (run.mode === "dry_run") {
         await processVoiceCampaignDryRun(
           run._id.toString(),
@@ -171,7 +192,8 @@ export function startVoiceCampaignWorker(): void {
 
   console.log("[VOICE CAMPAIGN WORKER] Started", {
     modes: enabledExecutionModes(),
-    liveCallingEnabled: false,
+    liveCallingEnabled:
+      enabledExecutionModes().includes("telephone_live"),
     pollInterval: POLL_INTERVAL_MS,
   });
 
