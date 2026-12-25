@@ -321,8 +321,8 @@ router.get("/admin/:organizationId/live-config", (_req, res) => {
       provider: "plivo",
       enabled: plivoLiveTestEnabled(),
       configured:
-        /^\\+91[0-9]{10}$/.test(destination) &&
-        /^\\+91[0-9]{10}$/.test(caller),
+        /^\+91[0-9]{10}$/.test(destination) &&
+        /^\+91[0-9]{10}$/.test(caller),
       destination,
       maxDurationSeconds: 60,
     },
@@ -356,8 +356,8 @@ router.post(
       process.env.PLIVO_FROM_NUMBER?.trim() || "";
 
     if (
-      !/^\\+91[0-9]{10}$/.test(destination) ||
-      !/^\\+91[0-9]{10}$/.test(caller)
+      !/^\+91[0-9]{10}$/.test(destination) ||
+      !/^\+91[0-9]{10}$/.test(caller)
     ) {
       fail(res, 400, "Authorized test numbers are not configured.");
       return;

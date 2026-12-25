@@ -30,14 +30,14 @@ export async function createPlivoOutboundCall(
   const publicBaseUrl =
     process.env.PLIVO_PUBLIC_BASE_URL?.trim();
 
-  if (!from || !/^\\+91[0-9]{10}$/.test(from)) {
+  if (!from || !/^\+91[0-9]{10}$/.test(from)) {
     throw new Error("Invalid Plivo caller number.");
   }
 
   if (
     !allowedNumber ||
     input.to !== allowedNumber ||
-    !/^\\+91[0-9]{10}$/.test(input.to)
+    !/^\+91[0-9]{10}$/.test(input.to)
   ) {
     throw new Error("Destination is not authorized for testing.");
   }
