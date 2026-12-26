@@ -55,6 +55,12 @@ const schema = new Schema(
       default: 0,
     },
 
+    controlRequest: {
+      type: String,
+      enum: ["", "pause", "cancel"],
+      default: "",
+    },
+
     actualCallCount: {
       type: Number,
       min: 0,

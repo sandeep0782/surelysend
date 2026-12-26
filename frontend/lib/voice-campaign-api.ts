@@ -551,7 +551,8 @@ export interface VoiceCampaignControlResult {
   runNumber: number;
   action: VoiceCampaignControlAction;
   campaignStatus: "running" | "paused" | "cancelled";
-  runStatus: "queued" | "paused" | "cancelled";
+  runStatus: "queued" | "running" | "paused" | "cancelled";
+  controlPending?: boolean;
   totalRecipients: number;
   simulatedCount: number;
   skippedCount: number;

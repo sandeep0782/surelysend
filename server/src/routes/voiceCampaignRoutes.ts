@@ -1,5 +1,5 @@
 import {
-  authorizePlivoCampaignContact,
+  validatePlivoCampaignContacts,
 } from "../services/telephony/plivoCampaignAuthorization.js";
 
 import {
@@ -18,7 +18,7 @@ import {
   type NextFunction,
 } from "express";
 
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 
 import {
@@ -291,10 +291,9 @@ async function createCampaign(req: Request, res: Response) {
 
     if (
       data.maxAttempts !== 1 ||
-      data.dailyCallLimit !== 1 ||
       data.maxCallDurationSeconds > 60
     ) {
-      fail(res, 400, "Live pilot requires one attempt, a daily limit of one and a maximum duration of 60 seconds.");
+      fail(res, 400, "Live campaigns require one attempt per recipient and a maximum duration of 60 seconds.");
       return;
     }
   }
@@ -423,9 +422,24 @@ async function updateCampaign(req: Request, res: Response) {
       return;
     }
 
-    if (current.status !== "draft") {
-      fail(res, 409, "Only draft campaigns can be edited.");
+    if (!["draft", "completed", "failed", "cancelled"].includes(current.status)) {
+      fail(res, 409, "Campaign cannot be edited while execution or scheduling is active.");
       return;
+    }
+
+    if (current.executionMode === "telephone_live") {
+      if (req.authUser?.role !== "super-admin") {
+        fail(res, 403, "Super Admin access required.");
+        return;
+      }
+
+      if (
+        (parsed.data.maxAttempts ?? current.maxAttempts) !== 1 ||
+        (parsed.data.maxCallDurationSeconds ?? current.maxCallDurationSeconds) > 60
+      ) {
+        fail(res, 400, "Live campaigns allow one attempt and a maximum duration of 60 seconds.");
+        return;
+      }
     }
 
     const data = parsed.data;
@@ -464,7 +478,7 @@ async function updateCampaign(req: Request, res: Response) {
     const updated = await VoiceCampaign.findOneAndUpdate(
       {
         ...filter,
-        status: "draft",
+        status: current.status,
         updatedAt: current.updatedAt,
       },
       {
@@ -627,108 +641,134 @@ async function addVoiceRecipients(req: Request, res: Response) {
     return;
   }
 
+  const session = await mongoose.startSession();
+
   try {
-    const organization = organizationId(res);
+    const data = await session.withTransaction(async () => {
+      const organization = organizationId(res);
 
-    const campaign = await VoiceCampaign.findOne({
-      _id: req.params.id,
-      organization,
-      status: "draft",
-      executionMode: {
-        $in: ["dry_run", "telephone_simulation", "telephone_live"],
-      },
-    }).lean();
-
-    if (!campaign) {
-      fail(res, 409, "Draft voice campaign not available.");
-      return;
-    }
-
-    const contactIds = [...new Set(
-      parsed.data.contactIds.map(id => id.toLowerCase())
-    )];
-
-    const contacts = await Contact.find({
-      _id: { $in: contactIds },
-      organization,
-      isActive: true,
-    }).select("_id name phoneNumber").lean();
-
-    if (contacts.length !== contactIds.length) {
-      fail(res, 400, "One or more selected contacts are unavailable.");
-      return;
-    }
-
-    if (campaign.executionMode === "telephone_live") {
-      if (!liveCampaignsEnabled(req)) {
-        fail(res, 403, "Live campaign pilot is disabled.");
-        return;
-      }
-
-      if (contacts.length !== 1) {
-        fail(res, 400, "Select one authorized pilot contact.");
-        return;
-      }
-
-      try {
-        await authorizePlivoCampaignContact({
-          organizationId: String(organization),
-          contactId: String(contacts[0]._id),
-          snapshotPhoneNumber: contacts[0].phoneNumber,
-        });
-      } catch (error) {
-        fail(res, 400, error instanceof Error
-          ? error.message
-          : "Pilot contact authorization failed.");
-        return;
-      }
-    }
-
-    const operations = contacts.map(contact => ({
-      updateOne: {
-        filter: {
-          organization,
-          campaign: campaign._id,
-          phoneNumber: contact.phoneNumber,
-        },
-        update: {
-          $setOnInsert: {
-            organization,
-            campaign: campaign._id,
-            contact: contact._id,
-            name: contact.name || "",
-            phoneNumber: contact.phoneNumber,
-            voiceConsentStatus: "pending",
-            status: "pending",
-            addedBy: req.authUser!.id,
-          },
-        },
-        upsert: true,
-      },
-    }));
-
-    const result = await VoiceCampaignRecipient.bulkWrite(
-      operations,
-      { ordered: false },
-    );
-
-    const totalRecipients =
-      await VoiceCampaignRecipient.countDocuments({
+      // Serialize contact editing with campaign execution.
+      const campaign = await VoiceCampaign.findOneAndUpdate({
+        _id: req.params.id,
         organization,
-        campaign: campaign._id,
+        status: {
+          $in: ["draft", "completed", "failed", "cancelled"],
+        },
+      }, {
+        $set: { updatedBy: req.authUser!.id },
+      }, {
+        session,
+        returnDocument: "after",
+        runValidators: true,
       });
 
-    res.json({
-      success: true,
-      data: {
+      if (!campaign) {
+        throw new VoiceCampaignExecutionError(
+          409, "Campaign recipients cannot be edited during execution."
+        );
+      }
+
+      const contactIds = [...new Set(
+        parsed.data.contactIds.map(id => id.toLowerCase())
+      )];
+
+      const contacts = await Contact.find({
+        _id: { $in: contactIds },
+        organization,
+        isActive: true,
+      }).select("_id name phoneNumber")
+        .session(session).lean();
+
+      if (contacts.length !== contactIds.length) {
+        throw new VoiceCampaignExecutionError(
+          400, "One or more selected contacts are unavailable."
+        );
+      }
+
+      if (campaign.executionMode === "telephone_live") {
+        if (req.authUser?.role !== "super-admin") {
+          throw new VoiceCampaignExecutionError(
+            403, "Super Admin access is required."
+          );
+        }
+
+        try {
+          await validatePlivoCampaignContacts({
+            organizationId: String(organization),
+            contacts: contacts.map(contact => ({
+              contactId: String(contact._id),
+              snapshotPhoneNumber: contact.phoneNumber,
+            })),
+            session,
+          });
+        } catch (error) {
+          throw new VoiceCampaignExecutionError(
+            400,
+            error instanceof Error
+              ? error.message
+              : "Contact authorization failed."
+          );
+        }
+      }
+
+      const operations = contacts.map(contact => ({
+        updateOne: {
+          filter: {
+            organization,
+            campaign: campaign._id,
+            phoneNumber: contact.phoneNumber,
+          },
+          update: {
+            $setOnInsert: {
+              organization,
+              campaign: campaign._id,
+              contact: contact._id,
+              name: contact.name || "",
+              phoneNumber: contact.phoneNumber,
+              voiceConsentStatus: "pending",
+              status: "pending",
+              addedBy: req.authUser!.id,
+            },
+          },
+          upsert: true,
+        },
+      }));
+
+      const result = await VoiceCampaignRecipient.bulkWrite(
+        operations,
+        { ordered: true, session },
+      );
+
+      const totalRecipients =
+        await VoiceCampaignRecipient.countDocuments({
+          organization,
+          campaign: campaign._id,
+        }).session(session);
+
+      if (totalRecipients > 10000) {
+        throw new VoiceCampaignExecutionError(
+          400, "A campaign supports up to 10,000 recipients."
+        );
+      }
+
+      return {
         selected: contactIds.length,
         inserted: result.upsertedCount,
         duplicates: contacts.length - result.upsertedCount,
         totalRecipients,
-      },
+      };
     });
-  } catch {
+
+    res.json({ success: true, data });
+  } catch (error) {
+    if (error instanceof VoiceCampaignExecutionError) {
+      fail(res, error.statusCode, error.message);
+      return;
+    }
+
     fail(res, 500, "Unable to add voice campaign contacts.");
+  } finally {
+    await session.endSession();
   }
 }
 
@@ -797,37 +837,68 @@ async function removeVoiceRecipient(req: Request, res: Response) {
     return;
   }
 
+  const session = await mongoose.startSession();
+
   try {
-    const organization = organizationId(res);
+    await session.withTransaction(async () => {
+      const organization = organizationId(res);
 
-    const campaign = await VoiceCampaign.exists({
-      _id: req.params.id,
-      organization,
-      status: "draft",
+      const campaign = await VoiceCampaign.findOneAndUpdate({
+        _id: req.params.id,
+        organization,
+        status: {
+          $in: ["draft", "completed", "failed", "cancelled"],
+        },
+      }, {
+        $set: { updatedBy: req.authUser!.id },
+      }, {
+        session,
+        returnDocument: "after",
+      });
+
+      if (!campaign) {
+        throw new VoiceCampaignExecutionError(
+          409, "Campaign recipients cannot be edited during execution."
+        );
+      }
+
+      if (
+        campaign.executionMode === "telephone_live" &&
+        req.authUser?.role !== "super-admin"
+      ) {
+        throw new VoiceCampaignExecutionError(
+          403, "Super Admin access required."
+        );
+      }
+
+      // Remove only the current campaign membership.
+      // Historical execution snapshots must remain immutable.
+      const removed = await VoiceCampaignRecipient.findOneAndDelete({
+        _id: req.params.recipientId,
+        organization,
+        campaign: campaign._id,
+      }, { session });
+
+      if (!removed) {
+        throw new VoiceCampaignExecutionError(
+          404, "Recipient not found."
+        );
+      }
     });
-
-    if (!campaign) {
-      fail(res, 409, "Only draft campaign recipients can be removed.");
-      return;
-    }
-
-    const removed = await VoiceCampaignRecipient.findOneAndDelete({
-      _id: req.params.recipientId,
-      organization,
-      campaign: req.params.id,
-    });
-
-    if (!removed) {
-      fail(res, 404, "Recipient not found.");
-      return;
-    }
 
     res.json({
       success: true,
       data: { _id: req.params.recipientId },
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof VoiceCampaignExecutionError) {
+      fail(res, error.statusCode, error.message);
+      return;
+    }
+
     fail(res, 500, "Unable to remove recipient.");
+  } finally {
+    await session.endSession();
   }
 }
 
@@ -1333,6 +1404,7 @@ async function handleVoiceCampaignControl(
 
   try {
     const result = await controlVoiceCampaign({
+      allowLive: req.authUser?.role === "super-admin",
       organization: organizationId(res),
       campaignId,
       actorId: req.authUser!.id,

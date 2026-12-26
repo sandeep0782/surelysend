@@ -84,6 +84,10 @@ export async function dispatchPlivoCampaignCall(
 
       if (!run) throw new VoiceLeaseLostError();
 
+      if (run.controlRequest) {
+        throw new Error("Live campaign control requested.");
+      }
+
       const campaign = await VoiceCampaign.findOne({
         _id: run.campaign,
         organization: organizationId,
@@ -94,9 +98,12 @@ export async function dispatchPlivoCampaignCall(
       if (!campaign) throw new VoiceLeaseLostError();
 
       if (
-        run.totalRecipients !== 1 ||
+        run.totalRecipients < 1 ||
+        run.totalRecipients > 10000 ||
         campaign.maxAttempts !== 1 ||
-        campaign.dailyCallLimit !== 1 ||
+        !Number.isInteger(campaign.dailyCallLimit) ||
+        campaign.dailyCallLimit < 1 ||
+        campaign.dailyCallLimit > 1000 ||
         !Number.isInteger(campaign.maxCallDurationSeconds) ||
         campaign.maxCallDurationSeconds < 30 ||
         campaign.maxCallDurationSeconds > 60
@@ -123,8 +130,8 @@ export async function dispatchPlivoCampaignCall(
           run: runId,
         }).session(session);
 
-      if (snapshotCount !== 1) {
-        throw new Error("Only one pilot recipient is permitted.");
+      if (snapshotCount !== run.totalRecipients) {
+        throw new Error("Campaign recipient snapshot is incomplete.");
       }
 
       const activeOrganization = await Organization.exists({
@@ -202,7 +209,7 @@ export async function dispatchPlivoCampaignCall(
       const decision = evaluateCampaignLimits({
         callingWindowStart: campaign.callingWindowStart,
         callingWindowEnd: campaign.callingWindowEnd,
-        dailyCallLimit: 1,
+        dailyCallLimit: campaign.dailyCallLimit,
         callsToday,
         now,
       });

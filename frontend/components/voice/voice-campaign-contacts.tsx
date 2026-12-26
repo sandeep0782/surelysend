@@ -41,7 +41,8 @@ export default function VoiceCampaignContacts({
   canManage,
   onClose,
 }: Props) {
-  const editable = canManage && campaign.status === "draft";
+  const editable = canManage &&
+    ["draft", "completed", "failed", "cancelled"].includes(campaign.status);
 
   const [tab, setTab] = useState<"recipients" | "contacts">("recipients");
   const [contacts, setContacts] = useState<VoiceCampaignContact[]>([]);

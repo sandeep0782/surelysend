@@ -263,7 +263,7 @@ export default function VoiceConversationHistory({
             <History size={18} /> Voice AI
           </div>
           <h2 className="mt-2 text-2xl font-bold">
-            Conversation History
+            Agent Test History
           </h2>
           <p className="mt-1 text-sm text-gray-500">
             {globalAdmin

@@ -3,6 +3,9 @@ import {
 } from "./telephony/voiceCampaignCallReconciliation.js";
 
 import mongoose, { Types } from "mongoose";
+import {
+  controlLiveVoiceCampaign,
+} from "./voiceCampaignLiveControlService.js";
 
 import VoiceCampaign from "../models/VoiceCampaign.js";
 import VoiceCampaignRun from "../models/VoiceCampaignRun.js";
@@ -25,11 +28,13 @@ export async function controlVoiceCampaign({
   campaignId,
   actorId,
   action,
+  allowLive = false,
 }: {
   organization: Types.ObjectId;
   campaignId: string;
   actorId: string;
   action: VoiceCampaignControlAction;
+  allowLive?: boolean;
 }) {
   const session = await mongoose.startSession();
 
@@ -48,7 +53,7 @@ export async function controlVoiceCampaign({
         _id: campaignId,
         organization,
         executionMode: {
-          $in: ["dry_run", "telephone_simulation"],
+          $in: ["dry_run", "telephone_simulation", "telephone_live"],
         },
         status: { $in: allowedStatuses },
       }).session(session);
@@ -58,6 +63,22 @@ export async function controlVoiceCampaign({
           409,
           "Campaign is unavailable for this action."
         );
+      }
+
+      if (campaign.executionMode === "telephone_live") {
+        if (!allowLive) {
+          throw new VoiceCampaignExecutionError(
+            403, "Super Admin access required."
+          );
+        }
+
+        return controlLiveVoiceCampaign({
+          organization,
+          campaignId,
+          actorId,
+          action,
+          session,
+        });
       }
 
       if (action === "resume") {

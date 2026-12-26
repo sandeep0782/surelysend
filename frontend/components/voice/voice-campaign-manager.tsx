@@ -1,5 +1,14 @@
 "use client";
 
+import { Users as CampaignActionUsers, BarChart3 as CampaignActionBarChart3, RefreshCw as CampaignActionRefreshCw, Play as CampaignActionPlay } from "lucide-react";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+
 import {
   controlVoiceCampaign,
   type VoiceCampaignControlAction,
@@ -362,7 +371,6 @@ function CampaignWorkspace({
 
 
   async function retriggerCampaign(campaign: VoiceCampaign) {
-    if (campaign.executionMode === "telephone_live") return;
     if ((campaign.totalRecipients ?? 0) === 0) {
       setNotice("");
       setError("Add at least one contact before executing this campaign.");
@@ -372,16 +380,20 @@ function CampaignWorkspace({
     if (
       saving ||
       !canManage ||
-      !["completed", "failed"].includes(campaign.status)
+      !["completed", "failed", "cancelled"].includes(campaign.status)
     ) return;
 
     const confirmed = window.confirm(
-      "Retrigger campaign: " + campaign.name +
-      "? A new " +
-      (campaign.executionMode === "telephone_simulation"
-        ? "telephone simulation"
-        : "dry-run") +
-      " execution will be created. Previous reports will be preserved. No actual calls will be made."
+      campaign.executionMode === "telephone_live"
+        ? "Retrigger live campaign: " + campaign.name +
+          "? Up to " + (campaign.totalRecipients ?? 0) +
+          " eligible recipients will be called sequentially. Confirm that they have agreed to telephone calls. Actual charges apply. Previous reports will be preserved."
+        : "Retrigger campaign: " + campaign.name +
+          "? A new " +
+          (campaign.executionMode === "telephone_simulation"
+            ? "telephone simulation"
+            : "dry-run") +
+          " execution will be created. Previous reports will be preserved. No actual calls will be made."
     );
 
     if (!confirmed) return;
@@ -451,7 +463,7 @@ function CampaignWorkspace({
       "Schedule " + campaign.name + " for " +
       scheduledTime + " IST? Mode: " +
       (campaign.executionMode === "telephone_live"
-        ? "Live Telephone Campaign. One real paid call will be placed."
+        ? "Live Telephone Campaign. Eligible recipients will be called sequentially. Confirm that recipients have agreed to telephone calls. Actual charges apply."
         : campaign.executionMode === "telephone_simulation"
           ? "Telephone Simulation. No actual calls will be made."
           : "Dry Run. No actual calls will be made.")
@@ -561,6 +573,12 @@ function CampaignWorkspace({
         campaignOrganization(campaign),
       );
 
+      if (result.controlPending) {
+        setNotice("Control request accepted. The current call will finish before the campaign pauses or stops.");
+        return;
+      }
+
+
       const labels = {
         pause: "Campaign paused successfully.",
         resume: "Campaign resumed successfully.",
@@ -603,7 +621,7 @@ function CampaignWorkspace({
     const confirmed = window.confirm(
       campaign.executionMode === "telephone_live"
         ? "Start live campaign: " + campaign.name +
-          "? This will place one real telephone call to the authorized recipient. Plivo and Gemini charges apply."
+          "? Selected eligible contacts will be called sequentially. Confirm that recipients have agreed to telephone calls. Plivo and Gemini charges apply."
         : "Start " +
           (campaign.executionMode === "telephone_simulation"
             ? "telephone simulation"
@@ -755,7 +773,7 @@ function CampaignWorkspace({
 
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {telephoneSimulationEnabled
-            ? "Dry Run and Telephone Simulation are available. No actual telephone calls will be made."
+            ? "Dry Run and Telephone Simulation do not place real calls. Live Telephone campaigns place real calls and incur charges when enabled."
             : "Dry Run is available. Telephone simulation and live calling are disabled."}
         </div>
       </section>
@@ -799,25 +817,29 @@ function CampaignWorkspace({
       )}
 
       {formOpen && canManage && (
-        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">
+        <Dialog
+          open={formOpen}
+          onOpenChange={open => {
+            if (!saving) setFormOpen(open);
+          }}
+        >
+          <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-3xl">
+            <DialogTitle className="text-xl font-semibold">
               {editing ? "Edit Voice Campaign" : "Create Voice Campaign"}
-            </h2>
+            </DialogTitle>
 
-            <button
-              type="button"
-              aria-label="Close form"
-              disabled={saving}
-              onClick={() => setFormOpen(false)}
-              className={secondaryButton}
-            >
-              <X size={18} />
-            </button>
-          </div>
+            <DialogDescription className="sr-only">
+              Manage voice campaign settings.
+            </DialogDescription>
 
-          <form onSubmit={save} className="space-y-4">
-            <fieldset disabled={saving} className="space-y-4">
+            {error && (
+              <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
+          <form onSubmit={save} className="flex min-h-0 flex-1 flex-col gap-4">
+            <fieldset disabled={saving} className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto px-1">
               {globalAdmin && (
                 <label className="block space-y-1.5 text-sm font-medium">
                   <span>Organization</span>
@@ -890,7 +912,7 @@ function CampaignWorkspace({
                         ...current,
                         executionMode: "telephone_live",
                         maxAttempts: 1,
-                        dailyCallLimit: 1,
+                        dailyCallLimit: 10,
                         maxCallDurationSeconds: 60,
                       }));
                     } else {
@@ -926,7 +948,7 @@ function CampaignWorkspace({
                   {editing
                     ? "Execution mode cannot be changed after creation."
                     : form.executionMode === "telephone_live"
-                      ? "Real paid Plivo call with Gemini AI. Pilot: one authorized recipient, one attempt, 60 seconds."
+                      ? "Live paid calls to eligible contacts, one at a time. One attempt per recipient per execution, up to 60 seconds."
                     : form.executionMode === "telephone_simulation"
                       ? "Simulate telephone calls, statuses and retries without actual calls."
                       : "Validate campaign recipients without creating telephone calls."}
@@ -1000,7 +1022,7 @@ function CampaignWorkspace({
                       required
                       min={min}
                       max={max}
-                      disabled={form.executionMode === "telephone_live"}
+                      disabled={form.executionMode === "telephone_live" && key !== "dailyCallLimit"}
                       step={1}
                       value={form[key]}
                       onChange={e => change(key, Number(e.target.value))}
@@ -1043,7 +1065,8 @@ function CampaignWorkspace({
               </button>
             </div>
           </form>
-        </section>
+          </DialogContent>
+        </Dialog>
       )}
 
       <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -1150,26 +1173,29 @@ function CampaignWorkspace({
                           type="button"
                           disabled={saving || formOpen || (globalAdmin && campaign.organizationStatus !== "active")}
                           onClick={() => setContactCampaign(campaign)}
-                          className={secondaryButton}
+                          className="inline-flex size-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                            aria-label={"Manage contacts: " + campaign.name}
+                            title="Manage contacts"
                         >
-                          <Users size={15} /> Contacts
-                        </button>
+                            <CampaignActionUsers size={17} />
+                          </button>
 
                         <button
                           type="button"
                           disabled={saving || formOpen || (globalAdmin && campaign.organizationStatus !== "active")}
                           onClick={() => setReportCampaign(campaign)}
-                          className={secondaryButton}
+                          className="inline-flex size-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                            aria-label={"View reports: " + campaign.name}
+                            title="View reports"
                         >
-                          <BarChart3 size={15} />
-                          Reports
-                        </button>
+                            <CampaignActionBarChart3 size={17} />
+                          </button>
 
 
                         {campaignManageable(campaign) && campaign.status === "running" && (
                           <button
                             type="button"
-                            disabled={saving || formOpen || loading || campaign.executionMode === "telephone_live"}
+                            disabled={saving || formOpen || loading}
                             onClick={() => void executeCampaignControl(campaign, "pause")}
                             className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100 disabled:opacity-50"
                           >
@@ -1181,7 +1207,7 @@ function CampaignWorkspace({
                         {campaignManageable(campaign) && campaign.status === "paused" && (
                           <button
                             type="button"
-                            disabled={saving || formOpen || loading || campaign.executionMode === "telephone_live"}
+                            disabled={saving || formOpen || loading}
                             onClick={() => void executeCampaignControl(campaign, "resume")}
                             className="inline-flex items-center gap-2 rounded-lg bg-[#00A878] px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                           >
@@ -1193,7 +1219,7 @@ function CampaignWorkspace({
                         {campaignManageable(campaign) && ["running", "paused"].includes(campaign.status) && (
                           <button
                             type="button"
-                            disabled={saving || formOpen || loading || campaign.executionMode === "telephone_live"}
+                            disabled={saving || formOpen || loading}
                             onClick={() => void executeCampaignControl(campaign, "cancel")}
                             className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
                           >
@@ -1203,8 +1229,7 @@ function CampaignWorkspace({
                         )}
 
                         {campaignManageable(campaign) &&
-                          campaign.executionMode !== "telephone_live" &&
-                          ["completed", "failed"].includes(campaign.status) && (
+                          ["completed", "failed", "cancelled"].includes(campaign.status) && (
                           <button
                             type="button"
                             disabled={
@@ -1213,12 +1238,12 @@ function CampaignWorkspace({
                               (campaign.executionMode === "telephone_simulation" &&
                                 !telephoneSimulationEnabled)
                             }
-                            title={(campaign.totalRecipients ?? 0) === 0 ? "Add contacts before execution" : undefined}
+                            title={(campaign.totalRecipients ?? 0) === 0 ? "Add contacts before execution" : "Retrigger campaign"}
                             onClick={() => void retriggerCampaign(campaign)}
-                            className="inline-flex items-center gap-2 rounded-lg bg-[#00A878] px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                            className="inline-flex size-9 items-center justify-center rounded-lg bg-[#00A878] text-white hover:bg-emerald-700 disabled:opacity-50"
+                            aria-label={"Retrigger campaign: " + campaign.name}
                           >
-                            <RefreshCw size={15} />
-                            Retrigger
+                            <CampaignActionRefreshCw size={17} />
                           </button>
                         )}
 
@@ -1232,7 +1257,7 @@ function CampaignWorkspace({
                               (campaign.executionMode === "telephone_simulation" &&
                                 !telephoneSimulationEnabled) ||
                               (campaign.executionMode === "telephone_live" &&
-                                (!liveCallingEnabled || campaign.totalRecipients !== 1))
+                                !liveCallingEnabled)
                             }
                             title={(campaign.totalRecipients ?? 0) === 0 ? "Add contacts before execution" : undefined}
                             onClick={() => void scheduleCampaign(campaign)}
@@ -1264,18 +1289,19 @@ function CampaignWorkspace({
                               (campaign.executionMode === "telephone_simulation" &&
                                 !telephoneSimulationEnabled) ||
                               (campaign.executionMode === "telephone_live" &&
-                                (!liveCallingEnabled || campaign.totalRecipients !== 1))
+                                !liveCallingEnabled)
                             }
-                            title={(campaign.totalRecipients ?? 0) === 0 ? "Add contacts before execution" : undefined}
+                            title={(campaign.totalRecipients ?? 0) === 0 ? "Add contacts before execution" : "Trigger campaign"}
                             onClick={() => void startCampaign(campaign)}
-                            className="inline-flex items-center gap-2 rounded-lg bg-[#00A878] px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                            className="inline-flex size-9 items-center justify-center rounded-lg bg-[#00A878] text-white hover:bg-emerald-700 disabled:opacity-50"
+                            aria-label={"Trigger campaign: " + campaign.name}
                           >
-                            <Play size={15} />
-                            Start
+                            <CampaignActionPlay size={17} />
                           </button>
                         )}
 
-                        {campaignManageable(campaign) && campaign.status === "draft" && (
+                        {campaignManageable(campaign) &&
+                          ["draft", "completed", "failed", "cancelled"].includes(campaign.status) && (
                           <>
                             <button
                               type="button"
@@ -1287,6 +1313,7 @@ function CampaignWorkspace({
                               <Pencil size={15} />
                             </button>
 
+                            {campaign.status === "draft" && (
                             <button
                               type="button"
                               disabled={saving || formOpen}
@@ -1296,6 +1323,7 @@ function CampaignWorkspace({
                             >
                               <Trash2 size={15} className="text-red-500" />
                             </button>
+                            )}
                           </>
                         )}
                       </div>

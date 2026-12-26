@@ -4,7 +4,7 @@ import type {
 
 import mongoose, { Types } from "mongoose";
 import {
-  authorizePlivoCampaignContact,
+  authorizePlivoCampaignContacts,
 } from "./telephony/plivoCampaignAuthorization.js";
 
 import { Organization } from "../models/Organization.js";
@@ -69,16 +69,11 @@ export async function queueVoiceCampaignExecution({
       );
     }
 
-    if (action === "retrigger") {
-      throw new VoiceCampaignExecutionError(
-        400, "Live pilot redial is disabled."
-      );
-    }
   }
 
   const allowedStatuses =
     action === "retrigger"
-      ? ["completed", "failed"]
+      ? ["completed", "failed", "cancelled"]
       : action === "scheduled"
         ? ["scheduled"]
         : ["draft"];
@@ -217,23 +212,28 @@ export async function queueVoiceCampaignExecution({
 
     if (mode === "telephone_live") {
       if (
-        recipients.length !== 1 ||
+        recipients.length < 1 ||
+        recipients.length > 10000 ||
         campaign.maxAttempts !== 1 ||
-        campaign.dailyCallLimit !== 1 ||
+        !Number.isInteger(campaign.dailyCallLimit) ||
+        campaign.dailyCallLimit < 1 ||
+        campaign.dailyCallLimit > 1000 ||
         campaign.maxCallDurationSeconds < 30 ||
         campaign.maxCallDurationSeconds > 60
       ) {
         throw new VoiceCampaignExecutionError(
           400,
-          "Live pilot requires one recipient, one attempt, a daily limit of one and a 30–60 second call."
+          "Live campaigns require eligible recipients, one attempt per execution, a valid daily limit and a 30–60 second call."
         );
       }
 
       try {
-        await authorizePlivoCampaignContact({
+        await authorizePlivoCampaignContacts({
           organizationId: String(organization),
-          contactId: String(recipients[0].contact),
-          snapshotPhoneNumber: recipients[0].phoneNumber,
+          contacts: recipients.map(recipient => ({
+            contactId: String(recipient.contact),
+            snapshotPhoneNumber: recipient.phoneNumber,
+          })),
           session,
         });
       } catch (error) {

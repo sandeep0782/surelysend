@@ -749,6 +749,7 @@ async function listVoiceConversations(req: Request, res: Response) {
     const filter = {
       organization: scopedOrganization(res),
       direction: "test",
+      channel: "browser",
     };
 
     const pageNumber = Number(page);
@@ -789,7 +790,7 @@ async function listAllAdminConversations(req: Request, res: Response) {
   }
 
   try {
-    const filter = { direction: "test" };
+    const filter = { direction: "test", channel: "browser" };
     const pageNumber = Number(page);
 
     const [conversations, total] = await Promise.all([
@@ -860,6 +861,7 @@ async function getVoiceConversation(req: Request, res: Response) {
       _id: req.params.conversationId,
       organization: scopedOrganization(res),
       direction: "test",
+      channel: "browser",
     })
       .populate("voiceAgent", "name purpose")
       .select("-__v")

@@ -11,9 +11,7 @@ interface AuthorizationInput {
   session?: ClientSession;
 }
 
-export async function authorizePlivoCampaignContact(
-  input: AuthorizationInput
-) {
+function requirePlivoCampaignExecutionEnabled() {
   if (
     process.env.PLIVO_LIVE_CAMPAIGNS_ENABLED !== "true" ||
     process.env.VOICE_TELEPHONE_CAMPAIGNS_ENABLED !== "true" ||
@@ -25,6 +23,11 @@ export async function authorizePlivoCampaignContact(
     throw new Error("Live telephone campaigns are disabled.");
   }
 
+}
+
+async function validatePlivoCampaignContact(
+  input: AuthorizationInput
+) {
   const destination = "+" + input.snapshotPhoneNumber;
 
   if (!/^\+91[0-9]{10}$/.test(destination)) {
@@ -59,6 +62,13 @@ export async function authorizePlivoCampaignContact(
   };
 }
 
+
+export async function authorizePlivoCampaignContact(
+  input: AuthorizationInput
+) {
+  requirePlivoCampaignExecutionEnabled();
+  return validatePlivoCampaignContact(input);
+}
 
 export function plivoCallScope(includeCampaigns: boolean) {
   const individual = {
@@ -130,4 +140,68 @@ export async function canSpeakOnPlivoCampaignCall(input: {
   } catch {
     return false;
   }
+}
+
+
+export async function validatePlivoCampaignContacts(input: {
+  organizationId: string;
+  contacts: {
+    contactId: string;
+    snapshotPhoneNumber: string;
+  }[];
+  session?: ClientSession;
+}) {
+  if (!input.contacts.length || input.contacts.length > 10000) {
+    throw new Error("Invalid campaign recipient count.");
+  }
+
+  // Validate contact eligibility independently of execution settings.
+  await validatePlivoCampaignContact({
+    organizationId: input.organizationId,
+    ...input.contacts[0],
+    session: input.session,
+  });
+
+  const ids = input.contacts.map(item => item.contactId);
+
+  if (new Set(ids).size !== ids.length) {
+    throw new Error("Duplicate campaign contacts are not allowed.");
+  }
+
+  const contacts = await Contact.find({
+    _id: { $in: ids },
+    organization: input.organizationId,
+    isActive: true,
+    optedIn: true,
+    consentStatus: { $ne: "opted_out" },
+  })
+    .session(input.session ?? null)
+    .select("_id phoneNumber")
+    .lean();
+
+  const numbers = new Map(
+    contacts.map(contact => [
+      String(contact._id),
+      contact.phoneNumber,
+    ])
+  );
+
+  for (const item of input.contacts) {
+    if (
+      !/^91[0-9]{10}$/.test(item.snapshotPhoneNumber) ||
+      numbers.get(item.contactId) !== item.snapshotPhoneNumber
+    ) {
+      throw new Error(
+        "One or more contacts are inactive, opted out or have an invalid telephone number."
+      );
+    }
+  }
+}
+
+
+export async function authorizePlivoCampaignContacts(
+  input: Parameters<typeof validatePlivoCampaignContacts>[0]
+) {
+  requirePlivoCampaignExecutionEnabled();
+  return validatePlivoCampaignContacts(input);
 }
