@@ -297,147 +297,7 @@ export function EmailConfigurationPanel({
     }
   }
 
-  const rows: (EmailTemplate | EmailSender)[] = isTemplate
-    ? data?.templates || []
-    : data?.senders || [];
-
-  return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">
-          {isTemplate ? "Email Templates" : "Email Senders"}
-        </h2>
-
-        <button
-          type="button"
-          className={primary}
-          disabled={busy}
-          onClick={create}
-        >
-          <Plus size={16} />
-          {isTemplate ? "Create Template" : "Add Sender"}
-        </button>
-      </div>
-
-      {notice && (
-        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
-          {notice}
-        </p>
-      )}
-
-      {error && !open && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-
-      <div className="overflow-hidden rounded-xl border bg-white">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50">
-              <tr>
-                {(
-                  isTemplate
-                    ? ["Template", "Subject", "Status", "Action"]
-                    : ["Sender", "From Email", "Provider", "Verification", "Action"]
-                ).map(label => (
-                  <th key={label} className="whitespace-nowrap p-4">{label}</th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody className="divide-y">
-              {rows.map(row => (
-                <tr key={row._id}>
-                  <td className="p-4 font-medium">{row.name}</td>
-
-                  {"subject" in row ? (
-                    <>
-                      <td className="p-4">{row.subject}</td>
-                      <td className="p-4">
-                        {row.isActive ? "Active" : "Inactive"}
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td className="p-4">{row.fromEmail}</td>
-                      <td className="p-4 uppercase">{row.provider}</td>
-                      <td className="p-4 capitalize">{row.verificationStatus}</td>
-                    </>
-                  )}
-
-                  <td className="p-4">
-                    <button
-                      type="button"
-                      className={secondary}
-                      title="Edit"
-                      aria-label={"Edit " + row.name}
-                      disabled={busy}
-                      onClick={() => void edit(row)}
-                    >
-                      <Pencil size={16} />
-                    </button>
-
-                    {"fromEmail" in row && row.provider === "smtp" && (
-                      <button
-                        type="button"
-                        className={secondary + " ml-2"}
-                        disabled={busy}
-                        title="Send test email"
-                        aria-label={"Send test email for " + row.fromEmail}
-                        onClick={() => void sendTestEmail(row)}
-                      >
-                        <EmailTestIcon size={16} />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {(loading || !rows.length) && (
-          <p className="p-8 text-center text-sm text-gray-500">
-            {loading
-              ? "Loading..."
-              : isTemplate
-                ? "No email templates yet."
-                : "No email senders yet."}
-          </p>
-        )}
-
-        <div className="px-4">
-          <Pager
-            page={page}
-            total={data?.total || 0}
-            size={data?.pageSize || 25}
-            onChange={setPage}
-          />
-        </div>
-      </div>
-
-      <Dialog open={open} onOpenChange={value => {
-        if (!busy) setOpen(value);
-      }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-          <DialogTitle>
-            {editing ? "Edit " : "Create "}
-            {isTemplate ? "Email Template" : "Email Sender"}
-          </DialogTitle>
-
-          <DialogDescription>
-            {isTemplate
-              ? "Save a reusable email message."
-              : "Configure the sender identity. Delivery requires provider verification."}
-          </DialogDescription>
-
-          {error && (
-            <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-
+  const editor = (
           <form onSubmit={saveConfig} className="space-y-4">
             <fieldset disabled={busy} className="space-y-4">
               <label className="block space-y-1.5 text-sm font-medium">
@@ -561,8 +421,170 @@ export function EmailConfigurationPanel({
               </button>
             </div>
           </form>
+  );
+
+  const rows: (EmailTemplate | EmailSender)[] = isTemplate
+    ? data?.templates || []
+    : data?.senders || [];
+
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold">
+          {isTemplate ? "Email Templates" : "Email Senders"}
+        </h2>
+
+        <button
+          type="button"
+          className={primary}
+          disabled={busy}
+          onClick={create}
+        >
+          <Plus size={16} />
+          {isTemplate ? "Create Template" : "Add Sender"}
+        </button>
+      </div>
+
+      {notice && (
+        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+          {notice}
+        </p>
+      )}
+
+      {error && !open && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {!isTemplate && open && (
+        <section className="rounded-xl border border-emerald-200 bg-white p-5 space-y-4">
+          <h3 className="font-semibold">
+            {editing ? "Edit Sender" : "Add Sender"}
+          </h3>
+
+          {error && (
+            <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
+          {editor}
+        </section>
+      )}
+
+      <div className="overflow-hidden rounded-xl border bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-gray-50">
+              <tr>
+                {(
+                  isTemplate
+                    ? ["Template", "Subject", "Status", "Action"]
+                    : ["Sender", "From Email", "Provider", "Verification", "Action"]
+                ).map(label => (
+                  <th key={label} className="whitespace-nowrap p-4">{label}</th>
+                ))}
+              </tr>
+            </thead>
+
+            <tbody className="divide-y">
+              {rows.map(row => (
+                <tr key={row._id}>
+                  <td className="p-4 font-medium">{row.name}</td>
+
+                  {"subject" in row ? (
+                    <>
+                      <td className="p-4">{row.subject}</td>
+                      <td className="p-4">
+                        {row.isActive ? "Active" : "Inactive"}
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="p-4">{row.fromEmail}</td>
+                      <td className="p-4 uppercase">{row.provider}</td>
+                      <td className="p-4 capitalize">{row.verificationStatus}</td>
+                    </>
+                  )}
+
+                  <td className="p-4">
+                    <button
+                      type="button"
+                      className={secondary}
+                      title="Edit"
+                      aria-label={"Edit " + row.name}
+                      disabled={busy}
+                      onClick={() => void edit(row)}
+                    >
+                      <Pencil size={16} />
+                    </button>
+
+                    {"fromEmail" in row && row.provider === "smtp" && (
+                      <button
+                        type="button"
+                        className={secondary + " ml-2"}
+                        disabled={busy}
+                        title="Send test email"
+                        aria-label={"Send test email for " + row.fromEmail}
+                        onClick={() => void sendTestEmail(row)}
+                      >
+                        <EmailTestIcon size={16} />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {(loading || !rows.length) && (
+          <p className="p-8 text-center text-sm text-gray-500">
+            {loading
+              ? "Loading..."
+              : isTemplate
+                ? "No email templates yet."
+                : "No email senders yet."}
+          </p>
+        )}
+
+        <div className="px-4">
+          <Pager
+            page={page}
+            total={data?.total || 0}
+            size={data?.pageSize || 25}
+            onChange={setPage}
+          />
+        </div>
+      </div>
+
+      {isTemplate && (
+      <Dialog open={open} onOpenChange={value => {
+        if (!busy) setOpen(value);
+      }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogTitle>
+            {editing ? "Edit " : "Create "}
+            {isTemplate ? "Email Template" : "Email Sender"}
+          </DialogTitle>
+
+          <DialogDescription>
+            {isTemplate
+              ? "Save a reusable email message."
+              : "Configure the sender identity. Delivery requires provider verification."}
+          </DialogDescription>
+
+          {error && (
+            <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
+          {editor}
         </DialogContent>
       </Dialog>
+      )}
     </section>
   );
 }
