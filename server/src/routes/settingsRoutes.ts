@@ -1,3 +1,10 @@
+import { EmailSender } from "../models/EmailCampaignModels.js";
+
+import {
+  sendOrganizationSmtpTest,
+  SmtpTestUncertainError,
+} from "../services/emailSmtpService.js";
+
 import {
   verifyOrganizationSmtp,
   SmtpConnectionError,
@@ -638,6 +645,187 @@ router.post(
       res.json({
         success: true,
         data: publicEmailSettings(verified),
+      });
+    } catch (error) {
+      emailSettingsFailure(res, error);
+    }
+  }
+);
+
+
+router.post(
+  "/organizations/:organizationId/email/test",
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    try {
+      if (
+        !req.is("application/json") ||
+        req.get("Sec-Fetch-Site") === "cross-site"
+      ) {
+        throw new EmailSettingsError(
+          400, "A same-origin JSON request is required."
+        );
+      }
+
+      const parsed = z.object({
+        senderId: z.string().regex(/^[a-f0-9]{24}$/i),
+        confirmed: z.literal(true),
+      }).strict().safeParse(req.body);
+
+      if (!parsed.success) {
+        throw new EmailSettingsError(400, "Invalid test email request.");
+      }
+
+      const org = await resolveEmailSettingsOrganization(req);
+
+      const sender = await EmailSender.findOne({
+        _id: parsed.data.senderId,
+        organization: org,
+        provider: "smtp",
+      }).lean();
+
+      if (!sender) {
+        throw new EmailSettingsError(404, "SMTP sender not found.");
+      }
+
+      const configuration = await OrganizationEmailSettings.findOne({
+        organization: org,
+        connectionStatus: "verified",
+      }).select("+smtpPasswordEncrypted").lean();
+
+      if (!configuration?.smtpPasswordEncrypted) {
+        throw new EmailSettingsError(409, "Verify the SMTP connection first.");
+      }
+
+      if (
+        sender.fromEmail !== configuration.smtpUsername.trim().toLowerCase()
+      ) {
+        throw new EmailSettingsError(
+          400,
+          "Test sender email must match the authenticated SMTP username."
+        );
+      }
+
+      const claimed = await OrganizationEmailSettings.findOneAndUpdate(
+        {
+          _id: configuration._id,
+          organization: org,
+          revision: configuration.revision,
+          connectionStatus: "verified",
+          smtpPasswordEncrypted: { $gt: "" },
+
+          $or: [
+            { lastTestAttemptAt: null },
+            {
+              lastTestAttemptAt: {
+                $lte: new Date(Date.now() - 60000),
+              },
+            },
+          ],
+        },
+        {
+          $set: {
+            lastTestAttemptAt: new Date(),
+            lastTestStatus: "processing",
+            lastTestMessageId: "",
+          },
+        },
+        { returnDocument: "after" }
+      ).select("+smtpPasswordEncrypted").lean();
+
+      if (!claimed) {
+        throw new EmailSettingsError(
+          409,
+          "Settings changed or a test was recently submitted. Check your mailbox and wait before retrying."
+        );
+      }
+
+      const attemptFilter = {
+        _id: claimed._id,
+        organization: org,
+        revision: claimed.revision,
+        lastTestAttemptAt: claimed.lastTestAttemptAt,
+      };
+
+      let result: Awaited<ReturnType<typeof sendOrganizationSmtpTest>>;
+
+      try {
+        result = await sendOrganizationSmtpTest(
+          claimed,
+          String(org),
+          sender.fromName || sender.name,
+          sender.fromEmail
+        );
+      } catch (error) {
+        await OrganizationEmailSettings.updateOne(
+          attemptFilter,
+          {
+            $set: {
+              lastTestStatus:
+                error instanceof SmtpTestUncertainError
+                  ? "uncertain"
+                  : "failed",
+            },
+          }
+        ).catch(() => undefined);
+
+        throw new EmailSettingsError(
+          502,
+          error instanceof SmtpTestUncertainError ||
+          error instanceof SmtpConnectionError
+            ? error.message
+            : "Unable to confirm test email submission."
+        );
+      }
+
+      let senderVerified = false;
+
+      // Record the acceptance without resending if DB updates fail.
+      try {
+        const recorded = await OrganizationEmailSettings.updateOne(
+          attemptFilter,
+          {
+            $set: {
+              lastTestStatus: "accepted",
+              lastTestMessageId: result.messageId,
+            },
+          }
+        );
+
+        if (recorded.matchedCount === 1) {
+          const updated = await EmailSender.updateOne(
+            {
+              _id: sender._id,
+              organization: org,
+              fromEmail: sender.fromEmail,
+              provider: "smtp",
+              updatedAt: sender.updatedAt,
+            },
+            {
+              $set: {
+                verificationStatus: "verified",
+                verifiedSettingsRevision: claimed.revision,
+                verifiedAt: new Date(),
+                enabled: false,
+              },
+            }
+          );
+
+          senderVerified = updated.matchedCount === 1;
+        }
+      } catch {
+        // Submission was accepted; do not suggest an automatic retry.
+      }
+
+      res.json({
+        success: true,
+        data: {
+          accepted: true,
+          senderVerified,
+          recipient: result.recipient,
+          messageId: result.messageId,
+        },
       });
     } catch (error) {
       emailSettingsFailure(res, error);

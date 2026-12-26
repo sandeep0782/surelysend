@@ -81,6 +81,20 @@ const schema = new Schema({
 
   lastVerifiedAt: { type: Date, default: null },
   lastVerificationAttemptAt: { type: Date, default: null },
+
+  lastTestAttemptAt: { type: Date, default: null },
+
+  lastTestStatus: {
+    type: String,
+    enum: ["pending", "processing", "accepted", "failed", "uncertain"],
+    default: "pending",
+  },
+
+  lastTestMessageId: {
+    type: String,
+    maxlength: 250,
+    default: "",
+  },
   revision: { type: Number, default: 0, min: 0 },
 
   updatedBy: {

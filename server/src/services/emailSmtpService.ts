@@ -161,3 +161,74 @@ export async function verifyOrganizationSmtp(
     transport.close();
   }
 }
+
+
+export class SmtpTestUncertainError extends Error {}
+
+export async function sendOrganizationSmtpTest(
+  configuration: SmtpConfiguration,
+  organizationId: string,
+  fromName: string,
+  fromEmail: string
+) {
+  const recipient = configuration.smtpUsername.trim().toLowerCase();
+
+  if (
+    recipient !== fromEmail.trim().toLowerCase() ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)
+  ) {
+    throw new SmtpConnectionError(
+      "The test sender must match the authenticated SMTP mailbox."
+    );
+  }
+
+  const transport = await createOrganizationSmtpTransport(
+    configuration,
+    organizationId
+  );
+
+  try {
+    const result = await transport.sendMail({
+      from: {
+        name: fromName || "SurelySend",
+        address: recipient,
+      },
+      to: recipient,
+      subject: "SurelySend SMTP Test Email",
+      text: [
+        "Hello,",
+        "",
+        "This is a test email from SurelySend.",
+        "Your organization SMTP configuration has submitted a message successfully.",
+        "",
+        "SurelySend",
+      ].join("\n"),
+
+      envelope: {
+        from: recipient,
+        to: [recipient],
+      },
+
+      disableFileAccess: true,
+      disableUrlAccess: true,
+    });
+
+    if (!result.accepted?.some((address: unknown) =>
+      typeof address === "string" &&
+      address.toLowerCase() === recipient
+    )) {
+      throw new SmtpTestUncertainError("SMTP acceptance was not confirmed.");
+    }
+
+    return {
+      recipient,
+      messageId: String(result.messageId || "").slice(0, 250),
+    };
+  } catch {
+    throw new SmtpTestUncertainError(
+      "Test email submission could not be confirmed. Check your mailbox before retrying."
+    );
+  } finally {
+    transport.close();
+  }
+}

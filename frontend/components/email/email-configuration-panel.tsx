@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, Send as EmailTestIcon } from "lucide-react";
 
 import {
   Dialog, DialogContent, DialogTitle, DialogDescription,
@@ -109,6 +109,7 @@ export function EmailConfigurationPanel({
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
 
@@ -195,6 +196,64 @@ export function EmailConfigurationPanel({
     }
   }
 
+
+  async function sendTestEmail(sender: EmailSender) {
+    if (busy || sender.provider !== "smtp") return;
+
+    if (!window.confirm(
+      "Send one test email from " + sender.fromEmail +
+      " to the same mailbox?"
+    )) return;
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(
+        "/api/proxy/settings/organizations/" +
+        encodeURIComponent(organizationId) +
+        "/email/test",
+        {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            senderId: sender._id,
+            confirmed: true,
+          }),
+        }
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.success) {
+        throw new Error(
+          result?.message ||
+          "Test email submission was not confirmed."
+        );
+      }
+
+      setNotice(
+        "SMTP accepted the test email for " + result.data.recipient +
+        ". Check the inbox or spam folder." +
+        (result.data.senderVerified
+          ? " Sender verification saved."
+          : " Sender verification was not saved because settings changed or a database update failed.")
+      );
+
+      setVersion(value => value + 1);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveConfig(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -260,6 +319,12 @@ export function EmailConfigurationPanel({
         </button>
       </div>
 
+      {notice && (
+        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+          {notice}
+        </p>
+      )}
+
       {error && !open && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
           {error}
@@ -312,6 +377,19 @@ export function EmailConfigurationPanel({
                     >
                       <Pencil size={16} />
                     </button>
+
+                    {"fromEmail" in row && row.provider === "smtp" && (
+                      <button
+                        type="button"
+                        className={secondary + " ml-2"}
+                        disabled={busy}
+                        title="Send test email"
+                        aria-label={"Send test email for " + row.fromEmail}
+                        onClick={() => void sendTestEmail(row)}
+                      >
+                        <EmailTestIcon size={16} />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

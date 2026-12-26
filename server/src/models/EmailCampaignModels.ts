@@ -49,6 +49,8 @@ const senderSchema = new Schema({
     default: "pending",
   },
   enabled: { type: Boolean, default: false },
+  verifiedSettingsRevision: { type: Number, default: null },
+  verifiedAt: { type: Date, default: null },
   createdBy: ref("User"),
 }, options);
 

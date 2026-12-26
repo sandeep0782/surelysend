@@ -769,6 +769,8 @@ scoped.patch("/senders/:id", handle(async (req, res) => {
           ...data,
           enabled: false,
           verificationStatus: "pending",
+          verifiedSettingsRevision: null,
+          verifiedAt: null,
         },
       },
       {
