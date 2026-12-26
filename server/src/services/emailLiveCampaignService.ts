@@ -1,3 +1,4 @@
+import { EmailTemplate } from "../models/EmailCampaignModels";
 
 import mongoose, { Types } from "mongoose";
 import { z } from "zod";
@@ -92,6 +93,24 @@ export async function queueLiveEmailCampaign(
     );
 
     try {
+      if (campaign.template) {
+        const latestTemplate = await EmailTemplate.findOne({
+          _id: campaign.template,
+          organization: campaign.organization,
+          isActive: true,
+        }).session(session).lean();
+
+        if (!latestTemplate) {
+          throw new Error(
+            "Linked email template is unavailable or inactive."
+          );
+        }
+
+        campaign.subject = latestTemplate.subject;
+        campaign.html = latestTemplate.html;
+        campaign.text = latestTemplate.text || "";
+      }
+
       validateEmailVariables(campaign);
     } catch (error) {
       throw new EmailCampaignExecutionError(
