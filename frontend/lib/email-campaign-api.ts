@@ -1,4 +1,5 @@
 export interface EmailCampaignInput {
+  executionMode?: "dry_run" | "live";
   sender?: string | null;
   template?: string | null;
   name: string;
@@ -79,6 +80,9 @@ export interface EmailCampaignRun {
   status: string;
   totalRecipients: number;
   simulatedCount: number;
+  uncertainCount?: number;
+  cancelledCount?: number;
+  lastError?: string;
   sentCount: number;
   deliveredCount: number;
   failedCount: number;

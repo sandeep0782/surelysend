@@ -160,6 +160,11 @@ const runSchema = new Schema({
   campaign: ref("EmailCampaign", true, true),
   sender: ref("EmailSender", false, true),
   runNumber: { type: Number, required: true, min: 1 },
+  settingsRevision: { type: Number, default: null },
+  dailySendLimit: { type: Number, min: 1, max: 10000, default: 100 },
+  uncertainCount: counter(),
+  cancelledCount: counter(),
+  lastError: { type: String, maxlength: 500, default: "" },
   requestId: {
     type: String,
     maxlength: 100,
@@ -245,6 +250,8 @@ const runRecipientSchema = new Schema({
     maxlength: 250,
     default: "",
   },
+  sendAttemptAt: { type: Date, default: null },
+  claimToken: { type: String, default: "", maxlength: 100 },
   sentAt: { type: Date, default: null },
   deliveredAt: { type: Date, default: null },
   openedAt: { type: Date, default: null },
@@ -263,6 +270,9 @@ runRecipientSchema.index(
 );
 
 runRecipientSchema.index({ organization: 1, run: 1, status: 1 });
+runRecipientSchema.index({ organization: 1, sendAttemptAt: 1 });
+runRecipientSchema.index({ organization: 1, campaign: 1, sendAttemptAt: 1 });
+runRecipientSchema.index({ status: 1, sendAttemptAt: 1 });
 
 // Persistent suppression list prevents future unwanted sending.
 const suppressionSchema = new Schema({

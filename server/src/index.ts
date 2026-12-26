@@ -1,4 +1,10 @@
 import {
+  startLiveEmailCampaignWorker,
+} from "./services/emailLiveCampaignWorker.js";
+
+import emailUnsubscribeRoutes from "./routes/emailUnsubscribeRoutes.js";
+
+import {
   startEmailCampaignWorker,
 } from "./services/emailCampaignWorker.js";
 
@@ -139,6 +145,7 @@ app.use("/api/meta-onboarding", metaOnboardingRoutes);
 app.use("/api/voice-agents", voiceAgentRoutes);
 app.use("/api/voice-campaigns", voiceCampaignRoutes);
 app.use("/api/email-campaigns", emailCampaignRoutes);
+app.use("/api/email-unsubscribe", emailUnsubscribeRoutes);
 app.use("/api/voice-calls", voiceCallRoutes);
 // ============================================
 // 404 HANDLER
@@ -178,6 +185,7 @@ async function startServer() {
     startPlivoBillingWorker();
 
     startEmailCampaignWorker();
+    startLiveEmailCampaignWorker();
 
     const server = app.listen(PORT, HOST, () => {
       console.log(`SurelySend API running at http://${HOST}:${PORT}`);

@@ -159,7 +159,7 @@ export default function PageClient() {
 }
 
 function Workspace({ organizationId }: { organizationId: string }) {
-  const [tab, setTab] = useState<"campaigns" | "contacts" | "templates">("campaigns");
+  const [tab, setTab] = useState<"campaigns" | "contacts" | "templates" | "suppression">("campaigns");
   const [data, setData] = useState<(PageData & { campaigns: EmailCampaign[] }) | null>(null);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
@@ -277,7 +277,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
         "/campaigns/" + scheduleTarget._id + "/schedule",
         emailMutation("POST", {
           confirmed: true,
-          mode: "dry_run",
+          mode: scheduleTarget.executionMode,
           scheduledAt: date.toISOString(),
         })
       );
@@ -327,12 +327,15 @@ function Workspace({ organizationId }: { organizationId: string }) {
       saving ||
       executionBusy.current ||
       !editable.includes(campaign.status) ||
-      campaign.executionMode !== "dry_run" ||
       !campaign.totalRecipients
     ) return;
 
     if (!window.confirm(
-      `Execute "${campaign.name}" for ${campaign.totalRecipients} recipients? No actual emails will be sent.`
+      `Execute "${campaign.name}" for ${campaign.totalRecipients} recipients? ${
+        campaign.executionMode === "live"
+          ? "Actual emails will be sent to eligible recipients."
+          : "No actual emails will be sent."
+      }`
     )) return;
 
     executionBusy.current = true;
@@ -352,7 +355,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
         "/campaigns/" + campaign._id + "/trigger",
         emailMutation("POST", {
           confirmed: true,
-          mode: "dry_run",
+          mode: campaign.executionMode,
           requestId,
         })
       );
@@ -360,7 +363,9 @@ function Workspace({ organizationId }: { organizationId: string }) {
       delete executionRequests.current[campaign._id];
 
       setNotice(
-        `Run #${run.runNumber} completed: ${run.simulatedCount || 0} simulated, ${run.skippedCount || 0} skipped. No emails sent.`
+        campaign.executionMode === "live"
+          ? `Live email run #${run.runNumber} queued.`
+          : `Run #${run.runNumber} completed: ${run.simulatedCount || 0} simulated, ${run.skippedCount || 0} skipped. No emails sent.`
       );
 
       setVersion(value => value + 1);
@@ -393,7 +398,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
   }, [organizationId, page, version]);
 
   useEffect(() => {
-    if (!data?.campaigns.some(item => item.status === "scheduled")) return;
+    if (!data?.campaigns.some(item => ["scheduled", "queued", "running"].includes(item.status))) return;
 
     const timer = setInterval(() => {
       setVersion(value => value + 1);
@@ -420,6 +425,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
       );
 
       setForm({
+        executionMode: item.executionMode || "dry_run",
         name: item.name,
         description: item.description || "",
         subject: item.subject,
@@ -439,9 +445,55 @@ function Workspace({ organizationId }: { organizationId: string }) {
     }
   }
 
+  async function controlCampaign(
+    campaign: EmailCampaign,
+    action: "pause" | "resume" | "cancel"
+  ) {
+    if (saving) return;
+
+    if (!window.confirm(
+      action.toUpperCase() + ' campaign "' + campaign.name + '"?' +
+      (action === "resume"
+        ? " Actual email delivery will resume."
+        : " Emails already submitted cannot be recalled.")
+    )) return;
+
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    try {
+      await emailRequest(
+        organizationId,
+        "/campaigns/" + campaign._id + "/control",
+        emailMutation("POST", {
+          confirmed: true,
+          action,
+        })
+      );
+
+      setNotice(
+        action === "pause" ? "Campaign paused." :
+        action === "resume" ? "Campaign resumed." :
+        "Campaign cancelled."
+      );
+
+      setVersion(value => value + 1);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (saving) return;
+
+    if (form.executionMode === "live" && !form.sender) {
+      setError("Select a verified email sender for live delivery.");
+      return;
+    }
 
     if (!form.html.trim() && !form.text.trim()) {
       setError("Enter email content.");
@@ -454,6 +506,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
     try {
       const payload = {
         ...form,
+        executionMode: form.executionMode || "dry_run",
         html: form.html.trim() || "<p>" +
           escapeHtml(form.text).replace(/\n/g, "<br>") + "</p>",
       };
@@ -481,6 +534,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
           ["campaigns", "Campaigns"],
           ["contacts", "Email Contacts"],
           ["templates", "Templates"],
+          ["suppression", "Suppressed Emails"],
         ] as const).map(([id, label]) => (
           <button key={id} type="button"
             onClick={() => setTab(id)}
@@ -495,6 +549,8 @@ function Workspace({ organizationId }: { organizationId: string }) {
 
       {tab === "contacts" ? (
         <ContactPanel organizationId={organizationId} />
+      ) : tab === "suppression" ? (
+        <EmailSuppressionPanel organizationId={organizationId} />
       ) : tab === "templates" ? (
         <EmailConfigurationPanel
           key={tab}
@@ -505,7 +561,8 @@ function Workspace({ organizationId }: { organizationId: string }) {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-sm text-gray-500">
-              Live sending is disabled until an email provider is configured.
+              Dry Run simulates delivery. Live Email sends actual emails
+              through your verified SMTP account.
             </div>
             <div className="flex gap-2">
               <button className={secondary} onClick={() => setVersion(v => v + 1)}>
@@ -525,7 +582,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
               <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50 text-gray-600">
                   <tr>
-                    {["Campaign", "Subject", "Recipients", "Daily limit", "Scheduled (IST)", "Status", "Actions"].map(label =>
+                    {["Campaign", "Subject", "Recipients", "Daily limit", "Scheduled (IST)", "Mode", "Status", "Actions"].map(label =>
                       <th key={label} className="whitespace-nowrap px-4 py-3">{label}</th>
                     )}
                   </tr>
@@ -543,6 +600,15 @@ function Workspace({ organizationId }: { organizationId: string }) {
                           : "—"}
                       </td>
 
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span className={
+                          campaign.executionMode === "live"
+                            ? "rounded-md bg-emerald-50 px-2 py-1 text-xs text-emerald-700"
+                            : "rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-600"
+                        }>
+                          {campaign.executionMode === "live" ? "Live Email" : "Dry Run"}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 capitalize">
                         {campaign.status}
                         {campaign.scheduleError && (
@@ -573,7 +639,6 @@ function Workspace({ organizationId }: { organizationId: string }) {
                             disabled={
                               saving ||
                               !editable.includes(campaign.status) ||
-                              campaign.executionMode !== "dry_run" ||
                               !campaign.totalRecipients
                             }
                             onClick={() => void triggerCampaign(campaign)}
@@ -592,6 +657,32 @@ function Workspace({ organizationId }: { organizationId: string }) {
                           >
                             <EmailReportsIcon size={16} />
                           </button>
+
+                          {campaign.executionMode === "live" &&
+                            ["queued", "running", "paused"].includes(campaign.status) && (
+                              <>
+                                <button
+                                  type="button"
+                                  className={secondary}
+                                  disabled={saving}
+                                  onClick={() => void controlCampaign(
+                                    campaign,
+                                    campaign.status === "paused" ? "resume" : "pause"
+                                  )}
+                                >
+                                  {campaign.status === "paused" ? "Resume" : "Pause"}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className={secondary + " text-red-600"}
+                                  disabled={saving}
+                                  onClick={() => void controlCampaign(campaign, "cancel")}
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                          )}
 
                           {campaign.status === "scheduled" ? (
                             <button
@@ -613,7 +704,6 @@ function Workspace({ organizationId }: { organizationId: string }) {
                               disabled={
                                 saving ||
                                 !editable.includes(campaign.status) ||
-                                campaign.executionMode !== "dry_run" ||
                                 !campaign.totalRecipients
                               }
                               onClick={() => openSchedule(campaign)}
@@ -647,7 +737,9 @@ function Workspace({ organizationId }: { organizationId: string }) {
 
           <DialogDescription>
             {scheduleTarget?.name} — {scheduleTarget?.totalRecipients || 0} recipients.
-            Dry Run only; no emails will be sent.
+            {scheduleTarget?.executionMode === "live"
+              ? "Live Email: actual emails will be sent at the scheduled time."
+              : "Dry Run: no actual emails will be sent."}
           </DialogDescription>
 
           {scheduleError && (
@@ -761,6 +853,28 @@ function Workspace({ organizationId }: { organizationId: string }) {
                   </select>
                 </label>
               </div>
+
+              <label className="block space-y-1.5 text-sm font-medium">
+                <span>Execution Mode</span>
+                <select
+                  className={emailConfigInput}
+                  value={form.executionMode || "dry_run"}
+                  onChange={event => setForm(current => ({
+                    ...current,
+                    executionMode: event.target.value as "dry_run" | "live",
+                  }))}
+                >
+                  <option value="dry_run">Dry Run — No emails sent</option>
+                  <option value="live">Live Email — Actual delivery</option>
+                </select>
+              </label>
+
+              {form.executionMode === "live" && (
+                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                  Live campaigns send actual emails to eligible recipients.
+                  Verified SMTP and enabled live sending are required.
+                </p>
+              )}
 
               {configurationError && (
                 <p role="alert" className="text-sm text-red-700">
@@ -1359,4 +1473,158 @@ function formatEmailSchedule(value: string) {
     dateStyle: "medium",
     timeStyle: "short",
   });
+}
+
+
+function EmailSuppressionPanel({
+  organizationId,
+}: {
+  organizationId: string;
+}) {
+  interface SuppressedEmail {
+    _id: string;
+    email: string;
+    reason: string;
+    suppressedAt: string;
+  }
+
+  const [data, setData] = useState<
+    (PageData & { rows: SuppressedEmail[] }) | null
+  >(null);
+
+  const [page, setPage] = useState(1);
+  const [version, setVersion] = useState(0);
+  const [email, setEmail] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setLoading(true);
+
+    emailRequest<PageData & { rows: SuppressedEmail[] }>(
+      organizationId,
+      "/suppression?page=" + page,
+      { signal: controller.signal }
+    ).then(result => {
+      if (!controller.signal.aborted) setData(result);
+    }).catch(err => {
+      if (!controller.signal.aborted) setError(errorText(err));
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+
+    return () => controller.abort();
+  }, [organizationId, page, version]);
+
+  async function suppress(event: FormEvent) {
+    event.preventDefault();
+
+    if (saving || !email.trim()) return;
+
+    if (!window.confirm(
+      "Exclude " + email.trim() + " from future email campaigns?"
+    )) return;
+
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    try {
+      await emailRequest(
+        organizationId,
+        "/suppression",
+        emailMutation("POST", {
+          email: email.trim(),
+          confirmed: true,
+        })
+      );
+
+      setEmail("");
+      setNotice("Email address suppressed.");
+      setPage(1);
+      setVersion(value => value + 1);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="space-y-4">
+      <h2 className="font-semibold">Suppressed Emails</h2>
+
+      <form onSubmit={suppress} className="flex flex-wrap items-center gap-2">
+        <input
+          required
+          type="email"
+          className={emailConfigInput + " max-w-sm"}
+          placeholder="Email address"
+          aria-label="Email address to suppress"
+          value={email}
+          onChange={event => setEmail(event.target.value)}
+          disabled={saving}
+        />
+
+        <button type="submit" className={primary} disabled={saving}>
+          {saving ? "Saving..." : "Suppress Email"}
+        </button>
+      </form>
+
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {notice && (
+        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+          {notice}
+        </p>
+      )}
+
+      <div className="overflow-x-auto rounded-xl border bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="p-4">Email Address</th>
+              <th className="p-4">Reason</th>
+              <th className="p-4">Suppressed (IST)</th>
+            </tr>
+          </thead>
+
+          <tbody className="divide-y">
+            {data?.rows.map(row => (
+              <tr key={row._id}>
+                <td className="p-4">{row.email}</td>
+                <td className="p-4 capitalize">{row.reason}</td>
+                <td className="p-4">
+                  {formatEmailSchedule(row.suppressedAt)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {(loading || !data?.rows.length) && (
+          <p className="p-8 text-center text-sm text-gray-500">
+            {loading ? "Loading..." : "No suppressed email addresses."}
+          </p>
+        )}
+
+        <div className="px-4">
+          <Pager
+            page={page}
+            total={data?.total || 0}
+            size={data?.pageSize || 25}
+            onChange={setPage}
+          />
+        </div>
+      </div>
+    </section>
+  );
 }

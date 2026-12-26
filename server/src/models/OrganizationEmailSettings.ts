@@ -73,6 +73,10 @@ const schema = new Schema({
 
   liveSendingEnabled: { type: Boolean, default: false },
 
+  mailLeaseToken: { type: String, default: "", select: false },
+  mailLeaseUntil: { type: Date, default: null },
+  nextEmailAt: { type: Date, default: null },
+
   connectionStatus: {
     type: String,
     enum: ["unverified", "verified", "failed"],

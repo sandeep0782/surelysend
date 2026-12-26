@@ -1,3 +1,4 @@
+import { globalEmailLiveAvailable } from "../services/emailLiveConfiguration.js";
 import mongoose from "mongoose";
 import { EmailSender } from "../models/EmailCampaignModels.js";
 
@@ -298,6 +299,7 @@ class EmailSettingsError extends Error {
 }
 
 const organizationEmailSettingsSchema = z.object({
+  liveSendingEnabled: z.boolean().optional(),
   smtpHost: z.string().trim().toLowerCase()
     .max(253)
     .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
@@ -382,7 +384,8 @@ async function publicEmailSettings(
     hasPassword: Boolean(doc?.smtpPasswordEncrypted),
     encryptionConfigured: emailEncryptionConfigured(),
 
-    liveSendingEnabled: false,
+    liveSendingEnabled: Boolean(doc?.liveSendingEnabled),
+    globalLiveAvailable: globalEmailLiveAvailable(),
     connectionStatus: doc?.connectionStatus || "unverified",
     lastVerifiedAt: doc?.lastVerifiedAt || null,
     revision: doc?.revision || 0,
@@ -561,6 +564,19 @@ router.patch("/organizations/:organizationId/email", async (req, res) => {
         previousSender.verificationStatus === "verified" &&
         previousSender.verifiedSettingsRevision === existing?.revision;
 
+      const enableLive =
+        data.liveSendingEnabled ?? Boolean(existing?.liveSendingEnabled);
+
+      if (
+        enableLive &&
+        (!globalEmailLiveAvailable() || !keepSenderVerification || !secret)
+      ) {
+        throw new EmailSettingsError(
+          409,
+          "Live sending requires verified SMTP and enabled server configuration."
+        );
+      }
+
       const updates = {
         provider: "smtp",
         smtpHost: data.smtpHost,
@@ -573,7 +589,7 @@ router.patch("/organizations/:organizationId/email", async (req, res) => {
         hourlySendLimit: data.hourlySendLimit,
         sendIntervalSeconds: data.sendIntervalSeconds,
 
-        liveSendingEnabled: false,
+        liveSendingEnabled: enableLive,
         connectionStatus,
 
         lastVerifiedAt: connectionStatus === "verified"
@@ -623,7 +639,7 @@ router.patch("/organizations/:organizationId/email", async (req, res) => {
           $set: {
             name: data.fromName,
             fromName: data.fromName,
-            enabled: false,
+            enabled: enableLive,
 
             verificationStatus: keepSenderVerification
               ? "verified"

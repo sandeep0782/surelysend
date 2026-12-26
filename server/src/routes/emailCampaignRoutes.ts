@@ -1,3 +1,20 @@
+import {
+  queueLiveEmailCampaign,
+} from "../services/emailLiveCampaignService.js";
+
+import {
+  globalEmailLiveAvailable,
+  requireLiveEmailConfiguration,
+} from "../services/emailLiveConfiguration.js";
+
+import {
+  OrganizationEmailSettings,
+} from "../models/OrganizationEmailSettings.js";
+
+import {
+  suppressEmailAddress,
+} from "../services/emailUnsubscribeService.js";
+
 import { randomUUID } from "node:crypto";
 
 import {
@@ -44,6 +61,7 @@ const idSchema = z.string().regex(/^[a-f0-9]{24}$/i);
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
 
 const campaignSchema = z.object({
+  executionMode: z.enum(["dry_run", "live"]).optional(),
   sender: idSchema.nullable().optional(),
   template: idSchema.nullable().optional(),
   name: z.string().trim().min(2).max(150),
@@ -193,7 +211,14 @@ scoped.get("/campaigns", handle(async (req, res) => {
       total,
       page,
       pageSize: PAGE_SIZE,
-      liveSendingEnabled: false,
+      liveSendingEnabled: Boolean(
+        globalEmailLiveAvailable() &&
+        await OrganizationEmailSettings.exists({
+          organization: org,
+          liveSendingEnabled: true,
+          connectionStatus: "verified",
+        })
+      ),
     },
   });
 }));
@@ -226,7 +251,7 @@ scoped.post("/campaigns", handle(async (req, res) => {
     ...data,
     organization: organization(res),
     createdBy: actor(req),
-    executionMode: "dry_run",
+    executionMode: data.executionMode || "dry_run",
     status: "draft",
   });
 
@@ -577,7 +602,7 @@ scoped.delete(
 scoped.post("/campaigns/:id/trigger", handle(async (req, res) => {
   const data = parse(z.object({
     confirmed: z.literal(true),
-    mode: z.literal("dry_run"),
+    mode: z.enum(["dry_run", "live"]),
     requestId: z.string().uuid(),
   }).strict(), req.body);
 
@@ -585,17 +610,16 @@ scoped.post("/campaigns/:id/trigger", handle(async (req, res) => {
   const id = campaignId(req);
   const userId = actor(req);
 
-  const result = await runDryEmailCampaign(
-    org,
-    id,
-    userId,
-    data.requestId
-  );
+  const result = data.mode === "live"
+    ? await queueLiveEmailCampaign(org, id, userId, data.requestId)
+    : await runDryEmailCampaign(org, id, userId, data.requestId);
 
   res.json({
     success: true,
     data: result,
-    message: "Dry run completed. No emails were sent.",
+    message: data.mode === "live"
+      ? "Live campaign queued."
+      : "Dry run completed. No emails were sent.",
   });
 }));
 
@@ -887,7 +911,7 @@ scoped.get("/configuration", handle(async (_req, res) => {
 scoped.post("/campaigns/:id/schedule", handle(async (req, res) => {
   const data = parse(z.object({
     confirmed: z.literal(true),
-    mode: z.literal("dry_run"),
+    mode: z.enum(["dry_run", "live"]),
     scheduledAt: z.string().datetime({ offset: true }),
   }).strict(), req.body);
 
@@ -912,7 +936,7 @@ scoped.post("/campaigns/:id/schedule", handle(async (req, res) => {
       {
         _id: id,
         organization: org,
-        executionMode: "dry_run",
+        executionMode: data.mode,
         status: { $in: editableStatuses },
       },
       {
@@ -933,6 +957,10 @@ scoped.post("/campaigns/:id/schedule", handle(async (req, res) => {
 
     if (!updated) {
       throw new ApiError(409, "Campaign is unavailable for scheduling.");
+    }
+
+    if (data.mode === "live") {
+      await requireLiveEmailConfiguration(org, updated.sender, session);
     }
 
     const total = await EmailCampaignRecipient.countDocuments({
@@ -971,7 +999,7 @@ scoped.post("/campaigns/:id/cancel-schedule", handle(async (req, res) => {
       _id: campaignId(req),
       organization: organization(res),
       status: "scheduled",
-      executionMode: "dry_run",
+      executionMode: { $in: ["dry_run", "live"] },
     },
     {
       $set: {
@@ -995,6 +1023,171 @@ scoped.post("/campaigns/:id/cancel-schedule", handle(async (req, res) => {
   res.json({ success: true, data: campaign });
 }));
 
+
+scoped.get("/suppression", handle(async (req, res) => {
+  const org = organization(res);
+  const page = pageNumber(req);
+
+  const filter = { organization: org };
+
+  const [rows, total] = await Promise.all([
+    EmailSuppression.find(filter)
+      .select("email reason suppressedAt")
+      .sort({ suppressedAt: -1, _id: -1 })
+      .skip((page - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE)
+      .lean(),
+    EmailSuppression.countDocuments(filter),
+  ]);
+
+  res.json({
+    success: true,
+    data: { rows, total, page, pageSize: PAGE_SIZE },
+  });
+}));
+
+scoped.post("/suppression", handle(async (req, res) => {
+  const data = parse(z.object({
+    email: emailSchema,
+    confirmed: z.literal(true),
+  }).strict(), req.body);
+
+  await suppressEmailAddress(
+    organization(res),
+    data.email,
+    "manual"
+  );
+
+  res.json({
+    success: true,
+    message: "Email address suppressed.",
+  });
+}));
+
+
+scoped.post("/campaigns/:id/control", handle(async (req, res) => {
+  const data = parse(z.object({
+    confirmed: z.literal(true),
+    action: z.enum(["pause", "resume", "cancel"]),
+  }).strict(), req.body);
+
+  const org = organization(res);
+  const id = campaignId(req);
+
+  await mongoose.connection.transaction(async session => {
+    const run = await EmailCampaignRun.findOne({
+      organization: org,
+      campaign: id,
+      mode: "live",
+      status: { $in: ["queued", "running", "paused"] },
+    }).sort({ runNumber: -1 }).session(session).lean();
+
+    if (!run) {
+      throw new ApiError(409, "No active live execution.");
+    }
+
+    if (data.action === "pause") {
+      if (!["queued", "running"].includes(run.status)) {
+        throw new ApiError(409, "Campaign is already paused.");
+      }
+
+      await EmailCampaignRun.updateOne(
+        { _id: run._id, organization: org },
+        {
+          $set: {
+            status: "paused",
+            nextExecutionAt: null,
+          },
+        },
+        { session }
+      );
+
+      await EmailCampaign.updateOne(
+        { _id: id, organization: org, status: "running" },
+        { $set: { status: "paused", updatedBy: actor(req) } },
+        { session }
+      );
+
+      return;
+    }
+
+    if (data.action === "resume") {
+      if (run.status !== "paused") {
+        throw new ApiError(409, "Campaign is not paused.");
+      }
+
+      const config = await requireLiveEmailConfiguration(
+        org, run.sender, session
+      );
+
+      if (config.settings.revision !== run.settingsRevision) {
+        throw new ApiError(
+          409,
+          "SMTP settings changed. Cancel and retrigger the campaign."
+        );
+      }
+
+      await EmailCampaignRun.updateOne(
+        { _id: run._id, organization: org },
+        {
+          $set: {
+            status: "running",
+            nextExecutionAt: new Date(),
+            lastError: "",
+          },
+        },
+        { session }
+      );
+
+      await EmailCampaign.updateOne(
+        { _id: id, organization: org, status: "paused" },
+        { $set: { status: "running", updatedBy: actor(req) } },
+        { session }
+      );
+
+      return;
+    }
+
+    const cancelled = await EmailCampaignRunRecipient.updateMany(
+      {
+        organization: org,
+        run: run._id,
+        status: "pending",
+      },
+      { $set: { status: "cancelled" } },
+      { session }
+    );
+
+    await EmailCampaignRun.updateOne(
+      { _id: run._id, organization: org },
+      {
+        $set: {
+          status: "cancelled",
+          completedAt: new Date(),
+          nextExecutionAt: null,
+        },
+        $inc: { cancelledCount: cancelled.modifiedCount },
+      },
+      { session }
+    );
+
+    await EmailCampaign.updateOne(
+      {
+        _id: id,
+        organization: org,
+        status: { $in: ["running", "paused"] },
+      },
+      {
+        $set: {
+          status: "cancelled",
+          updatedBy: actor(req),
+        },
+      },
+      { session }
+    );
+  });
+
+  res.json({ success: true });
+}));
+
 export default router;
-
-

@@ -21,6 +21,7 @@ interface Configuration {
   hasPassword: boolean;
   encryptionConfigured: boolean;
   liveSendingEnabled: boolean;
+  globalLiveAvailable: boolean;
   connectionStatus: string;
   revision: number;
 }
@@ -226,6 +227,7 @@ export default function OrganizationEmailSettings({
           hourlySendLimit: form.hourlySendLimit,
           sendIntervalSeconds: form.sendIntervalSeconds,
           revision: form.revision,
+          liveSendingEnabled: form.liveSendingEnabled,
           password: password || undefined,
           clearPassword,
         }),
@@ -435,7 +437,32 @@ export default function OrganizationEmailSettings({
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <div className="text-sm text-gray-500">
-              Live email delivery: Disabled
+              <label className="flex items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  checked={form.liveSendingEnabled}
+                  disabled={
+                    saving || verifying || testing ||
+                    (!form.liveSendingEnabled && (
+                      !form.globalLiveAvailable ||
+                      form.senderVerificationStatus !== "verified"
+                    ))
+                  }
+                  onChange={e => {
+                    setForm(previous => previous ? {
+                      ...previous,
+                      liveSendingEnabled: e.target.checked,
+                    } : previous);
+                    setDirty(true);
+                  }}
+                />
+                Enable Live Email Sending
+              </label>
+              {!form.globalLiveAvailable && (
+                <p className="mt-1 text-xs text-amber-700">
+                  Live sending is disabled on the server.
+                </p>
+              )}
             </div>
 
             <button
