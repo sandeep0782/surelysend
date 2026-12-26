@@ -1,5 +1,15 @@
 "use client";
 
+import {
+  DynamicCollectionEditor,
+  defaultDynamicCollection,
+} from "./email-dynamic-collection";
+
+import { EmailCatalogRefresh } from "./email-catalog-refresh";
+
+import { EmailProductCollectionPicker } from "./email-product-collection-picker";
+
+
 import { useState } from "react";
 import { EmailMediaPicker } from "./email-media-picker";
 import {
@@ -78,6 +88,9 @@ export function buildMarketingHtml(blocks: EmailDesignBlock[]) {
     let body = "";
 
     switch (block.type) {
+      case "dynamic_collection":
+        body = `<div style="padding:24px;border:1px dashed #008b69;background:#f0fdf4;color:#065f46;"><strong>Dynamic Product Collection</strong><p style="font-size:13px;">${block.dynamicCollection?.productCount || 6} products will be selected at campaign execution.</p></div>`;
+        break;
       case "advanced_card":
         body = renderAdvancedCard(block);
         break;
@@ -104,7 +117,7 @@ export function buildMarketingHtml(blocks: EmailDesignBlock[]) {
             ? `<span style="font-size:13px;color:#888;text-decoration:line-through;margin-right:8px;">${escapeHtml(block.mrp)}</span>`
             : "") +
           `${escapeHtml(block.price)}</p>` +
-          (link
+          (link && !block.hideProductButton
             ? `<a href="${link}" style="display:inline-block;background:${color};color:white;padding:12px 24px;text-decoration:none;">Shop Now</a>`
             : "");
         break;
@@ -173,7 +186,13 @@ export function buildMarketingText(blocks: EmailDesignBlock[]) {
           ...(block.advancedCard?.showButton !== false
             ? [block.advancedCard?.buttonText, block.link] : []),
         ]
-      : [block.content, block.mrp, block.price, block.link])
+      : [
+          block.content,
+          block.mrp,
+          block.price,
+          block.type === "product" && block.hideProductButton
+            ? "" : block.link,
+        ])
       .filter(Boolean).join("\n")
   ).filter(Boolean).join("\n\n");
 }
@@ -203,6 +222,8 @@ export function EmailTemplateBuilder({
         type === "advanced_card" ? "New Collection" : "",
       ...(type === "advanced_card"
         ? {advancedCard: {...defaultAdvancedCard}} : {}),
+      ...(type === "dynamic_collection"
+        ? {dynamicCollection: {...defaultDynamicCollection}} : {}),
       image: "",
       link: "",
       price: "",
@@ -247,7 +268,30 @@ export function EmailTemplateBuilder({
         >
           <Plus size={14}/> Advanced Card
         </button>
+
+        <button
+          type="button"
+          className={button + " border-emerald-500 bg-emerald-50 text-emerald-700"}
+          disabled={blocks.length >= 50}
+          onClick={() => add("dynamic_collection")}
+        >
+          <Plus size={14}/> Dynamic Collection
+        </button>
       </div>
+
+      <EmailCatalogRefresh
+        key={"refresh:" + organizationId}
+        organizationId={organizationId}
+        blocks={blocks}
+        onChange={onChange}
+      />
+
+      <EmailProductCollectionPicker
+        key={"picker:" + organizationId}
+        organizationId={organizationId}
+        blocks={blocks}
+        onChange={onChange}
+      />
 
       {dynamic && (
         <div className="rounded-lg bg-emerald-50 p-3">
@@ -297,7 +341,13 @@ export function EmailTemplateBuilder({
                   onDragEnd={() => setDragged(null)}
                   className="mr-auto cursor-grab text-sm font-semibold capitalize"
                 >
-                  {index + 1}. {block.type === "advanced_card" ? "Advanced Card" : block.type}
+                  {index + 1}. {
+                    block.type === "advanced_card"
+                      ? "Advanced Card"
+                      : block.type === "dynamic_collection"
+                        ? "Dynamic Collection"
+                        : block.type
+                  }
                 </span>
 
                 <button type="button" className={button}
@@ -336,6 +386,15 @@ export function EmailTemplateBuilder({
                 </button>
               </div>
 
+              {block.type === "dynamic_collection" && (
+                <DynamicCollectionEditor
+                  key={organizationId + ":" + block.id}
+                  organizationId={organizationId}
+                  block={block}
+                  onChange={value => update(block.id, value)}
+                />
+              )}
+
               {block.type === "advanced_card" && (
                 <AdvancedCardEditor
                   block={block}
@@ -345,6 +404,7 @@ export function EmailTemplateBuilder({
               )}
 
               {block.type !== "divider" &&
+               block.type !== "dynamic_collection" &&
                block.type !== "advanced_card" && (
                 <textarea
                   className={input}

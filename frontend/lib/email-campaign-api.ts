@@ -140,10 +140,32 @@ export interface EmailAdvancedCard {
 }
 
 export interface EmailDesignBlock {
+  catalogDisplay?: {
+    showPrice: boolean;
+    showMrp: boolean;
+    showDiscount: boolean;
+  };
+  hideProductButton?: boolean;
+  dynamicCollection?: {
+    collectionId: string;
+    productCount: number;
+    columns: 1 | 2 | 3;
+    showPrice: boolean;
+    showMrp: boolean;
+    showDiscount: boolean;
+    showButton: boolean;
+  };
+  catalogProductId?: string;
+  catalogCollectionId?: string;
+  catalogSnapshot?: {
+    sellingPrice: number;
+    mrp: number | null;
+    currency: string;
+  };
   advancedCard?: EmailAdvancedCard;
   id: string;
   type: "heading" | "text" | "image" |
-        "button" | "divider" | "product" | "advanced_card";
+        "button" | "divider" | "product" | "advanced_card" | "dynamic_collection";
   content: string;
   image: string;
   link: string;

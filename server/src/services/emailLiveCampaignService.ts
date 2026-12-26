@@ -1,3 +1,5 @@
+import { renderCatalogEmail } from "./emailCatalogRenderService.js";
+
 import { EmailTemplate } from "../models/EmailCampaignModels";
 
 import mongoose, { Types } from "mongoose";
@@ -106,9 +108,16 @@ export async function queueLiveEmailCampaign(
           );
         }
 
-        campaign.subject = latestTemplate.subject;
-        campaign.html = latestTemplate.html;
-        campaign.text = latestTemplate.text || "";
+        const rendered = await renderCatalogEmail(
+          String(org),
+          latestTemplate,
+          "live",
+          session
+        );
+
+        campaign.subject = rendered.subject;
+        campaign.html = rendered.html;
+        campaign.text = rendered.text;
       }
 
       validateEmailVariables(campaign);

@@ -1,3 +1,9 @@
+import { validateDynamicCollections } from "../services/emailCatalogRenderService.js";
+
+import {
+  validateEmailCatalogProducts,
+} from "../services/emailCatalogValidationService.js";
+
 import {
   queueLiveEmailCampaign,
 } from "../services/emailLiveCampaignService.js";
@@ -792,10 +798,36 @@ const senderInputSchema = z.object({
 const templateInputSchema = z.object({
   templateType: z.enum(["custom", "dynamic"]).default("custom"),
   designBlocks: z.array(z.object({
+    catalogDisplay: z.object({
+      showPrice: z.boolean(),
+      showMrp: z.boolean(),
+      showDiscount: z.boolean(),
+    }).strict().optional(),
+    hideProductButton: z.boolean().optional(),
+    dynamicCollection: z.object({
+      collectionId: z.string().regex(/^[a-fA-F0-9]{24}$/),
+      productCount: z.number().int().min(1).max(24),
+      columns: z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+      ]),
+      showPrice: z.boolean(),
+      showMrp: z.boolean(),
+      showDiscount: z.boolean(),
+      showButton: z.boolean(),
+    }).strict().optional(),
+    catalogProductId: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
+    catalogCollectionId: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
+    catalogSnapshot: z.object({
+      sellingPrice: z.number().min(0),
+      mrp: z.number().min(0).nullable(),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+    }).strict().optional(),
     id: z.string().max(100),
     type: z.enum([
       "heading", "text", "image",
-      "button", "divider", "product", "advanced_card"
+      "button", "divider", "product", "advanced_card", "dynamic_collection"
     ]),
     content: z.string().max(10000),
     image: z.string().max(2000),
@@ -958,6 +990,25 @@ scoped.get("/templates/:id", handle(async (req, res) => {
 
 scoped.post("/templates", handle(async (req, res) => {
   const data = parse(templateInputSchema, req.body);
+  try {
+    await validateEmailCatalogProducts(
+      String(organization(res)),
+      data.designBlocks,
+      "design"
+    );
+      await validateDynamicCollections(
+        String(organization(res)),
+        data.designBlocks || []
+      );
+  } catch (error) {
+    throw new ApiError(
+      400,
+      error instanceof Error
+        ? error.message
+        : "Invalid catalog product references."
+    );
+  }
+
 
   const template = await EmailTemplate.create({
     ...data,
@@ -973,6 +1024,25 @@ scoped.post("/templates", handle(async (req, res) => {
 
 scoped.patch("/templates/:id", handle(async (req, res) => {
   const data = parse(templateInputSchema, req.body);
+  try {
+    await validateEmailCatalogProducts(
+      String(organization(res)),
+      data.designBlocks,
+      "design"
+    );
+      await validateDynamicCollections(
+        String(organization(res)),
+        data.designBlocks || []
+      );
+  } catch (error) {
+    throw new ApiError(
+      400,
+      error instanceof Error
+        ? error.message
+        : "Invalid catalog product references."
+    );
+  }
+
 
   const template = await EmailTemplate.findOneAndUpdate(
     {

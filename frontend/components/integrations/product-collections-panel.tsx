@@ -1,0 +1,871 @@
+"use client";
+
+
+
+import { useEffect, useState } from "react";
+import {
+  Package, Plus, Search, Eye, Pencil,
+  Archive, X, RefreshCw,
+} from "lucide-react";
+
+const input = "w-full rounded-lg border bg-white px-3 py-2 text-sm";
+const button = "inline-flex items-center justify-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50";
+const primary = "inline-flex items-center justify-center gap-2 rounded-lg bg-[#4F46A5] px-4 py-2 text-sm text-white disabled:opacity-50";
+
+const groups = [
+  ["brands", "brand", "Brands"],
+  ["categories", "category", "Categories"],
+  ["colors", "color", "Colors"],
+  ["fabrics", "fabric", "Fabrics"],
+  ["occasions", "occasion", "Occasions"],
+  ["seasons", "season", "Seasons"],
+  ["tags", "tags", "Tags"],
+];
+
+const numericRules = [
+  ["minPrice", "Minimum Price"],
+  ["maxPrice", "Maximum Price"],
+  ["minDiscount", "Minimum Discount %"],
+  ["minInventory", "Minimum Available Inventory"],
+  ["minSalesQuantity", "Minimum Sales Quantity"],
+  ["newArrivalDays", "New Arrivals Within Days"],
+];
+
+function blankForm(): any {
+  return {
+    name: "",
+    description: "",
+    collectionType: "manual",
+    productIds: [],
+    rules: {
+      integrationIds: [],
+      brands: [],
+      categories: [],
+      colors: [],
+      fabrics: [],
+      occasions: [],
+      seasons: [],
+      tags: [],
+      minPrice: null,
+      maxPrice: null,
+      currency: "INR",
+      minDiscount: null,
+      minInventory: null,
+      minSalesQuantity: null,
+      newArrivalDays: null,
+      featuredOnly: false,
+      eligibleOnly: true,
+      stockStatus: "any",
+    },
+    sortBy: "manual",
+    productLimit: 100,
+    coverImage: "",
+    status: "active",
+  };
+}
+
+async function api(
+  path: string,
+  method = "GET",
+  body?: unknown
+): Promise<any> {
+  const response = await fetch("/api/proxy" + path, {
+    method,
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+      ...(body !== undefined
+        ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body !== undefined
+      ? { body: JSON.stringify(body) } : {}),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || data.success === false) {
+    throw new Error(data.message || "Request failed.");
+  }
+
+  return data.data ?? data;
+}
+
+function ProductCard({ product, selected, toggle }: any) {
+  return (
+    <div className={
+      "overflow-hidden rounded-xl border bg-white " +
+      (selected ? "ring-2 ring-indigo-500" : "")
+    }>
+      <div className="relative aspect-[4/3] bg-gray-50">
+        {product.primaryImage?.startsWith("https://") ? (
+          <img
+            src={product.primaryImage}
+            alt={product.title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="size-full object-contain"
+          />
+        ) : (
+          <div className="flex size-full items-center justify-center text-gray-300">
+            <Package size={36} />
+          </div>
+        )}
+
+        {toggle && (
+          <input
+            type="checkbox"
+            aria-label={"Select " + product.title}
+            checked={!!selected}
+            onChange={toggle}
+            className="absolute right-3 top-3 size-5 accent-indigo-600"
+          />
+        )}
+      </div>
+
+      <div className="space-y-1 p-3">
+        <p className="line-clamp-2 text-sm font-medium">
+          {product.title}
+        </p>
+        <p className="text-xs text-gray-500">
+          {product.sku || product.brand || ""}
+        </p>
+        <p className="text-sm font-semibold">
+          {product.currency} {product.sellingPrice}
+        </p>
+        <p className="text-xs text-gray-500">
+          {product.marketingEligible
+            ? "Eligible at last sync"
+            : "Not marketing eligible"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Pager({ page, pages, change, disabled }: any) {
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <button className={button}
+        disabled={disabled || page <= 1}
+        onClick={() => change(page - 1)}>
+        Previous
+      </button>
+      <span className="text-xs text-gray-500">
+        {pages ? page + " / " + pages : "0"}
+      </span>
+      <button className={button}
+        disabled={disabled || page >= pages}
+        onClick={() => change(page + 1)}>
+        Next
+      </button>
+    </div>
+  );
+}
+
+export default function ProductCollectionsPage() {
+  const [organizations, setOrganizations] = useState<any[]>([]);
+  const [org, setOrg] = useState("");
+  const [collections, setCollections] = useState<any[]>([]);
+  const [options, setOptions] = useState<any>({});
+  const [form, setForm] = useState<any>(blankForm);
+  const [editing, setEditing] = useState("");
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [refresh, setRefresh] = useState(0);
+
+  const [listPage, setListPage] = useState(1);
+  const [listPages, setListPages] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [archived, setArchived] = useState(false);
+
+  const [products, setProducts] = useState<any[]>([]);
+  const [productPage, setProductPage] = useState(1);
+  const [productPages, setProductPages] = useState(0);
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+
+  const [preview, setPreview] = useState<any>(null);
+  const [previewId, setPreviewId] = useState("");
+  const [previewName, setPreviewName] = useState("");
+
+  const base = "/product-collections/admin/" + org;
+
+  useEffect(() => {
+    api("/organizations").then(data => {
+      const rows = Array.isArray(data)
+        ? data : data.organizations || data.items || data.data || [];
+
+      const active = rows.filter(
+        (item: any) => !item.status || item.status === "active"
+      );
+
+      setOrganizations(active);
+      setOrg(active[0]?._id || "");
+    }).catch(e => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    if (!org) return;
+    let cancelled = false;
+
+    setCollections([]);
+
+    api(base + "?page=" + listPage +
+      "&limit=25&includeArchived=" + archived)
+      .then(data => {
+        if (!cancelled) {
+          setCollections(data.items || []);
+          setListPages(data.totalPages || 0);
+          setTotal(data.total || 0);
+        }
+      }).catch(e => {
+        if (!cancelled) setError(e.message);
+      });
+
+    return () => { cancelled = true; };
+  }, [org, base, listPage, archived, refresh]);
+
+  useEffect(() => {
+    if (!org) return;
+    let cancelled = false;
+
+    setOptions({});
+
+    api(base + "/options").then(data => {
+      if (!cancelled) setOptions(data);
+    }).catch(e => {
+      if (!cancelled) setError(e.message);
+    });
+
+    return () => { cancelled = true; };
+  }, [org, base, refresh]);
+
+  useEffect(() => {
+    if (!open || !org || form.collectionType !== "manual") return;
+    let cancelled = false;
+
+    setProducts([]);
+
+    const params = new URLSearchParams({
+      page: String(productPage),
+      limit: "24",
+      search: query,
+      eligibleOnly: String(form.rules.eligibleOnly),
+    });
+
+    api(base + "/products?" + params).then(data => {
+      if (!cancelled) {
+        setProducts(data.items || []);
+        setProductPages(data.totalPages || 0);
+      }
+    }).catch(e => {
+      if (!cancelled) setError(e.message);
+    });
+
+    return () => { cancelled = true; };
+  }, [
+    open, org, base, productPage, query,
+    form.collectionType, form.rules.eligibleOnly,
+  ]);
+
+  function update(key: string, value: any) {
+    setForm((v: any) => ({ ...v, [key]: value }));
+  }
+
+  function rule(key: string, value: any) {
+    setForm((v: any) => ({
+      ...v,
+      rules: { ...v.rules, [key]: value },
+    }));
+  }
+
+  function edit(item?: any) {
+    const defaults = blankForm();
+
+    if (item) {
+      for (const key of Object.keys(defaults)) {
+        if (key !== "rules" && item[key] !== undefined) {
+          defaults[key] = item[key];
+        }
+      }
+
+      for (const key of Object.keys(defaults.rules)) {
+        if (item.rules?.[key] !== undefined) {
+          defaults.rules[key] = item.rules[key];
+        }
+      }
+    }
+
+    setForm(defaults);
+    setEditing(item?._id || "");
+    setSearch("");
+    setQuery("");
+    setProductPage(1);
+    setPreview(null);
+    setError("");
+    setNotice("");
+    setOpen(true);
+  }
+
+  function toggle(id: string) {
+    setForm((v: any) => ({
+      ...v,
+      productIds: v.productIds.includes(id)
+        ? v.productIds.filter((x: string) => x !== id)
+        : [...v.productIds, id].slice(0, 5000),
+    }));
+  }
+
+  async function save() {
+    if (!form.name.trim()) {
+      setError("Enter a collection name.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+
+    try {
+      await api(
+        base + (editing ? "/" + editing : ""),
+        editing ? "PATCH" : "POST",
+        form
+      );
+
+      setOpen(false);
+      setPreview(null);
+      setNotice("Collection saved successfully.");
+      setListPage(1);
+      setRefresh(v => v + 1);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function showPreview(id = "", page = 1, name = "") {
+    setBusy(true);
+    setError("");
+
+    try {
+      const suffix = "?page=" + page + "&limit=24";
+
+      const result = id
+        ? await api(base + "/" + id + "/products" + suffix)
+        : await api(base + "/preview" + suffix, "POST", {
+            ...form,
+            name: form.name || "Preview",
+          });
+
+      setPreview(result);
+      setPreviewId(id);
+      setPreviewName(name || form.name || "Collection Preview");
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function archive(item: any) {
+    if (!window.confirm("Archive " + item.name + "?")) return;
+
+    setBusy(true);
+    setError("");
+
+    try {
+      await api(base + "/" + item._id + "/archive", "POST", {});
+      setNotice("Collection archived.");
+      setListPage(1);
+      setRefresh(v => v + 1);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5 p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">
+            Product Collections
+          </h1>
+          <p className="text-sm text-gray-500">
+            Reusable product selections for marketing campaigns.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <select className={input + " !w-auto"}
+            value={org}
+            disabled={busy || open || !!preview}
+            onChange={e => {
+              setOrg(e.target.value);
+              setListPage(1);
+              setError("");
+              setNotice("");
+            }}>
+            {organizations.map(item => (
+              <option key={item._id} value={item._id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+
+          <button className={button} disabled={busy}
+            onClick={() => setRefresh(v => v + 1)}>
+            <RefreshCw size={15} /> Refresh
+          </button>
+
+          <button className={primary} disabled={!org || busy}
+            onClick={() => edit()}>
+            <Plus size={16} /> Create Collection
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {notice && (
+        <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+          {notice}
+        </p>
+      )}
+
+      <div className="flex items-center justify-between rounded-xl border bg-white p-4">
+        <div>
+          <p className="text-xs text-gray-500">Total Collections</p>
+          <p className="text-2xl font-semibold">{total}</p>
+        </div>
+
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={archived}
+            onChange={e => {
+              setArchived(e.target.checked);
+              setListPage(1);
+            }} />
+          Include archived
+        </label>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {collections.map(item => (
+          <div key={item._id}
+            className="space-y-3 rounded-xl border bg-white p-5">
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-indigo-50 p-3 text-indigo-600">
+                <Package size={24} />
+              </div>
+              <div>
+                <h2 className="font-semibold">{item.name}</h2>
+                <p className="text-xs capitalize text-gray-500">
+                  {item.collectionType} · {item.status}
+                </p>
+              </div>
+            </div>
+
+            <p className="line-clamp-2 text-sm text-gray-600">
+              {item.description || "No description"}
+            </p>
+
+            <div className="space-y-1 text-xs text-gray-500">
+              <p>Product limit: {item.productLimit}</p>
+              <p>
+                {item.collectionType === "manual"
+                  ? (item.productIds || []).length + " selected products"
+                  : "Automatically evaluated rules"}
+              </p>
+              <p>
+                {item.rules?.eligibleOnly !== false
+                  ? "Eligible products only"
+                  : "Includes internal preview products"}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button className={button} disabled={busy}
+                onClick={() => showPreview(item._id, 1, item.name)}>
+                <Eye size={14} /> Preview
+              </button>
+
+              <button className={button} disabled={busy}
+                onClick={() => edit(item)}>
+                <Pencil size={14} /> Edit
+              </button>
+
+              {item.status !== "archived" && (
+                <button className={button} disabled={busy}
+                  onClick={() => archive(item)}>
+                  <Archive size={14} /> Archive
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {!collections.length && (
+        <p className="rounded-xl border bg-white p-12 text-center text-sm text-gray-500">
+          No collections to display.
+        </p>
+      )}
+
+      <Pager page={listPage} pages={listPages}
+        change={setListPage} disabled={busy} />
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3">
+          <div role="dialog" aria-modal="true"
+            aria-label="Collection editor"
+            className="flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
+
+            <div className="flex items-center justify-between border-b p-4">
+              <h2 className="text-lg font-semibold">
+                {editing ? "Edit Collection" : "Create Collection"}
+              </h2>
+              <button disabled={busy} aria-label="Close editor"
+                onClick={() => setOpen(false)}>
+                <X size={22} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-5">
+              {error && (
+                <p className="mb-3 text-sm text-red-600">{error}</p>
+              )}
+
+              <fieldset disabled={busy} className="space-y-5">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <label className="space-y-1 text-sm">
+                    Collection Name
+                    <input className={input} value={form.name}
+                      maxLength={150}
+                      onChange={e => update("name", e.target.value)} />
+                  </label>
+
+                  <label className="space-y-1 text-sm">
+                    Collection Type
+                    <select className={input}
+                      value={form.collectionType}
+                      onChange={e => {
+                        const type = e.target.value;
+                        setForm((v: any) => ({
+                          ...v,
+                          collectionType: type,
+                          sortBy: type === "manual" ? "manual" : "newest",
+                        }));
+                      }}>
+                      <option value="manual">Manual Collection</option>
+                      <option value="dynamic">Dynamic Collection</option>
+                    </select>
+                  </label>
+
+                  <label className="space-y-1 text-sm md:col-span-2">
+                    Description
+                    <textarea className={input}
+                      value={form.description}
+                      maxLength={2000}
+                      onChange={e => update("description", e.target.value)} />
+                  </label>
+
+                  <label className="space-y-1 text-sm">
+                    Sort Products
+                    <select className={input} value={form.sortBy}
+                      onChange={e => update("sortBy", e.target.value)}>
+                      {form.collectionType === "manual" && (
+                        <option value="manual">Selection order</option>
+                      )}
+                      <option value="newest">Newest first</option>
+                      <option value="oldest">Oldest first</option>
+                      <option value="price_low">Lowest price</option>
+                      <option value="price_high">Highest price</option>
+                      <option value="discount_high">Highest discount</option>
+                      <option value="bestselling">Bestselling</option>
+                      <option value="inventory_high">Highest inventory</option>
+                    </select>
+                  </label>
+
+                  <label className="space-y-1 text-sm">
+                    Product Limit
+                    <input type="number" min={1} max={5000}
+                      className={input} value={form.productLimit}
+                      onChange={e => update(
+                        "productLimit", Number(e.target.value)
+                      )} />
+                  </label>
+
+                  <label className="space-y-1 text-sm">
+                    Status
+                    <select className={input} value={form.status}
+                      onChange={e => update("status", e.target.value)}>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="archived">Archived</option>
+                    </select>
+                  </label>
+
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox"
+                      checked={form.rules.eligibleOnly}
+                      onChange={e => {
+                        rule("eligibleOnly", e.target.checked);
+                        setProductPage(1);
+                      }} />
+                    Marketing eligible products only
+                  </label>
+                </div>
+
+                {form.collectionType === "manual" ? (
+                  <div className="space-y-4 border-t pt-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-semibold">
+                        Select Products ({form.productIds.length})
+                      </h3>
+
+                      <button className={button}
+                        onClick={() => update("productIds", [])}>
+                        Clear Selection
+                      </button>
+                    </div>
+
+                    <form className="flex gap-2"
+                      onSubmit={e => {
+                        e.preventDefault();
+                        setProductPage(1);
+                        setQuery(search);
+                      }}>
+                      <input className={input}
+                        placeholder="Search product, SKU or brand"
+                        value={search}
+                        onChange={e => setSearch(e.target.value)} />
+                      <button className={button} type="submit">
+                        <Search size={15} /> Search
+                      </button>
+                    </form>
+
+                    <button className={button}
+                      onClick={() => update(
+                        "productIds",
+                        [...new Set([
+                          ...form.productIds,
+                          ...products.map(p => p._id),
+                        ])].slice(0, 5000)
+                      )}>
+                      Select All on This Page
+                    </button>
+
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                      {products.map(product => (
+                        <ProductCard key={product._id}
+                          product={product}
+                          selected={form.productIds.includes(product._id)}
+                          toggle={() => toggle(product._id)} />
+                      ))}
+                    </div>
+
+                    {!products.length && (
+                      <p className="py-5 text-center text-sm text-gray-500">
+                        No matching products. Disable eligible-only filtering
+                        to include draft products for internal preparation.
+                      </p>
+                    )}
+
+                    <Pager page={productPage} pages={productPages}
+                      change={setProductPage} disabled={busy} />
+                  </div>
+                ) : (
+                  <div className="space-y-4 border-t pt-5">
+                    <h3 className="font-semibold">
+                      Dynamic Selection Rules
+                    </h3>
+
+                    <p className="text-xs text-gray-500">
+                      All configured rule groups must match.
+                      Multiple values in a group match any selected value.
+                    </p>
+
+                    <div className="grid gap-4 md:grid-cols-3">
+                      {groups.map(([key, source, label]) => (
+                        <div key={key} className="space-y-2">
+                          <p className="text-sm font-medium">{label}</p>
+                          <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border p-2">
+                            {Array.from(new Set<string>([
+                              ...(options[source] || []),
+                              ...(form.rules[key] || []),
+                            ])).map(value => (
+                              <label key={value}
+                                className="flex items-center gap-2 text-xs">
+                                <input type="checkbox"
+                                  checked={form.rules[key].includes(value)}
+                                  onChange={e => rule(
+                                    key,
+                                    e.target.checked
+                                      ? [...form.rules[key], value].slice(0, 100)
+                                      : form.rules[key].filter(
+                                          (x: string) => x !== value
+                                        )
+                                  )} />
+                                {value}
+                              </label>
+                            ))}
+                            {!options[source]?.length &&
+                             !form.rules[key]?.length && (
+                              <p className="text-xs text-gray-400">
+                                No values available
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">
+                          Website Integrations
+                        </p>
+                        <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border p-2">
+                          {(options.integrations || []).map((item: any) => (
+                            <label key={item._id}
+                              className="flex items-center gap-2 text-xs">
+                              <input type="checkbox"
+                                checked={form.rules.integrationIds.includes(item._id)}
+                                onChange={e => rule(
+                                  "integrationIds",
+                                  e.target.checked
+                                    ? [...form.rules.integrationIds, item._id]
+                                    : form.rules.integrationIds.filter(
+                                        (x: string) => x !== item._id
+                                      )
+                                )} />
+                              {item.name}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      {numericRules.map(([key, label]) => (
+                        <label key={key} className="space-y-1 text-sm">
+                          {label}
+                          <input type="number"
+                            min={key === "newArrivalDays" ? 1 : 0}
+                            max={key === "minDiscount" ? 100 : undefined}
+                            step={key === "newArrivalDays" ? 1 : "any"}
+                            className={input}
+                            value={form.rules[key] ?? ""}
+                            onChange={e => rule(
+                              key,
+                              e.target.value === ""
+                                ? null : Number(e.target.value)
+                            )} />
+                        </label>
+                      ))}
+
+                      <label className="space-y-1 text-sm">
+                        Price Currency
+                        <input className={input}
+                          maxLength={3} value={form.rules.currency}
+                          onChange={e => rule(
+                            "currency", e.target.value.toUpperCase()
+                          )} />
+                      </label>
+
+                      <label className="space-y-1 text-sm">
+                        Stock Status
+                        <select className={input}
+                          value={form.rules.stockStatus}
+                          onChange={e => rule("stockStatus", e.target.value)}>
+                          <option value="any">Any</option>
+                          <option value="in_stock">In stock</option>
+                          <option value="out_of_stock">Out of stock</option>
+                          <option value="unknown">Unknown</option>
+                        </select>
+                      </label>
+
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox"
+                          checked={form.rules.featuredOnly}
+                          onChange={e => rule("featuredOnly", e.target.checked)} />
+                        Featured products only
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </fieldset>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t p-4">
+              <button className={button} disabled={busy}
+                onClick={() => showPreview()}>
+                <Eye size={15} /> Preview Collection
+              </button>
+              <button className={primary} disabled={busy}
+                onClick={save}>
+                {busy ? "Please wait..." : "Save Collection"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {preview && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3">
+          <div role="dialog" aria-modal="true"
+            aria-label="Collection preview"
+            className="flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white">
+
+            <div className="flex items-center justify-between border-b p-4">
+              <div>
+                <h2 className="font-semibold">{previewName}</h2>
+                <p className="text-sm text-gray-500">
+                  {preview.total} products in collection
+                  {typeof preview.matchedCount === "number" &&
+                    " · " + preview.matchedCount + " matched"}
+                </p>
+              </div>
+              <button disabled={busy} aria-label="Close preview"
+                onClick={() => setPreview(null)}>
+                <X size={22} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-4">
+              {error && (
+                <p className="text-sm text-red-600">{error}</p>
+              )}
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {(preview.items || []).map((product: any) => (
+                  <ProductCard key={product._id} product={product} />
+                ))}
+              </div>
+
+              {!preview.items?.length && (
+                <p className="p-10 text-center text-sm text-gray-500">
+                  No products match this collection.
+                </p>
+              )}
+            </div>
+
+            <div className="border-t p-4">
+              <Pager page={preview.page}
+                pages={preview.totalPages}
+                disabled={busy}
+                change={(page: number) => showPreview(
+                  previewId, page, previewName
+                )} />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

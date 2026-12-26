@@ -2,6 +2,7 @@
 
 import { Mail as EmailCampaignNavIcon } from "lucide-react";
 
+import { Package, Plug } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -63,6 +64,16 @@ const workspaceItems = [
     icon: ContactRound,
   },
   {
+    title: "Master Product Catalog",
+    href: "/admin/product-catalog",
+    icon: Package,
+  },
+  {
+    title: "Product Collections",
+    href: "/admin/product-collections",
+    icon: Package,
+  },
+  {
     title: "WhatsApp Templates",
     href: "/admin/templates",
     icon: FileText,
@@ -85,6 +96,11 @@ const voiceItems = [
     href: "/admin/email-campaigns",
     icon: EmailCampaignNavIcon,
   },
+  {
+    title: "Marketing Strategies",
+    href: "/admin/marketing-strategies",
+    icon: EmailCampaignNavIcon,
+  },
 ];
 
 const systemItems = [
@@ -92,6 +108,11 @@ const systemItems = [
     title: "Settings",
     href: "/admin/settings",
     icon: Settings,
+  },
+  {
+    title: "Integrations",
+    href: "/admin/integrations",
+    icon: Plug,
   },
   {
     title: "Support Tickets",

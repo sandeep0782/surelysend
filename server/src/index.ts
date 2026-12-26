@@ -1,3 +1,6 @@
+import marketingProductCollectionRoutes from "./routes/marketingProductCollectionRoutes.js";
+import { startProductIntegrationSyncWorker } from "./services/productIntegrationSyncWorker.js";
+import productIntegrationRoutes from "./routes/productIntegrationRoutes.js";
 import {
   startLiveEmailCampaignWorker,
 } from "./services/emailLiveCampaignWorker.js";
@@ -48,6 +51,8 @@ import metaOnboardingRoutes from "./routes/metaOnboardingRoutes.js";
 import voiceAgentRoutes from "./routes/voiceAgentRoutes.js";
 import voiceCampaignRoutes from "./routes/voiceCampaignRoutes.js";
 import emailCampaignRoutes from "./routes/emailCampaignRoutes.js";
+import emailMarketingStrategyRoutes from "./routes/emailMarketingStrategyRoutes.js";
+import { startEmailMarketingStrategyWorker } from "./services/emailMarketingStrategyWorker.js";
 import voiceCallRoutes from "./routes/voiceCallRoutes.js";
 import plivoWebhookRoutes from "./routes/plivoWebhookRoutes.js";
 
@@ -157,6 +162,9 @@ app.use("/api/email-media", express.static(emailMediaRoot(), {
 }));
 
 app.use("/api/email-campaigns", emailCampaignRoutes);
+app.use("/api/email-marketing-strategies", emailMarketingStrategyRoutes);
+app.use("/api/product-integrations", productIntegrationRoutes);
+app.use("/api/product-collections", marketingProductCollectionRoutes);
 app.use("/api/email-unsubscribe", emailUnsubscribeRoutes);
 app.use("/api/voice-calls", voiceCallRoutes);
 // ============================================
@@ -177,6 +185,7 @@ app.use((_req, res) => {
 async function startServer() {
   try {
     await connectDB();
+  startProductIntegrationSyncWorker();
 
     // Allow API-only development and maintenance processes.
     if (process.env.CAMPAIGN_WORKER_ENABLED !== "false") {
@@ -198,6 +207,7 @@ async function startServer() {
 
     startEmailCampaignWorker();
     startLiveEmailCampaignWorker();
+    startEmailMarketingStrategyWorker();
 
     const server = app.listen(PORT, HOST, () => {
       console.log(`SurelySend API running at http://${HOST}:${PORT}`);
