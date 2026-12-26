@@ -964,6 +964,10 @@ function ContactPanel({ organizationId, campaign }: {
   const [notice, setNotice] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [emails, setEmails] = useState("");
+  const [csvContacts, setCsvContacts] = useState<
+    { email: string; name: string }[]
+  >([]);
+  const [csvName, setCsvName] = useState("");
   const [consentSource, setConsentSource] = useState("");
   const [confirmed, setConfirmed] = useState(false);
 
@@ -1041,28 +1045,176 @@ function ContactPanel({ organizationId, campaign }: {
     }
   }
 
+  async function readEmailCsv(file: File) {
+    setError("");
+    setCsvContacts([]);
+    setCsvName("");
+
+    try {
+      if (file.size > 1024 * 1024) {
+        throw new Error("Maximum CSV file size is 1 MB.");
+      }
+
+      const text = (await file.text()).replace(/^\uFEFF/, "");
+      const rows: string[][] = [];
+      let row: string[] = [];
+      let cell = "";
+      let quoted = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+
+        if (ch === '"') {
+          if (quoted && text[i + 1] === '"') {
+            cell += '"';
+            i++;
+          } else {
+            quoted = !quoted;
+          }
+        } else if (ch === "," && !quoted) {
+          row.push(cell.trim());
+          cell = "";
+        } else if ((ch === "\n" || ch === "\r") && !quoted) {
+          if (ch === "\r" && text[i + 1] === "\n") i++;
+          row.push(cell.trim());
+          if (row.some(Boolean)) rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += ch;
+        }
+      }
+
+      if (quoted) {
+        throw new Error("Invalid CSV: unmatched quotation mark.");
+      }
+
+      row.push(cell.trim());
+      if (row.some(Boolean)) rows.push(row);
+
+      if (!rows.length) {
+        throw new Error("The CSV file is empty.");
+      }
+
+      const headers = rows[0].map(value =>
+        value.trim().toLowerCase().replace(/[\s_-]+/g, "")
+      );
+
+      const emailIndex = headers.findIndex(value =>
+        ["email", "emailaddress", "emailid"].includes(value)
+      );
+
+      const nameIndex = headers.findIndex(value =>
+        ["name", "customername", "fullname"].includes(value)
+      );
+
+      if (emailIndex < 0) {
+        throw new Error("CSV must contain an email column.");
+      }
+
+      const contacts = rows.slice(1).map(values => ({
+        email: (values[emailIndex] || "").trim().toLowerCase(),
+        name: nameIndex >= 0 ? (values[nameIndex] || "").trim() : "",
+      })).filter(item => item.email);
+
+      if (!contacts.length) {
+        throw new Error("No email addresses found in the CSV.");
+      }
+
+      if (contacts.length > 1000) {
+        throw new Error("Maximum 1000 contacts per import.");
+      }
+
+      setCsvContacts(contacts);
+      setCsvName(file.name);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
   async function importEmails(event: FormEvent) {
     event.preventDefault();
-    if (!confirmed || saving) return;
+    if (!confirmed || saving || !canEdit) return;
 
     setSaving(true);
     setError("");
 
     try {
-      const contacts = emails.split(/\r?\n/)
-        .map(email => email.trim())
+      const manual = emails.split(/[\s,;]+/)
+        .map(email => email.trim().toLowerCase())
         .filter(Boolean)
         .map(email => ({ email, name: "" }));
+
+      const contacts = [...new Map(
+        [...manual, ...csvContacts].map(item => [
+          item.email.toLowerCase(), item
+        ])
+      ).values()];
+
+      if (!contacts.length) {
+        throw new Error("Enter email addresses or upload a CSV file.");
+      }
+
+      if (contacts.length > 1000) {
+        throw new Error("Maximum 1000 contacts per import.");
+      }
+
+      const invalid = contacts.find(item =>
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.email) ||
+        item.email.length > 254 ||
+        item.name.length > 150
+      );
+
+      if (invalid) {
+        throw new Error("Invalid contact: " + invalid.email);
+      }
 
       const result = await emailRequest<{
         imported: number;
         existing: number;
         suppressed: number;
+        ineligible: number;
+        contactIds: string[];
       }>(organizationId, "/audience/import", emailMutation("POST", {
         contacts, consentSource, confirmedEmailPermission: true,
       }));
 
-      setNotice(`${result.imported} imported, ${result.existing} already existing, ${result.suppressed} suppressed.`);
+      let added = 0;
+
+      if (campaign && result.contactIds.length) {
+        try {
+          const membership = await emailRequest<{ added: number }>(
+            organizationId,
+            "/campaigns/" + campaign._id + "/recipients",
+            emailMutation("POST", {
+              source: "audience",
+              contactIds: result.contactIds,
+            })
+          );
+
+          added = membership.added;
+        } catch (err) {
+          setVersion(v => v + 1);
+          throw new Error(
+            "Contacts saved, but campaign assignment failed: " +
+            errorText(err) + ". You can retry safely."
+          );
+        }
+      }
+
+      setNotice(
+        (campaign ? `${added} campaign recipients added. ` : "") +
+        `${result.imported} new contacts saved, ` +
+        `${result.existing} existing, ` +
+        `${result.suppressed} suppressed, ` +
+        `${result.ineligible} ineligible.`
+      );
+
+      setCsvContacts([]);
+      setCsvName("");
+      setSelected([]);
+      setSearch("");
+      setRecipientPage(1);
       setImportOpen(false);
       setEmails("");
       setConfirmed(false);
@@ -1088,8 +1240,8 @@ function ContactPanel({ organizationId, campaign }: {
             setSelected([]);
             setPage(1);
           }}>
-          <option value="shared">Existing contacts</option>
-          <option value="audience">Email-only contacts</option>
+          <option value="shared">Master Contacts</option>
+          <option value="audience">Email Contacts</option>
         </select>
         <input placeholder="Search name or email" className={input + " max-w-xs"}
           value={search} onChange={e => {
@@ -1097,9 +1249,17 @@ function ContactPanel({ organizationId, campaign }: {
             setPage(1);
             setSelected([]);
           }} />
-        {!campaign && <button className={primary} onClick={() => setImportOpen(true)}>
-          <Plus size={16} /> Import Emails
-        </button>}
+        <button
+          type="button"
+          className={primary}
+          disabled={!canEdit || saving}
+          onClick={() => {
+            setError("");
+            setImportOpen(true);
+          }}
+        >
+          <Plus size={16} /> Add Emails / Import CSV
+        </button>
         {campaign && <button className={primary}
           disabled={saving || !selected.length || !canEdit}
           onClick={() => void addRecipients()}>
@@ -1109,7 +1269,29 @@ function ContactPanel({ organizationId, campaign }: {
 
       <div className={"grid gap-4 " + (campaign ? "lg:grid-cols-2" : "")}>
         <section className="rounded-xl border bg-white p-4">
-          <h3 className="mb-3 font-semibold">Eligible Contacts</h3>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="font-semibold">Eligible Contacts</h3>
+            {campaign && (
+              <button
+                type="button"
+                className={secondary}
+                disabled={!canEdit || saving || !data?.contacts.length}
+                onClick={() => {
+                  const ids = data?.contacts.map(item => item._id) || [];
+                  setSelected(current =>
+                    ids.every(id => current.includes(id))
+                      ? current.filter(id => !ids.includes(id))
+                      : [...new Set([...current, ...ids])]
+                  );
+                }}
+              >
+                {data?.contacts.length &&
+                  data.contacts.every(item => selected.includes(item._id))
+                  ? "Deselect Page"
+                  : "Select All on Page"}
+              </button>
+            )}
+          </div>
           <div className="divide-y divide-gray-100">
             {data?.contacts.map(contact => (
               <label key={contact._id} className="flex items-center gap-3 py-3 text-sm">
@@ -1161,13 +1343,78 @@ function ContactPanel({ organizationId, campaign }: {
         if (!saving) setImportOpen(open);
       }}>
         <DialogContent className="sm:max-w-xl">
-          <DialogTitle>Import Email Contacts</DialogTitle>
-          <DialogDescription>Paste one email address per line.</DialogDescription>
+          <DialogTitle>
+            {campaign ? "Add Campaign Recipients" : "Import Email Contacts"}
+          </DialogTitle>
+          <DialogDescription>
+            Paste email addresses or upload a CSV.
+            {campaign && " Eligible contacts will be added directly to this campaign."}
+          </DialogDescription>
 
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
           <form onSubmit={importEmails} className="space-y-4">
-            <textarea rows={8} required className={input}
+            <div className="space-y-2 rounded-xl border bg-gray-50 p-3">
+              <p className="text-sm font-medium">Import CSV File</p>
+
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className={input}
+                disabled={saving}
+                onChange={event => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void readEmailCsv(file);
+                }}
+              />
+
+              <p className="text-xs text-gray-500">
+                CSV columns: email, name (optional).
+                Maximum 1000 contacts per import.
+              </p>
+
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => {
+                  const url = URL.createObjectURL(new Blob(
+                    ["email,name\\ncustomer@example.com,Customer\\n".replace(/\\n/g, "\n")],
+                    { type: "text/csv" }
+                  ));
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = "email-contacts-sample.csv";
+                  link.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }}
+              >
+                Download Sample CSV
+              </button>
+
+              {csvName && (
+                <div className="flex items-center justify-between text-sm text-emerald-700">
+                  <span>{csvName} — {csvContacts.length} contacts</span>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      setCsvContacts([]);
+                      setCsvName("");
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <p className="text-sm font-medium">Or paste email addresses</p>
+            <p className="text-xs text-gray-500">
+              Separate addresses with commas, spaces or new lines.
+            </p>
+
+            <textarea rows={5} className={input}
               placeholder="customer@example.com"
               value={emails} onChange={e => setEmails(e.target.value)} />
 

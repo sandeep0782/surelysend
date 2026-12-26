@@ -481,12 +481,21 @@ scoped.post("/audience/import", handle(async (req, res) => {
     imported = result.upsertedCount;
   }
 
+  const eligible = await EmailAudienceContact.find({
+    organization: org,
+    email: { $in: allowed.map(item => item.email) },
+    emailOptedIn: true,
+    isActive: true,
+  }).select("_id").lean();
+
   res.json({
     success: true,
     data: {
       imported,
       existing: allowed.length - imported,
       suppressed: unique.length - allowed.length,
+      ineligible: allowed.length - eligible.length,
+      contactIds: eligible.map(item => String(item._id)),
     },
   });
 }));
