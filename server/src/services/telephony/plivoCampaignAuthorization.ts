@@ -25,15 +25,10 @@ export async function authorizePlivoCampaignContact(
     throw new Error("Live telephone campaigns are disabled.");
   }
 
-  const destination =
-    process.env.PLIVO_TEST_TO_NUMBER?.trim() || "";
+  const destination = "+" + input.snapshotPhoneNumber;
 
   if (!/^\+91[0-9]{10}$/.test(destination)) {
-    throw new Error("Authorized pilot number is not configured.");
-  }
-
-  if (input.snapshotPhoneNumber !== destination.slice(1)) {
-    throw new Error("Contact is outside the authorized pilot.");
+    throw new Error("Select a contact with a valid Indian telephone number.");
   }
 
   for (const id of [input.organizationId, input.contactId]) {

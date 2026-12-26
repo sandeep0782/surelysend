@@ -121,6 +121,11 @@ export async function submitReservedPlivoCall(
       callId: String(call._id),
       to: call.toNumber,
       maxDurationSeconds: call.maxDurationSeconds,
+      campaignPilot: Boolean(
+        filter.campaign &&
+        filter.run &&
+        filter.runRecipient
+      ),
     });
 
     await VoiceCall.updateOne(

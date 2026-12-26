@@ -4,6 +4,7 @@ interface PlivoOutboundInput {
   callId: string;
   to: string;
   maxDurationSeconds: number;
+  campaignPilot?: boolean;
 }
 
 interface PlivoCreateCallResponse {
@@ -34,12 +35,19 @@ export async function createPlivoOutboundCall(
     throw new Error("Invalid Plivo caller number.");
   }
 
-  if (
-    !allowedNumber ||
-    input.to !== allowedNumber ||
-    !/^\+91[0-9]{10}$/.test(input.to)
-  ) {
-    throw new Error("Destination is not authorized for testing.");
+  if (!/^\+91[0-9]{10}$/.test(input.to)) {
+    throw new Error("Invalid Indian destination number.");
+  }
+
+  if (input.campaignPilot) {
+    if (
+      process.env.PLIVO_LIVE_CAMPAIGNS_ENABLED !== "true" ||
+      process.env.VOICE_TELEPHONE_CAMPAIGNS_ENABLED !== "true"
+    ) {
+      throw new Error("Live telephone campaigns are disabled.");
+    }
+  } else if (!allowedNumber || input.to !== allowedNumber) {
+    throw new Error("Destination is not authorized for individual testing.");
   }
 
   if (!/^[a-f0-9]{24}$/i.test(input.callId)) {
