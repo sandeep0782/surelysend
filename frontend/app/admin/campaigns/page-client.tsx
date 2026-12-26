@@ -1,5 +1,7 @@
 "use client";
 
+import { Users as CampaignRecipientsIcon } from "lucide-react";
+
 import {
   BarChart3,
   Pencil,
@@ -406,14 +408,7 @@ export default function CampaignsPage({
             Refresh
           </button>
 
-          {!organizationMode && (
-            <Link
-              href="/admin/campaigns/recipients"
-              className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
-            >
-              Manage Recipients
-            </Link>
-          )}
+
 
           {(!organizationMode || canManageOrganizationCampaigns) && (
             <Link
@@ -549,6 +544,20 @@ export default function CampaignsPage({
 
                     <td className="min-w-[190px] p-4">
                       <div className="flex flex-nowrap items-center gap-2">
+                          {!organizationMode && (
+                            <Link
+                              href={
+                                "/admin/campaigns/recipients?campaignId=" +
+                                encodeURIComponent(campaign._id)
+                              }
+                              title="Manage Recipients"
+                              aria-label="Manage Recipients"
+                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border hover:bg-muted"
+                            >
+                              <CampaignRecipientsIcon size={16} />
+                            </Link>
+                          )}
+
 
                         {(!organizationMode || canManageOrganizationCampaigns) &&
                           campaign.senderType === "qr-session" &&

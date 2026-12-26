@@ -94,31 +94,77 @@ function CampaignRecipientsContent({
 
 
   useEffect(() => {
+    let cancelled = false;
+
+    setCampaignId("");
+    setCampaigns([]);
+    setError("");
+
+    if (!requestedCampaignId) {
+      setError("Open a campaign from the Campaigns table.");
+      return;
+    }
+
     const loadCampaigns = organizationMode
       ? fetch("/api/proxy/organization-campaigns", {
           credentials: "include",
           cache: "no-store",
         }).then(async (response) => {
           const result = await response.json();
+
           if (!response.ok) {
             throw new Error(result.message || "Unable to load campaigns");
           }
+
           return result as { campaigns: Campaign[] };
         })
       : campaignApi.list();
 
-    loadCampaigns.then((result) => {
-      setCampaigns(result.campaigns);
-      if (result.campaigns.length) {
-        setCampaignId(
-          organizationMode && fixedCampaignId
-            ? (result.campaigns.find((c) => c._id === fixedCampaignId)?._id || "")
-            : (result.campaigns.find((c) => c._id === requestedCampaignId)?._id
-                || result.campaigns[0]._id)
-        );
+    loadCampaigns.then(async result => {
+      let campaign = result.campaigns.find(
+        item => item._id === requestedCampaignId
+      );
+
+
+      if (!campaign && !organizationMode) {
+        const detail = await campaignApi.getCampaign(requestedCampaignId);
+
+        function findCampaign(value: unknown): Campaign | undefined {
+          if (!value || typeof value !== "object") return undefined;
+
+          const item = value as Record<string, unknown>;
+
+          if (item._id === requestedCampaignId) {
+            return item as unknown as Campaign;
+          }
+
+          return findCampaign(item.campaign) ||
+            findCampaign(item.data);
+        }
+
+        campaign = findCampaign(detail);
       }
-    }).catch((err) => setError(err.message));
-  }, []);
+
+      if (cancelled) return;
+
+      if (!campaign) {
+        setError("The selected campaign is unavailable.");
+        return;
+      }
+
+      setCampaigns([campaign]);
+      setCampaignId(campaign._id);
+
+    }).catch(err => {
+      if (!cancelled) {
+        setError(err.message || "Unable to load campaign.");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedCampaignId, organizationMode]);
 
   async function loadRecipients(id: string, pageNumber = 1) {
     const result = await recipientApi.list(id, pageNumber);
@@ -138,7 +184,10 @@ function CampaignRecipientsContent({
     loadRecipients(campaignId, 1).catch((err) => setError(err.message));
   }, [campaignId]);
 
-  const selectedCampaign = campaigns.find((c) => c._id === campaignId);
+  const selectedCampaign = campaigns.find(
+    c => c._id === campaignId &&
+         c._id === requestedCampaignId
+  );
   const canManageRecipients = !organizationMode ||
     (organizationCanWrite && selectedCampaign?.status === "draft");
 
@@ -486,22 +535,45 @@ function CampaignRecipientsContent({
     }
   }
 
+  if (!selectedCampaign) {
+    return (
+      <div className="w-full space-y-4 p-6">
+        <h1 className="text-2xl font-bold">Campaign Recipients</h1>
+
+        <div className="rounded-lg border p-6 text-sm">
+          {error || "Loading selected campaign..."}
+        </div>
+
+        <a
+          href={organizationMode ? "/dashboard/campaigns" : "/admin/campaigns"}
+          className="text-sm font-medium text-indigo-600"
+        >
+          ← Back to Campaigns
+        </a>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full space-y-6 p-6">
-      <h1 className="text-2xl font-bold">Campaign Recipients</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Campaign Recipients</h1>
 
-      <select
-        className="w-full rounded-md border bg-background p-3"
-        disabled={organizationMode && Boolean(fixedCampaignId)}
-        value={campaignId}
-        onChange={(e) => setCampaignId(e.target.value)}
-      >
-        {campaigns.map((campaign) => (
-          <option key={campaign._id} value={campaign._id}>
-            {campaign.name || campaign._id} — {campaign.status}
-          </option>
-        ))}
-      </select>
+        {campaignId && (
+          <div className="flex justify-end">
+            <a
+              href={
+                organizationMode
+                  ? `/dashboard/campaigns/${campaignId}`
+                  : `/admin/campaigns/${campaignId}`
+              }
+              className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
+            >
+              Next →
+            </a>
+          </div>
+        )}
+      </div>
 
       {canManageRecipients && consentContact && (
         <section className="space-y-3 rounded-lg border p-5">
@@ -544,20 +616,6 @@ function CampaignRecipientsContent({
         </section>
       )}
 
-      {campaignId && (
-        <div className="flex justify-end">
-          <a
-            href={
-              organizationMode
-                ? `/dashboard/campaigns/${campaignId}`
-                : `/admin/campaigns/${campaignId}`
-            }
-            className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
-          >
-            Next →
-          </a>
-        </div>
-      )}
 
       {/* Master Contacts Selection */}
       <section className="space-y-4 rounded-lg border p-5">

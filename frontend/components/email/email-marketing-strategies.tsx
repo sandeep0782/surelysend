@@ -132,6 +132,22 @@ export default function EmailMarketingStrategies() {
   const [form, setForm] = useState<Form>(emptyForm);
   const [dates, setDates] = useState<string[]>([]);
 
+  const senderOptions: Item[] = options.senders || [];
+
+  const verifiedSenders = senderOptions.filter(row =>
+    row.verificationStatus === "verified" &&
+    row.enabled !== false
+  );
+
+  const chosenSender = senderOptions.find(
+    row => String(row._id) === form.sender
+  );
+
+  const showSenderInContent =
+    !chosenSender ||
+    verifiedSenders.length !== 1 ||
+    chosenSender.verificationStatus !== "verified";
+
   const [contacts, setContacts] = useState<Item[]>([]);
   const [contactPage, setContactPage] = useState(1);
   const [contactPages, setContactPages] = useState(1);
@@ -274,6 +290,42 @@ export default function EmailMarketingStrategies() {
     setDates([]);
   }
 
+
+  useEffect(() => {
+    if (
+      !editorOpen ||
+      !organizationId ||
+      busy ||
+      !form.name.trim() ||
+      !form.collection ||
+      !form.template ||
+      !form.sender ||
+      (form.audienceType === "selected" && !form.contactIds.length) ||
+      (form.frequency === "once" && !form.startAt) ||
+      (form.frequency === "weekly" && !form.weekdays.length)
+    ) return;
+
+    let active = true;
+
+    const timer = setTimeout(async () => {
+      try {
+        const result = await request(
+        base + "/preview-schedule",
+        "POST",
+        payload(form)
+      );
+        if (active) setDates(result.dates || []);
+      } catch {
+        // The manual preview remains available for validation details.
+      }
+    }, 700);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [editorOpen, organizationId, base, form, busy]);
+
   function openEditor(row?: Item) {
     setError("");
     setNotice("");
@@ -298,7 +350,13 @@ export default function EmailMarketingStrategies() {
       setForm(next);
       setEditingId(String(row._id));
     } else {
-      setForm(emptyForm());
+      const next = emptyForm();
+
+      if (verifiedSenders.length === 1) {
+        next.sender = String(verifiedSenders[0]._id);
+      }
+
+      setForm(next);
       setEditingId("");
     }
 
@@ -634,41 +692,25 @@ export default function EmailMarketingStrategies() {
                 </p>
               )}
 
-              <section className="space-y-3">
-                <h3 className="font-semibold">Strategy Details</h3>
 
-                <div className="grid gap-3 md:grid-cols-2">
-                  <label className="space-y-1 text-sm">
-                    <span>Strategy Name</span>
-                    <input className={field} maxLength={150}
-                      value={form.name}
-                      onChange={e => update("name", e.target.value)}/>
-                  </label>
+              {/* Campaign content */}
+              <section className="space-y-4">
+                <h3 className="font-semibold">
+                  Campaign Content
+                </h3>
 
-                  <label className="space-y-1 text-sm">
-                    <span>Strategy Type</span>
-                    <select className={field} value={form.strategyType}
-                      onChange={e => update("strategyType", e.target.value)}>
-                      {strategyTypes.map(type => (
-                        <option key={type} value={type}>
-                          {readable(type)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+                <label className="block space-y-1 text-sm">
+                  <span>Strategy Name</span>
+                  <input
+                    className={field}
+                    maxLength={150}
+                    placeholder="e.g. Weekly New Arrivals"
+                    value={form.name}
+                    onChange={e => update("name", e.target.value)}
+                  />
+                </label>
 
-                <textarea className={field}
-                  placeholder="Strategy description"
-                  maxLength={2000}
-                  value={form.description}
-                  onChange={e => update("description", e.target.value)}/>
-              </section>
-
-              <section className="space-y-3 border-t pt-4">
-                <h3 className="font-semibold">Campaign Content</h3>
-
-                <div className="grid gap-3 md:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
                     <span>Product Collection</span>
                     <select className={field} value={form.collection}
@@ -683,8 +725,10 @@ export default function EmailMarketingStrategies() {
                   </label>
 
                   <label className="space-y-1 text-sm">
-                    <span>Dynamic Email Template</span>
-                    <select className={field} value={form.template}
+                    <span>Email Template</span>
+                    <select className={field}
+                      value={form.template}
+                      disabled={!form.collection}
                       onChange={e => update("template", e.target.value)}>
                       <option value="">Select template</option>
                       {compatibleTemplates.map((row: Item) => (
@@ -694,120 +738,189 @@ export default function EmailMarketingStrategies() {
                       ))}
                     </select>
                   </label>
-
-                  <label className="space-y-1 text-sm">
-                    <span>Email Sender</span>
-                    <select className={field} value={form.sender}
-                      onChange={e => update("sender", e.target.value)}>
-                      <option value="">Select sender</option>
-                      {(options.senders || []).map((row: Item) => (
-                        <option key={row._id} value={row._id}>
-                          {row.fromEmail} ({row.verificationStatus})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
                 </div>
 
-                {form.collection && !compatibleTemplates.length && (
-                  <p className="text-xs text-amber-700">
-                    Create a dynamic email template linked to this collection first.
+                {showSenderInContent && (
+                  <label className="block space-y-1 text-sm">
+  <span>Email Sender</span>
+  <select className={field} value={form.sender}
+    onChange={e => update("sender", e.target.value)}>
+    <option value="">Select sender</option>
+    {senderOptions.map(row => (
+      <option key={row._id} value={row._id}>
+        {row.fromEmail} ({row.verificationStatus})
+      </option>
+    ))}
+  </select>
+</label>
+                )}
+
+                {!showSenderInContent && chosenSender && (
+                  <p className="text-xs text-gray-500">
+                    Sender: {chosenSender.fromEmail}
                   </p>
                 )}
-              </section>
 
-              <section className="space-y-3 border-t pt-4">
-                <h3 className="font-semibold">Customer Audience</h3>
+                {form.collection && !compatibleTemplates.length && (
+                  <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+                    <p>
+                      No matching dynamic collection template found.
+                      Create a template containing a dynamic block linked
+                      to this product collection.
+                    </p>
 
-                <select className={field} value={form.audienceType}
-                  onChange={e => update("audienceType", e.target.value)}>
-                  <option value="selected">Selected consenting contacts</option>
-                  <option value="all_consented">
-                    All consenting contacts ({options.consentedCount || 0})
-                  </option>
-                </select>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <a href="/admin/email-campaigns"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium underline">
+                        Open Email Templates
+                      </a>
 
-                {form.audienceType === "selected" && (
-                  <div className="space-y-3 rounded-lg border p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-medium">
-                        {form.contactIds.length} selected
-                      </span>
-
-                      <button className={btn}
-                        onClick={() => update("contactIds", [])}>
-                        Clear selection
-                      </button>
-                    </div>
-
-                    <input className={field}
-                      placeholder="Search customer name or email"
-                      value={search}
-                      onChange={e => {
-                        setSearch(e.target.value);
-                        setContactPage(1);
-                      }}/>
-
-                    <button className={btn}
-                      disabled={contactLoading}
-                      onClick={() => update(
-                        "contactIds",
-                        [...new Set([
-                          ...form.contactIds,
-                          ...contacts.map(row => String(row._id)),
-                        ])].slice(0, 10000)
-                      )}>
-                      Select current page
-                    </button>
-
-                    <div className="max-h-52 divide-y overflow-y-auto">
-                      {contacts.map(row => (
-                        <label key={row._id}
-                          className="flex items-center gap-3 py-2 text-sm">
-                          <input type="checkbox"
-                            checked={form.contactIds.includes(String(row._id))}
-                            onChange={e => update(
-                              "contactIds",
-                              e.target.checked
-                                ? [...new Set([...form.contactIds, String(row._id)])].slice(0, 10000)
-                                : form.contactIds.filter(id => id !== String(row._id))
-                            )}/>
-
-                          <span>{row.name || row.email}</span>
-                          {row.name && (
-                            <span className="text-xs text-gray-500">{row.email}</span>
-                          )}
-                        </label>
-                      ))}
-
-                      {contactLoading && (
-                        <p className="py-3 text-sm text-gray-500">Loading contacts...</p>
-                      )}
-
-                      {!contactLoading && !contacts.length && (
-                        <p className="py-3 text-sm text-gray-500">No consenting contacts found.</p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2">
-                      <button className={btn} disabled={contactPage <= 1}
-                        onClick={() => setContactPage(n => n - 1)}>
-                        Previous
-                      </button>
-                      <span className="text-xs">{contactPage} / {contactPages}</span>
-                      <button className={btn} disabled={contactPage >= contactPages}
-                        onClick={() => setContactPage(n => n + 1)}>
-                        Next
+                      <button type="button" className={btn}
+                        disabled={busy || loading}
+                        onClick={() => setRevision(value => value + 1)}>
+                        Refresh Templates
                       </button>
                     </div>
                   </div>
                 )}
               </section>
 
+              {/* Customer audience */}
               <section className="space-y-3 border-t pt-4">
-                <h3 className="font-semibold">Marketing Schedule</h3>
+                <h3 className="font-semibold">
+                  Customer Audience
+                </h3>
 
-                <div className="grid gap-3 md:grid-cols-3">
+                <select className={field} value={form.audienceType}
+                  onChange={e => update("audienceType", e.target.value)}>
+                  <option value="selected">
+                    Selected consenting contacts
+                  </option>
+                  <option value="all_consented">
+                    All consenting contacts ({options.consentedCount || 0})
+                  </option>
+                </select>
+
+                {form.audienceType === "selected" && (
+                  <details className="rounded-lg border bg-white">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3 text-sm font-medium">
+                      <span>Choose Customers</span>
+                      <span className="text-emerald-700">
+                        {form.contactIds.length} selected
+                      </span>
+                    </summary>
+
+                    <div className="space-y-3 border-t p-3">
+                      <input className={field}
+                        placeholder="Search customer name or email"
+                        value={search}
+                        onChange={e => {
+                          setSearch(e.target.value);
+                          setContactPage(1);
+                        }}
+                      />
+
+                      <div className="flex flex-wrap gap-2">
+                        <button className={btn}
+                          disabled={contactLoading}
+                          onClick={() => update(
+                            "contactIds",
+                            [...new Set([
+                              ...form.contactIds,
+                              ...contacts.map(row => String(row._id)),
+                            ])].slice(0, 10000)
+                          )}>
+                          Select current page
+                        </button>
+
+                        <button className={btn}
+                          onClick={() => update("contactIds", [])}>
+                          Clear selection
+                        </button>
+                      </div>
+
+                      <div className="max-h-48 divide-y overflow-y-auto">
+                        {contacts.map(row => (
+                          <label key={row._id}
+                            className="flex items-center gap-3 py-2 text-sm">
+                            <input type="checkbox"
+                              checked={form.contactIds.includes(
+                                String(row._id)
+                              )}
+                              onChange={e => update(
+                                "contactIds",
+                                e.target.checked
+                                  ? [...new Set([
+                                      ...form.contactIds,
+                                      String(row._id)
+                                    ])].slice(0, 10000)
+                                  : form.contactIds.filter(
+                                      id => id !== String(row._id)
+                                    )
+                              )}
+                            />
+
+                            <span>{row.name || row.email}</span>
+
+                            {row.name && (
+                              <span className="text-xs text-gray-500">
+                                {row.email}
+                              </span>
+                            )}
+                          </label>
+                        ))}
+
+                        {contactLoading && (
+                          <p className="py-3 text-sm text-gray-500">
+                            Loading contacts...
+                          </p>
+                        )}
+
+                        {!contactLoading && !contacts.length && (
+                          <p className="py-3 text-sm text-gray-500">
+                            No consenting contacts found.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2">
+                        <button className={btn}
+                          disabled={contactPage <= 1 || contactLoading}
+                          onClick={() => setContactPage(n => n - 1)}>
+                          Previous
+                        </button>
+
+                        <span className="text-xs">
+                          {contactPage} / {contactPages}
+                        </span>
+
+                        <button className={btn}
+                          disabled={contactPage >= contactPages || contactLoading}
+                          onClick={() => setContactPage(n => n + 1)}>
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  </details>
+                )}
+
+                {form.audienceType === "all_consented" && (
+                  <p className="text-xs text-amber-700">
+                    Each execution can include all currently eligible
+                    consenting contacts.
+                  </p>
+                )}
+              </section>
+
+              {/* Marketing schedule */}
+              <section className="space-y-3 border-t pt-4">
+                <h3 className="font-semibold">
+                  Marketing Schedule
+                </h3>
+
+                <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
                     <span>Frequency</span>
                     <select className={field} value={form.frequency}
@@ -820,25 +933,39 @@ export default function EmailMarketingStrategies() {
                     </select>
                   </label>
 
-                  <label className="space-y-1 text-sm">
-                    <span>Time Zone</span>
-                    <input className={field} value={form.timezone}
-                      onChange={e => update("timezone", e.target.value)}/>
-                  </label>
-
-                  <label className="space-y-1 text-sm">
-                    <span>Recurring Send Time</span>
-                    <input type="time" className={field}
-                      disabled={form.frequency === "once"}
-                      value={form.sendTime}
-                      onChange={e => update("sendTime", e.target.value)}/>
-                  </label>
+                  {form.frequency === "once" ? (
+                    <label className="space-y-1 text-sm">
+                      <span>Execution Date and Time</span>
+                      <input className={field} type="datetime-local"
+                        value={form.startAt}
+                        onChange={e => update("startAt", e.target.value)}
+                      />
+                    </label>
+                  ) : (
+                    <label className="space-y-1 text-sm">
+                      <span>
+                        Send Time ({form.timezone === "Asia/Kolkata"
+                          ? "IST" : form.timezone})
+                      </span>
+                      <input type="time" className={field}
+                        value={form.sendTime}
+                        onChange={e => update("sendTime", e.target.value)}
+                      />
+                    </label>
+                  )}
                 </div>
+
+                {form.frequency === "once" && (
+                  <p className="text-xs text-gray-500">
+                    The execution date uses your device time zone.
+                  </p>
+                )}
 
                 {form.frequency === "weekly" && (
                   <div className="flex flex-wrap gap-2">
                     {weekdays.map((day, index) => (
                       <button key={day} type="button"
+                        aria-pressed={form.weekdays.includes(index)}
                         className={form.weekdays.includes(index) ? primary : btn}
                         onClick={() => update(
                           "weekdays",
@@ -856,7 +983,9 @@ export default function EmailMarketingStrategies() {
                   <label className="block max-w-xs space-y-1 text-sm">
                     <span>Day of Month</span>
                     <select className={field} value={form.dayOfMonth}
-                      onChange={e => update("dayOfMonth", Number(e.target.value))}>
+                      onChange={e => update(
+                        "dayOfMonth", Number(e.target.value)
+                      )}>
                       {Array.from({length: 31}, (_, i) => i + 1).map(day => (
                         <option key={day} value={day}>{day}</option>
                       ))}
@@ -864,76 +993,14 @@ export default function EmailMarketingStrategies() {
                   </label>
                 )}
 
-                <div className="grid gap-3 md:grid-cols-2">
-                  <label className="space-y-1 text-sm">
-                    <span>{form.frequency === "once" ? "Execution Date and Time" : "Start Date (optional)"}</span>
-                    <input className={field} type="datetime-local"
-                      value={form.startAt}
-                      onChange={e => update("startAt", e.target.value)}/>
-                  </label>
-
-                  <label className="space-y-1 text-sm">
-                    <span>End Date (optional)</span>
-                    <input className={field} type="datetime-local"
-                      value={form.endAt}
-                      onChange={e => update("endAt", e.target.value)}/>
-                  </label>
-                </div>
-
-                <p className="text-xs text-gray-500">
-                  Start and end date fields use your device time zone.
-                  Recurring send times use the configured strategy time zone.
-                </p>
-
-                <button className={btn} disabled={busy} onClick={preview}>
-                  <CalendarDays size={15}/> Preview Schedule
-                </button>
-
-                {!!dates.length && (
-                  <div className="rounded-lg border bg-gray-50 p-3">
-                    <p className="mb-2 text-sm font-semibold">
-                      Upcoming executions ({form.timezone})
-                    </p>
-
-                    {dates.map(date => (
-                      <p key={date} className="py-1 text-sm">
-                        {dateLabel(date, form.timezone)}
-                      </p>
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              <section className="space-y-3 border-t pt-4">
-                <h3 className="font-semibold">Execution Settings</h3>
-
-                <div className="grid gap-3 md:grid-cols-3">
-                  <label className="space-y-1 text-sm">
-                    <span>Execution Mode</span>
-                    <select className={field} value={form.executionMode}
-                      onChange={e => update("executionMode", e.target.value)}>
-                      <option value="dry_run">Dry Run</option>
-                      <option value="live">Live Email</option>
-                    </select>
-                  </label>
-
-                  <label className="space-y-1 text-sm">
-                    <span>Trigger Mode</span>
-                    <select className={field} value={form.triggerMode}
-                      onChange={e => update("triggerMode", e.target.value)}>
-                      <option value="manual">Manual</option>
-                      <option value="automatic">Automatic</option>
-                    </select>
-                  </label>
-
-                  <label className="space-y-1 text-sm">
-                    <span>Daily Sending Limit</span>
-                    <input className={field} type="number"
-                      min={1} max={10000}
-                      value={form.dailySendLimit}
-                      onChange={e => update("dailySendLimit", Number(e.target.value))}/>
-                  </label>
-                </div>
+                <label className="block space-y-1 text-sm">
+                  <span>Execution Mode</span>
+                  <select className={field} value={form.executionMode}
+                    onChange={e => update("executionMode", e.target.value)}>
+                    <option value="dry_run">Dry Run</option>
+                    <option value="live">Live Email</option>
+                  </select>
+                </label>
 
                 {form.executionMode === "live" && (
                   <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
@@ -941,7 +1008,147 @@ export default function EmailMarketingStrategies() {
                     execution require confirmation.
                   </p>
                 )}
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button className={btn} disabled={busy}
+                    onClick={preview}>
+                    <CalendarDays size={15}/> Preview Schedule
+                  </button>
+
+                  {!!dates.length && (
+                    <span className="text-sm text-emerald-700">
+                      Next: {dateLabel(dates[0], form.timezone)}
+                    </span>
+                  )}
+                </div>
+
+                {dates.length > 1 && (
+                  <details className="rounded-lg border bg-gray-50 p-3">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      View upcoming executions
+                    </summary>
+
+                    <div className="mt-2">
+                      {dates.slice(1).map(date => (
+                        <p key={date} className="py-1 text-sm">
+                          {dateLabel(date, form.timezone)}
+                        </p>
+                      ))}
+                    </div>
+                  </details>
+                )}
               </section>
+
+              {/* Advanced configuration */}
+              <details className="rounded-lg border bg-gray-50">
+                <summary className="cursor-pointer p-4 text-sm font-semibold">
+                  Advanced Settings
+                  <span className="ml-2 font-normal text-gray-500">
+                    {readable(form.triggerMode)} · {form.dailySendLimit}/day
+                  </span>
+                </summary>
+
+                <div className="space-y-4 border-t p-4">
+                  {!showSenderInContent && (
+                    <label className="block space-y-1 text-sm">
+  <span>Email Sender</span>
+  <select className={field} value={form.sender}
+    onChange={e => update("sender", e.target.value)}>
+    <option value="">Select sender</option>
+    {senderOptions.map(row => (
+      <option key={row._id} value={row._id}>
+        {row.fromEmail} ({row.verificationStatus})
+      </option>
+    ))}
+  </select>
+</label>
+                  )}
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="space-y-1 text-sm">
+                      <span>Strategy Type</span>
+                      <select className={field} value={form.strategyType}
+                        onChange={e => update("strategyType", e.target.value)}>
+                        {strategyTypes.map(type => (
+                          <option key={type} value={type}>
+                            {readable(type)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="space-y-1 text-sm">
+                      <span>Time Zone</span>
+                      <input className={field} value={form.timezone}
+                        onChange={e => update("timezone", e.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block space-y-1 text-sm">
+                    <span>Description (optional)</span>
+                    <textarea className={field}
+                      maxLength={2000}
+                      value={form.description}
+                      onChange={e => update("description", e.target.value)}
+                    />
+                  </label>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {form.frequency !== "once" && (
+                      <label className="space-y-1 text-sm">
+                        <span>Start Date (optional)</span>
+                        <input className={field} type="datetime-local"
+                          value={form.startAt}
+                          onChange={e => update("startAt", e.target.value)}
+                        />
+                      </label>
+                    )}
+
+                    <label className="space-y-1 text-sm">
+                      <span>End Date (optional)</span>
+                      <input className={field} type="datetime-local"
+                        value={form.endAt}
+                        onChange={e => update("endAt", e.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  <p className="text-xs text-gray-500">
+                    Start and end dates use your device time zone.
+                    Recurring sends use the configured strategy time zone.
+                  </p>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="space-y-1 text-sm">
+                      <span>Trigger Mode</span>
+                      <select className={field} value={form.triggerMode}
+                        onChange={e => update("triggerMode", e.target.value)}>
+                        <option value="manual">Manual</option>
+                        <option value="automatic">Automatic</option>
+                      </select>
+                    </label>
+
+                    <label className="space-y-1 text-sm">
+                      <span>Daily Sending Limit</span>
+                      <input className={field} type="number"
+                        min={1} max={10000}
+                        value={form.dailySendLimit}
+                        onChange={e => update(
+                          "dailySendLimit", Number(e.target.value)
+                        )}
+                      />
+                    </label>
+                  </div>
+
+                  {form.triggerMode === "automatic" && (
+                    <p className="text-xs text-amber-700">
+                      Automatic execution requires an activated strategy
+                      and the server worker to be enabled.
+                    </p>
+                  )}
+                </div>
+              </details>
             </div>
 
             <div className="flex justify-end gap-2 border-t p-4">

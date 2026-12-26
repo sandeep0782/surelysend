@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  Fragment as SidebarFragment,
+  useEffect as useSidebarEffect,
+  useState as useSidebarState,
+} from "react";
+
+import { ChevronDown as SidebarChevronDown } from "lucide-react";
+
 import { Mail as EmailCampaignNavIcon } from "lucide-react";
 
 import { Package, Plug } from "lucide-react";
@@ -34,101 +42,185 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 
-const workspaceItems = [
+const navigationGroups = [
   {
-    title: "Overview",
-    href: "/admin/dashboard",
-    icon: LayoutDashboard,
+    id: "workspace",
+    title: "Workspace",
+    items: [
+      {
+        title: "Overview",
+        href: "/admin/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "Inbox",
+        href: "/admin/inbox",
+        icon: MessagesSquare,
+      },
+    ],
   },
   {
-    title: "Inbox",
-    href: "/admin/inbox",
-    icon: MessagesSquare,
-  },
-
-
-  {
-    title: "Campaigns",
-    href: "/admin/campaigns",
-    icon: Megaphone,
-  },
-
-  {
-    title: "Organizations",
-    href: "/admin/organizations",
-    icon: Building2,
-  },
-  {
-    title: "Master Contacts",
-    href: "/admin/contacts",
-    icon: ContactRound,
+    id: "marketing",
+    title: "Marketing",
+    items: [
+      {
+        title: "Marketing Strategies",
+        href: "/admin/marketing-strategies",
+        icon: EmailCampaignNavIcon,
+      },
+      {
+        title: "WhatsApp Campaigns",
+        href: "/admin/campaigns",
+        icon: Megaphone,
+      },
+      {
+        title: "Email Campaigns",
+        href: "/admin/email-campaigns",
+        icon: EmailCampaignNavIcon,
+      },
+    ],
   },
   {
-    title: "Master Product Catalog",
-    href: "/admin/product-catalog",
-    icon: Package,
+    id: "voice",
+    title: "Voice AI",
+    items: [
+      {
+        title: "Voice AI Agents",
+        href: "/admin/voice-agents",
+        icon: AudioLines,
+      },
+      {
+        title: "Voice Campaigns",
+        href: "/admin/voice-campaigns",
+        icon: PhoneCall,
+      },
+    ],
   },
   {
-    title: "Product Collections",
-    href: "/admin/product-collections",
-    icon: Package,
+    id: "master-data",
+    title: "Master Data",
+    items: [
+      {
+        title: "Master Contacts",
+        href: "/admin/contacts",
+        icon: ContactRound,
+      },
+      {
+        title: "Master Product Catalog",
+        href: "/admin/product-catalog",
+        icon: Package,
+      },
+      {
+        title: "Product Collections",
+        href: "/admin/product-collections",
+        icon: Package,
+      },
+    ],
   },
   {
-    title: "WhatsApp Templates",
-    href: "/admin/templates",
-    icon: FileText,
-  },
-];
-
-const voiceItems = [
-  {
-    title: "Voice AI Agents",
-    href: "/admin/voice-agents",
-    icon: AudioLines,
-  },
-  {
-    title: "Voice Campaigns",
-    href: "/admin/voice-campaigns",
-    icon: PhoneCall,
-  },
-  {
-    title: "Email Campaigns",
-    href: "/admin/email-campaigns",
-    icon: EmailCampaignNavIcon,
-  },
-  {
-    title: "Marketing Strategies",
-    href: "/admin/marketing-strategies",
-    icon: EmailCampaignNavIcon,
-  },
-];
-
-const systemItems = [
-  {
-    title: "Settings",
-    href: "/admin/settings",
-    icon: Settings,
-  },
-  {
-    title: "Integrations",
-    href: "/admin/integrations",
-    icon: Plug,
-  },
-  {
-    title: "Support Tickets",
-    href: "/admin/support/tickets",
-    icon: LifeBuoy,
+    id: "administration",
+    title: "Administration",
+    items: [
+      {
+        title: "Organizations",
+        href: "/admin/organizations",
+        icon: Building2,
+      },
+      {
+        title: "Integrations",
+        href: "/admin/integrations",
+        icon: Plug,
+      },
+      {
+        title: "Settings",
+        href: "/admin/settings",
+        icon: Settings,
+      },
+      {
+        title: "Support Tickets",
+        href: "/admin/support/tickets",
+        icon: LifeBuoy,
+      },
+    ],
   },
 ];
 
 export function AppSidebar() {
   const pathname = usePathname();
 
-  function isActive(href: string) {
-    return pathname === href || pathname.startsWith(`${href}/`);
+  const [collapsedGroups, setCollapsedGroups] =
+    useSidebarState<string[]>([]);
+
+  const storageKey = "surelysend-admin-sidebar-groups";
+
+  useSidebarEffect(() => {
+    const activeGroup = navigationGroups.find(group =>
+      group.items.some(item =>
+        pathname === item.href ||
+        pathname.startsWith(item.href + "/") ||
+        (
+          item.href === "/admin/campaigns" &&
+          (
+            pathname === "/admin/templates" ||
+            pathname.startsWith("/admin/templates/")
+          )
+        )
+      )
+    );
+
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+      );
+
+      const validIds = navigationGroups.map(group => group.id);
+
+      const next = Array.isArray(saved)
+        ? saved.filter(id =>
+            typeof id === "string" &&
+            validIds.includes(id) &&
+            id !== activeGroup?.id
+          )
+        : [];
+
+      setCollapsedGroups(next);
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      setCollapsedGroups(current =>
+        current.filter(id => id !== activeGroup?.id)
+      );
+    }
+  }, [pathname]);
+
+  function toggleGroup(id: string) {
+    const next = collapsedGroups.includes(id)
+      ? collapsedGroups.filter(item => item !== id)
+      : [...collapsedGroups, id];
+
+    setCollapsedGroups(next);
+
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // Sidebar remains functional if storage is unavailable.
+    }
   }
 
-  function renderMenuItems(items: typeof workspaceItems) {
+  function isActive(href: string) {
+    return (
+      pathname === href ||
+      pathname.startsWith(`${href}/`) ||
+      (
+        href === "/admin/campaigns" &&
+        (
+          pathname === "/admin/templates" ||
+          pathname.startsWith("/admin/templates/")
+        )
+      )
+    );
+  }
+
+  function renderMenuItems(items: (typeof navigationGroups)[number]["items"]) {
     return items.map((item) => {
       const Icon = item.icon;
       const active = isActive(item.href);
@@ -209,45 +301,51 @@ export function AppSidebar() {
 
       {/* Navigation */}
       <SidebarContent className="px-2 pt-3">
-        <SidebarGroup className="px-1">
-          <SidebarGroupLabel className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9999A3] group-data-[collapsible=icon]:hidden">
-            Workspace
-          </SidebarGroupLabel>
+        {navigationGroups.map((group, index) => {
+          const collapsed = collapsedGroups.includes(group.id);
 
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
-              {renderMenuItems(workspaceItems)}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+          return (
+            <SidebarFragment key={group.id}>
+              {index > 0 && (
+                <SidebarSeparator className="my-3 bg-[#ECECF0] group-data-[collapsible=icon]:hidden" />
+              )}
 
-        <SidebarSeparator className="my-3 bg-[#ECECF0] group-data-[collapsible=icon]:hidden" />
+              <SidebarGroup className="px-1">
+                <SidebarGroupLabel className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9999A3] group-data-[collapsible=icon]:hidden">
+                  <button
+                    type="button"
+                    aria-expanded={!collapsed}
+                    aria-controls={`sidebar-group-${group.id}`}
+                    onClick={() => toggleGroup(group.id)}
+                    className="flex w-full items-center justify-between gap-2 rounded-sm text-left hover:text-[#4F46A5] focus-visible:ring-2 focus-visible:ring-[#6757C8]"
+                  >
+                    <span>{group.title}</span>
 
-        <SidebarGroup className="px-1">
-          <SidebarGroupLabel className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9999A3] group-data-[collapsible=icon]:hidden">
-            Voice AI
-          </SidebarGroupLabel>
+                    <SidebarChevronDown
+                      className={
+                        "size-3.5 shrink-0 transition-transform " +
+                        (collapsed ? "-rotate-90" : "")
+                      }
+                    />
+                  </button>
+                </SidebarGroupLabel>
 
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
-              {renderMenuItems(voiceItems)}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarSeparator className="my-3 bg-[#ECECF0] group-data-[collapsible=icon]:hidden" />
-
-        <SidebarGroup className="px-1">
-          <SidebarGroupLabel className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9999A3] group-data-[collapsible=icon]:hidden">
-            System
-          </SidebarGroupLabel>
-
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
-              {renderMenuItems(systemItems)}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                <SidebarGroupContent
+                  id={`sidebar-group-${group.id}`}
+                  className={
+                    collapsed
+                      ? "hidden group-data-[collapsible=icon]:block"
+                      : ""
+                  }
+                >
+                  <SidebarMenu className="gap-1">
+                    {renderMenuItems(group.items)}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            </SidebarFragment>
+          );
+        })}
       </SidebarContent>
 
       {/* Footer */}

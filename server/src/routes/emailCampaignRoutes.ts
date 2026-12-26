@@ -164,6 +164,88 @@ router.use((req, res, next) => {
   next();
 });
 
+
+router.get("/admin/campaigns", handle(async (req, res) => {
+  const page = pageNumber(req);
+
+  const organizations = await Organization.find({
+    status: "active",
+  }).select("_id name").lean();
+
+  const organizationNames = new Map(
+    organizations.map(item => [
+      String(item._id),
+      item.name,
+    ])
+  );
+
+  const filter = {
+    organization: {
+      $in: organizations.map(item => item._id),
+    },
+  };
+
+  const [rows, total] = await Promise.all([
+    EmailCampaign.find(filter)
+      .select("-html -text")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE)
+      .lean(),
+
+    EmailCampaign.countDocuments(filter),
+  ]);
+
+  const counts = rows.length
+    ? await EmailCampaignRecipient.aggregate([
+        {
+          $match: {
+            $or: rows.map((row: any) => ({
+              organization: row.organization,
+              campaign: row._id,
+            })),
+          },
+        },
+        {
+          $group: {
+            _id: {
+              organization: "$organization",
+              campaign: "$campaign",
+            },
+            count: { $sum: 1 },
+          },
+        },
+      ])
+    : [];
+
+  const countMap = new Map(
+    counts.map((row: any) => [
+      String(row._id.organization) + ":" +
+      String(row._id.campaign),
+      row.count,
+    ])
+  );
+
+  res.json({
+    success: true,
+    data: {
+      campaigns: rows.map((row: any) => ({
+        ...row,
+        organizationId: String(row.organization),
+        organizationName:
+          organizationNames.get(String(row.organization)) || "",
+        totalRecipients:
+          countMap.get(
+            String(row.organization) + ":" + String(row._id)
+          ) || 0,
+      })),
+      total,
+      page,
+      pageSize: PAGE_SIZE,
+    },
+  });
+}));
+
 router.use("/admin/:organizationId", scoped);
 
 scoped.use(async (req, res, next) => {

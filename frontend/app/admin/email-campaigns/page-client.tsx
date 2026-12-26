@@ -98,9 +98,13 @@ function Pager({
   );
 }
 
+type ManagedEmailCampaign = EmailCampaign & {
+  organizationId: string;
+  organizationName: string;
+};
+
 export default function PageClient() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [organizationId, setOrganizationId] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -133,34 +137,34 @@ export default function PageClient() {
             Manage your email messaging campaigns and audience.
           </p>
         </div>
-
-        <label className="block w-full max-w-sm space-y-1 text-sm font-medium">
-          <span>Organization</span>
-          <select className={input} value={organizationId}
-            disabled={loading}
-            onChange={e => setOrganizationId(e.target.value)}>
-            <option value="">Select organization</option>
-            {organizations.filter(item => item.status === "active").map(item => (
-              <option key={item._id} value={item._id}>{item.name}</option>
-            ))}
-          </select>
-        </label>
       </div>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
 
-      {organizationId
-        ? <Workspace key={organizationId} organizationId={organizationId} />
-        : <div className="rounded-xl border border-gray-200 bg-white p-12 text-center text-sm text-gray-500">
-            {loading ? "Loading organizations..." : "Select an organization to manage email campaigns."}
-          </div>}
+      <Workspace
+        organizations={organizations.filter(
+          item => item.status === "active"
+        )}
+        organizationsLoading={loading}
+      />
     </div>
   );
 }
 
-function Workspace({ organizationId }: { organizationId: string }) {
+function Workspace({
+  organizations,
+  organizationsLoading,
+}: {
+  organizations: Organization[];
+  organizationsLoading: boolean;
+}) {
+  const [organizationId, setOrganizationId] = useState("");
+  const [assetOrganizationId, setAssetOrganizationId] = useState("");
+
+  const assetScope = assetOrganizationId ||
+    (organizations.length === 1 ? organizations[0]._id : "");
   const [tab, setTab] = useState<"campaigns" | "contacts" | "templates" | "suppression">("campaigns");
-  const [data, setData] = useState<(PageData & { campaigns: EmailCampaign[] }) | null>(null);
+  const [data, setData] = useState<(PageData & { campaigns: ManagedEmailCampaign[] }) | null>(null);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -178,7 +182,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
   const [configurationError, setConfigurationError] = useState("");
 
   useEffect(() => {
-    if (!formOpen) return;
+    if (!formOpen || !organizationId) return;
 
     const controller = new AbortController();
 
@@ -236,18 +240,18 @@ function Workspace({ organizationId }: { organizationId: string }) {
     }
   }
 
-  const [recipientCampaign, setRecipientCampaign] = useState<EmailCampaign | null>(null);
+  const [recipientCampaign, setRecipientCampaign] = useState<ManagedEmailCampaign | null>(null);
 
   const [reportCampaign, setReportCampaign] =
-    useState<EmailCampaign | null>(null);
+    useState<ManagedEmailCampaign | null>(null);
 
   const [scheduleTarget, setScheduleTarget] =
-    useState<EmailCampaign | null>(null);
+    useState<ManagedEmailCampaign | null>(null);
 
   const [scheduleValue, setScheduleValue] = useState("");
   const [scheduleError, setScheduleError] = useState("");
 
-  function openSchedule(campaign: EmailCampaign) {
+  function openSchedule(campaign: ManagedEmailCampaign) {
     setScheduleValue(nextEmailScheduleMinute());
     setScheduleError("");
     setScheduleTarget(campaign);
@@ -273,7 +277,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
 
     try {
       await emailRequest(
-        organizationId,
+        scheduleTarget.organizationId,
         "/campaigns/" + scheduleTarget._id + "/schedule",
         emailMutation("POST", {
           confirmed: true,
@@ -292,7 +296,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
     }
   }
 
-  async function cancelSchedule(campaign: EmailCampaign) {
+  async function cancelSchedule(campaign: ManagedEmailCampaign) {
     if (saving || !window.confirm("Cancel this scheduled campaign?")) return;
 
     setSaving(true);
@@ -301,7 +305,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
 
     try {
       await emailRequest(
-        organizationId,
+        campaign.organizationId,
         "/campaigns/" + campaign._id + "/cancel-schedule",
         emailMutation("POST", { confirmed: true })
       );
@@ -322,7 +326,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
 
   const executionBusy = useEmailRunRef(false);
 
-  async function triggerCampaign(campaign: EmailCampaign) {
+  async function triggerCampaign(campaign: ManagedEmailCampaign) {
     if (
       saving ||
       executionBusy.current ||
@@ -351,7 +355,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
       executionRequests.current[campaign._id] = requestId;
 
       const run = await emailRequest<EmailCampaignRun>(
-        organizationId,
+        campaign.organizationId,
         "/campaigns/" + campaign._id + "/trigger",
         emailMutation("POST", {
           confirmed: true,
@@ -383,10 +387,24 @@ function Workspace({ organizationId }: { organizationId: string }) {
     const controller = new AbortController();
     setLoading(true);
 
-    emailRequest<PageData & { campaigns: EmailCampaign[] }>(
-      organizationId, "/campaigns?page=" + page,
-      { signal: controller.signal }
-    ).then(result => {
+    fetch("/api/proxy/email-campaigns/admin/campaigns?page=" + page, {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    }).then(async response => {
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.success) {
+        throw new Error(
+          result?.message || "Unable to load email campaigns."
+        );
+      }
+
+      return result.data as PageData & {
+        campaigns: ManagedEmailCampaign[];
+      };
+    }).then(result => {
       if (!controller.signal.aborted) setData(result);
     }).catch(err => {
       if (!controller.signal.aborted) setError(errorText(err));
@@ -395,7 +413,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
     });
 
     return () => controller.abort();
-  }, [organizationId, page, version]);
+  }, [page, version]);
 
   useEffect(() => {
     if (!data?.campaigns.some(item => ["scheduled", "queued", "running"].includes(item.status))) return;
@@ -408,6 +426,11 @@ function Workspace({ organizationId }: { organizationId: string }) {
   }, [data]);
 
   function openCreate() {
+    setOrganizationId(
+      organizations.length === 1 ? organizations[0]._id : ""
+    );
+    setConfiguration(null);
+    setConfigurationError("");
     setEditing(null);
     setForm({ ...emptyCampaign });
     setError("");
@@ -415,13 +438,15 @@ function Workspace({ organizationId }: { organizationId: string }) {
     setFormOpen(true);
   }
 
-  async function openEdit(campaign: EmailCampaign) {
+  async function openEdit(campaign: ManagedEmailCampaign) {
+    setOrganizationId(campaign.organizationId);
+    setConfiguration(null);
     setError("");
     setSaving(true);
 
     try {
       const item = await emailRequest<EmailCampaign>(
-        organizationId, "/campaigns/" + campaign._id
+        campaign.organizationId, "/campaigns/" + campaign._id
       );
 
       setForm({
@@ -446,7 +471,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
   }
 
   async function controlCampaign(
-    campaign: EmailCampaign,
+    campaign: ManagedEmailCampaign,
     action: "pause" | "resume" | "cancel"
   ) {
     if (saving) return;
@@ -464,7 +489,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
 
     try {
       await emailRequest(
-        organizationId,
+        campaign.organizationId,
         "/campaigns/" + campaign._id + "/control",
         emailMutation("POST", {
           confirmed: true,
@@ -504,6 +529,11 @@ function Workspace({ organizationId }: { organizationId: string }) {
     setError("");
 
     try {
+      if (!organizationId ||
+          !organizations.some(item => item._id === organizationId)) {
+        throw new Error("Please select an active organization.");
+      }
+
       const payload = {
         ...form,
         executionMode: form.executionMode || "dry_run",
@@ -547,14 +577,37 @@ function Workspace({ organizationId }: { organizationId: string }) {
         ))}
       </div>
 
-      {tab === "contacts" ? (
-        <ContactPanel organizationId={organizationId} />
+      {tab !== "campaigns" && (
+        <label className="block max-w-sm space-y-1 text-sm font-medium">
+          <span>Organization</span>
+          <select
+            className={input}
+            value={assetScope}
+            disabled={organizationsLoading}
+            onChange={e => setAssetOrganizationId(e.target.value)}
+          >
+            <option value="">Select organization</option>
+            {organizations.map(item => (
+              <option key={item._id} value={item._id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {tab !== "campaigns" && !assetScope ? (
+        <div className="rounded-xl border bg-white p-8 text-center text-sm text-gray-500">
+          Select an organization to manage this section.
+        </div>
+      ) : tab === "contacts" ? (
+        <ContactPanel key={assetScope} organizationId={assetScope} />
       ) : tab === "suppression" ? (
-        <EmailSuppressionPanel organizationId={organizationId} />
+        <EmailSuppressionPanel key={assetScope} organizationId={assetScope} />
       ) : tab === "templates" ? (
         <EmailConfigurationPanel
-          key={tab}
-          organizationId={organizationId}
+          key={tab + ":" + assetScope}
+          organizationId={assetScope}
           kind={tab}
         />
       ) : (
@@ -582,7 +635,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
               <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50 text-gray-600">
                   <tr>
-                    {["Campaign", "Subject", "Recipients", "Daily limit", "Scheduled (IST)", "Mode", "Status", "Actions"].map(label =>
+                    {["Organization", "Campaign", "Subject", "Recipients", "Daily limit", "Scheduled (IST)", "Mode", "Status", "Actions"].map(label =>
                       <th key={label} className="whitespace-nowrap px-4 py-3">{label}</th>
                     )}
                   </tr>
@@ -590,6 +643,9 @@ function Workspace({ organizationId }: { organizationId: string }) {
                 <tbody className="divide-y divide-gray-100">
                   {data?.campaigns.map(campaign => (
                     <tr key={campaign._id}>
+                      <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                        {campaign.organizationName}
+                      </td>
                       <td className="px-4 py-3 font-medium">{campaign.name}</td>
                       <td className="px-4 py-3">{campaign.subject}</td>
                       <td className="px-4 py-3">{campaign.totalRecipients || 0}</td>
@@ -786,7 +842,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
 
       {reportCampaign && (
         <EmailExecutionReports
-          organizationId={organizationId}
+          organizationId={reportCampaign.organizationId}
           campaign={reportCampaign}
           onClose={() => setReportCampaign(null)}
         />
@@ -798,6 +854,36 @@ function Workspace({ organizationId }: { organizationId: string }) {
         <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-3xl">
           <DialogTitle>{editing ? "Edit Email Campaign" : "Create Email Campaign"}</DialogTitle>
           <DialogDescription>Configure the campaign message and sending limit.</DialogDescription>
+          <label className="block space-y-1 text-sm font-medium">
+            <span>Organization</span>
+            <select
+              className={input}
+              value={organizationId}
+              disabled={saving || Boolean(editing) || organizationsLoading}
+              onChange={e => {
+                setOrganizationId(e.target.value);
+                setConfiguration(null);
+                setConfigurationError("");
+                setForm(current => ({
+                  ...current,
+                  sender: null,
+                  template: null,
+                  subject: "",
+                  html: "",
+                  text: "",
+                }));
+              }}
+            >
+              <option value="">Select organization</option>
+              {organizations.map(item => (
+                <option key={item._id} value={item._id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+
 
           {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
@@ -937,7 +1023,7 @@ function Workspace({ organizationId }: { organizationId: string }) {
             <DialogTitle>Recipients — {recipientCampaign.name}</DialogTitle>
             <DialogDescription>Select contacts with email permission.</DialogDescription>
             <div className="min-h-0 overflow-y-auto">
-              <ContactPanel organizationId={organizationId}
+              <ContactPanel organizationId={recipientCampaign.organizationId}
                 campaign={recipientCampaign} />
             </div>
           </DialogContent>
