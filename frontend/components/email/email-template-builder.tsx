@@ -453,7 +453,7 @@ export function EmailTemplateBuilder({
           )}
         </div>
 
-        <div className="min-w-0 rounded-xl border bg-gray-100 p-3">
+        <div className="min-w-0 self-start rounded-xl border bg-gray-100 p-3 lg:sticky lg:top-0">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-sm font-semibold">Live Preview</span>
             <div className="flex gap-1">
@@ -479,7 +479,7 @@ export function EmailTemplateBuilder({
               '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src https:; style-src \'unsafe-inline\';">' +
               buildMarketingHtml(blocks)
             }
-            className="mx-auto block h-[650px] w-full rounded-lg bg-white"
+            className="mx-auto block h-[650px] w-full rounded-lg bg-white lg:h-[calc(94dvh-100px)]"
             style={{maxWidth: mobile ? 375 : 600}}
           />
         </div>
