@@ -316,6 +316,19 @@ function CampaignWorkspace({
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (
+      form.scheduledAt &&
+      (
+        !Number.isFinite(Date.parse(form.scheduledAt)) ||
+        Date.parse(form.scheduledAt) <= Date.now()
+      )
+    ) {
+      setNotice("");
+      setError("Scheduled time has already passed. Please select a future date and time (IST).");
+      return;
+    }
+
+
     if (saving || !canManage) return;
 
     setSaving(true);
@@ -449,7 +462,7 @@ function CampaignWorkspace({
 
     if (new Date(campaign.scheduledAt).getTime() <= Date.now()) {
       setNotice("");
-      setError("Scheduled date and time must be in the future.");
+      setError("Scheduled time has already passed. Please select a future date and time (IST).");
       return;
     }
 
@@ -973,6 +986,12 @@ function CampaignWorkspace({
                   <span>Planned schedule (IST)</span>
                   <input
                     type="datetime-local"
+                    min={localDate(new Date(Date.now() + 60000).toISOString())}
+                    onInvalid={event => {
+                      if (event.currentTarget.validity.rangeUnderflow) {
+                        setError("Scheduled time has already passed. Please select a future date and time (IST).");
+                      }
+                    }}
                     value={localDate(form.scheduledAt)}
                     onChange={e => change(
                       "scheduledAt",

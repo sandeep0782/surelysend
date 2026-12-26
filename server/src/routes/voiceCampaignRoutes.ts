@@ -315,7 +315,7 @@ async function createCampaign(req: Request, res: Response) {
     data.scheduledAt &&
     new Date(data.scheduledAt).getTime() <= Date.now()
   ) {
-    fail(res, 400, "Scheduled time must be in the future.");
+    fail(res, 400, "Scheduled time has already passed. Please select a future date and time (IST).");
     return;
   }
 
@@ -459,7 +459,7 @@ async function updateCampaign(req: Request, res: Response) {
       data.scheduledAt &&
       new Date(data.scheduledAt).getTime() <= Date.now()
     ) {
-      fail(res, 400, "Scheduled time must be in the future.");
+      fail(res, 400, "Scheduled time has already passed. Please select a future date and time (IST).");
       return;
     }
 
@@ -1190,7 +1190,7 @@ async function scheduleVoiceCampaign(req: Request, res: Response) {
     !Number.isFinite(scheduledAt.getTime()) ||
     scheduledAt.getTime() <= Date.now()
   ) {
-    fail(res, 400, "Schedule must be in the future.");
+    fail(res, 400, "Scheduled time has already passed. Please select a future date and time (IST).");
     return;
   }
 
@@ -1252,6 +1252,11 @@ async function scheduleVoiceCampaign(req: Request, res: Response) {
         400,
         "Scheduled time must be within the campaign calling window (IST).",
       );
+      return;
+    }
+
+    if (scheduledAt.getTime() <= Date.now()) {
+      fail(res, 400, "Scheduled time has already passed. Please select a future date and time (IST).");
       return;
     }
 
