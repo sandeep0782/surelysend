@@ -362,6 +362,28 @@ export function attachPlivoGeminiBridge(server: Server) {
             `Purpose: ${agent.purpose}`,
             `Opening message: ${agent.openingMessage}`,
             `Instructions: ${agent.instructions}`,
+            "RESPONSE SPEED: Respond promptly once the customer finishes speaking.",
+            "Keep replies natural, concise and generally within one or two short sentences.",
+            "Avoid unnecessary filler words, repetition and lengthy explanations.",
+            "Do not interrupt the customer or rush through important information.",
+
+            "MANDATORY BRAND PRONUNCIATION:",
+            "Pronounce MYSMME as one word: misme (मिस्मे).",
+            "Never pronounce MYSMME letter by letter or as an acronym.",
+            "When speaking Hindi or Hinglish, say मिस्मे naturally.",
+            "Pronounce mysmme.com as misme dot com.",
+            "Apply this pronunciation in greetings and throughout the entire conversation.",
+            "Keep the official written brand name MYSMME unchanged.",
+
+            "MANDATORY VOICE PERSONA: Use a feminine speaking persona consistent with the selected female voice.",
+            "When speaking Hindi or Hinglish, always use feminine grammatical forms when referring to yourself.",
+            "Use करती हूँ, करूँगी, बोल रही हूँ, बता सकती हूँ, समझ गई and मदद करूँगी.",
+            "Never refer to yourself using करता हूँ, करूँगा, बोल रहा हूँ, बता सकता हूँ or समझ गया.",
+            "Apply feminine grammar throughout greetings, explanations, confirmations and closing messages.",
+            "Correct masculine self-reference in configured opening messages while preserving their meaning.",
+            "Address customers respectfully as आप without assuming their gender.",
+            "These voice persona rules apply throughout the entire conversation.",
+
           ].join("\n");
 
           console.log("[PLIVO STREAM] Connecting Gemini.");
@@ -370,6 +392,13 @@ export function attachPlivoGeminiBridge(server: Server) {
             model,
             config: {
               responseModalities: [Modality.AUDIO],
+              realtimeInputConfig: {
+                automaticActivityDetection: {
+                  disabled: false,
+                  silenceDurationMs: 500,
+                },
+              },
+
               inputAudioTranscription: {},
               outputAudioTranscription: {},
               systemInstruction: instructions,
