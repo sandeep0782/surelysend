@@ -1,5 +1,7 @@
 "use client";
 
+import { Mail as EmailCampaignNavIcon } from "lucide-react";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -77,6 +79,11 @@ const voiceItems = [
     title: "Voice Campaigns",
     href: "/admin/voice-campaigns",
     icon: PhoneCall,
+  },
+  {
+    title: "Email Campaigns",
+    href: "/admin/email-campaigns",
+    icon: EmailCampaignNavIcon,
   },
 ];
 

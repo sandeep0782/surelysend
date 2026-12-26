@@ -1,0 +1,1362 @@
+"use client";
+
+import {
+  EmailConfigurationPanel,
+  editableEmailHtml,
+  emailConfigInput,
+} from "@/components/email/email-configuration-panel";
+
+
+import { useRef as useEmailRunRef } from "react";
+import {
+  Play as EmailTriggerIcon,
+  RotateCw as EmailRetriggerIcon,
+  BarChart3 as EmailReportsIcon,
+  CalendarClock as EmailScheduleIcon,
+  XCircle as EmailCancelScheduleIcon,
+} from "lucide-react";
+
+import type {
+  EmailCampaignRun,
+  EmailRunRecipient,
+  EmailTemplate,
+  EmailConfiguration,
+} from "@/lib/email-campaign-api";
+
+
+import { useEffect, useState, type FormEvent } from "react";
+import { Mail, Plus, Pencil, Users, RefreshCw, Trash2 } from "lucide-react";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+
+import { organizationApi, type Organization } from "@/lib/organization-api";
+
+import {
+  emailRequest,
+  emailMutation,
+  type EmailCampaign,
+  type EmailCampaignInput,
+  type EmailContact,
+  type EmailContactSource,
+  type PageData,
+} from "@/lib/email-campaign-api";
+
+const input = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:bg-gray-100";
+const primary = "inline-flex items-center justify-center gap-2 rounded-lg bg-[#00A878] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50";
+const secondary = "inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+
+const emptyCampaign: EmailCampaignInput = {
+  name: "",
+  description: "",
+  subject: "",
+  html: "",
+  text: "",
+  dailySendLimit: 100,
+};
+
+const editable = ["draft", "completed", "failed", "cancelled"];
+
+function errorText(error: unknown) {
+  return error instanceof Error ? error.message : "Something went wrong.";
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[char] || char));
+}
+
+function Pager({
+  page, total, size, onChange,
+}: {
+  page: number;
+  total: number;
+  size: number;
+  onChange: (page: number) => void;
+}) {
+  const pages = Math.max(1, Math.ceil(total / size));
+
+  return (
+    <div className="flex items-center justify-between gap-3 py-3 text-sm text-gray-500">
+      <span>{total} records · Page {page} of {pages}</span>
+      <div className="flex gap-2">
+        <button className={secondary} disabled={page <= 1}
+          onClick={() => onChange(page - 1)}>Previous</button>
+        <button className={secondary} disabled={page >= pages}
+          onClick={() => onChange(page + 1)}>Next</button>
+      </div>
+    </div>
+  );
+}
+
+export default function PageClient() {
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [organizationId, setOrganizationId] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    organizationApi.list()
+      .then(items => {
+        if (!cancelled) setOrganizations(items);
+      })
+      .catch(err => {
+        if (!cancelled) setError(errorText(err));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-gray-900">
+            <Mail size={25} className="text-emerald-600" />
+            Email Campaigns
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage your email messaging campaigns and audience.
+          </p>
+        </div>
+
+        <label className="block w-full max-w-sm space-y-1 text-sm font-medium">
+          <span>Organization</span>
+          <select className={input} value={organizationId}
+            disabled={loading}
+            onChange={e => setOrganizationId(e.target.value)}>
+            <option value="">Select organization</option>
+            {organizations.filter(item => item.status === "active").map(item => (
+              <option key={item._id} value={item._id}>{item.name}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+
+      {organizationId
+        ? <Workspace key={organizationId} organizationId={organizationId} />
+        : <div className="rounded-xl border border-gray-200 bg-white p-12 text-center text-sm text-gray-500">
+            {loading ? "Loading organizations..." : "Select an organization to manage email campaigns."}
+          </div>}
+    </div>
+  );
+}
+
+function Workspace({ organizationId }: { organizationId: string }) {
+  const [tab, setTab] = useState<"campaigns" | "contacts" | "templates">("campaigns");
+  const [data, setData] = useState<(PageData & { campaigns: EmailCampaign[] }) | null>(null);
+  const [page, setPage] = useState(1);
+  const [version, setVersion] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [form, setForm] = useState<EmailCampaignInput>(emptyCampaign);
+
+  const [configuration, setConfiguration] =
+    useState<EmailConfiguration | null>(null);
+
+  const [configurationLoading, setConfigurationLoading] = useState(false);
+  const [configurationError, setConfigurationError] = useState("");
+
+  useEffect(() => {
+    if (!formOpen) return;
+
+    const controller = new AbortController();
+
+    setConfiguration(null);
+    setConfigurationLoading(true);
+    setConfigurationError("");
+
+    emailRequest<EmailConfiguration>(
+      organizationId,
+      "/configuration",
+      { signal: controller.signal }
+    ).then(result => {
+      if (!controller.signal.aborted) setConfiguration(result);
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        setConfigurationError(errorText(err));
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) setConfigurationLoading(false);
+    });
+
+    return () => controller.abort();
+  }, [organizationId, formOpen]);
+
+  async function applyTemplate(id: string) {
+    if (!id) {
+      setForm(current => ({ ...current, template: null }));
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+
+    try {
+      const template = await emailRequest<EmailTemplate>(
+        organizationId,
+        "/templates/" + id
+      );
+
+      if (!template.isActive) {
+        throw new Error("This template is inactive.");
+      }
+
+      setForm(current => ({
+        ...current,
+        template: id,
+        subject: template.subject,
+        html: editableEmailHtml(template.html || "", template.text || ""),
+        text: template.text || "",
+      }));
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const [recipientCampaign, setRecipientCampaign] = useState<EmailCampaign | null>(null);
+
+  const [reportCampaign, setReportCampaign] =
+    useState<EmailCampaign | null>(null);
+
+  const [scheduleTarget, setScheduleTarget] =
+    useState<EmailCampaign | null>(null);
+
+  const [scheduleValue, setScheduleValue] = useState("");
+  const [scheduleError, setScheduleError] = useState("");
+
+  function openSchedule(campaign: EmailCampaign) {
+    setScheduleValue(nextEmailScheduleMinute());
+    setScheduleError("");
+    setScheduleTarget(campaign);
+  }
+
+  async function saveSchedule(event: FormEvent) {
+    event.preventDefault();
+
+    if (!scheduleTarget || saving) return;
+
+    const date = new Date(scheduleValue + ":00+05:30");
+
+    if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
+      setScheduleError(
+        "Scheduled time has already passed. Please select a future date and time (IST)."
+      );
+      return;
+    }
+
+    setSaving(true);
+    setScheduleError("");
+    setNotice("");
+
+    try {
+      await emailRequest(
+        organizationId,
+        "/campaigns/" + scheduleTarget._id + "/schedule",
+        emailMutation("POST", {
+          confirmed: true,
+          mode: "dry_run",
+          scheduledAt: date.toISOString(),
+        })
+      );
+
+      setScheduleTarget(null);
+      setNotice("Email campaign scheduled for " + formatEmailSchedule(date.toISOString()));
+      setVersion(value => value + 1);
+    } catch (err) {
+      setScheduleError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function cancelSchedule(campaign: EmailCampaign) {
+    if (saving || !window.confirm("Cancel this scheduled campaign?")) return;
+
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    try {
+      await emailRequest(
+        organizationId,
+        "/campaigns/" + campaign._id + "/cancel-schedule",
+        emailMutation("POST", { confirmed: true })
+      );
+
+      setNotice("Scheduled execution cancelled.");
+      setVersion(value => value + 1);
+    } catch (err) {
+      setError(errorText(err));
+      setVersion(value => value + 1);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+
+  const executionRequests =
+    useEmailRunRef<Record<string, string>>({});
+
+  const executionBusy = useEmailRunRef(false);
+
+  async function triggerCampaign(campaign: EmailCampaign) {
+    if (
+      saving ||
+      executionBusy.current ||
+      !editable.includes(campaign.status) ||
+      campaign.executionMode !== "dry_run" ||
+      !campaign.totalRecipients
+    ) return;
+
+    if (!window.confirm(
+      `Execute "${campaign.name}" for ${campaign.totalRecipients} recipients? No actual emails will be sent.`
+    )) return;
+
+    executionBusy.current = true;
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const requestId =
+        executionRequests.current[campaign._id] ||
+        crypto.randomUUID();
+
+      executionRequests.current[campaign._id] = requestId;
+
+      const run = await emailRequest<EmailCampaignRun>(
+        organizationId,
+        "/campaigns/" + campaign._id + "/trigger",
+        emailMutation("POST", {
+          confirmed: true,
+          mode: "dry_run",
+          requestId,
+        })
+      );
+
+      delete executionRequests.current[campaign._id];
+
+      setNotice(
+        `Run #${run.runNumber} completed: ${run.simulatedCount || 0} simulated, ${run.skippedCount || 0} skipped. No emails sent.`
+      );
+
+      setVersion(value => value + 1);
+      setReportCampaign(campaign);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      executionBusy.current = false;
+      setSaving(false);
+    }
+  }
+
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+
+    emailRequest<PageData & { campaigns: EmailCampaign[] }>(
+      organizationId, "/campaigns?page=" + page,
+      { signal: controller.signal }
+    ).then(result => {
+      if (!controller.signal.aborted) setData(result);
+    }).catch(err => {
+      if (!controller.signal.aborted) setError(errorText(err));
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+
+    return () => controller.abort();
+  }, [organizationId, page, version]);
+
+  useEffect(() => {
+    if (!data?.campaigns.some(item => item.status === "scheduled")) return;
+
+    const timer = setInterval(() => {
+      setVersion(value => value + 1);
+    }, 10000);
+
+    return () => clearInterval(timer);
+  }, [data]);
+
+  function openCreate() {
+    setEditing(null);
+    setForm({ ...emptyCampaign });
+    setError("");
+    setNotice("");
+    setFormOpen(true);
+  }
+
+  async function openEdit(campaign: EmailCampaign) {
+    setError("");
+    setSaving(true);
+
+    try {
+      const item = await emailRequest<EmailCampaign>(
+        organizationId, "/campaigns/" + campaign._id
+      );
+
+      setForm({
+        name: item.name,
+        description: item.description || "",
+        subject: item.subject,
+        sender: item.sender || null,
+        template: item.template || null,
+        html: editableEmailHtml(item.html, item.text || ""),
+        text: item.text || "",
+        dailySendLimit: item.dailySendLimit,
+      });
+
+      setEditing(item._id);
+      setFormOpen(true);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (saving) return;
+
+    if (!form.html.trim() && !form.text.trim()) {
+      setError("Enter email content.");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+
+    try {
+      const payload = {
+        ...form,
+        html: form.html.trim() || "<p>" +
+          escapeHtml(form.text).replace(/\n/g, "<br>") + "</p>",
+      };
+
+      await emailRequest(
+        organizationId,
+        editing ? "/campaigns/" + editing : "/campaigns",
+        emailMutation(editing ? "PATCH" : "POST", payload)
+      );
+
+      setFormOpen(false);
+      setNotice(editing ? "Campaign updated." : "Campaign created.");
+      setVersion(value => value + 1);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2 border-b border-gray-200">
+        {([
+          ["campaigns", "Campaigns"],
+          ["contacts", "Email Contacts"],
+          ["templates", "Templates"],
+        ] as const).map(([id, label]) => (
+          <button key={id} type="button"
+            onClick={() => setTab(id)}
+            className={"border-b-2 px-4 py-3 text-sm font-medium " +
+              (tab === id
+                ? "border-[#00A878] text-[#00A878]"
+                : "border-transparent text-gray-500")}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "contacts" ? (
+        <ContactPanel organizationId={organizationId} />
+      ) : tab === "templates" ? (
+        <EmailConfigurationPanel
+          key={tab}
+          organizationId={organizationId}
+          kind={tab}
+        />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm text-gray-500">
+              Live sending is disabled until an email provider is configured.
+            </div>
+            <div className="flex gap-2">
+              <button className={secondary} onClick={() => setVersion(v => v + 1)}>
+                <RefreshCw size={16} /> Refresh
+              </button>
+              <button className={primary} disabled={saving} onClick={openCreate}>
+                <Plus size={16} /> Create Campaign
+              </button>
+            </div>
+          </div>
+
+          {error && !formOpen && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</p>}
+
+          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 text-gray-600">
+                  <tr>
+                    {["Campaign", "Subject", "Recipients", "Daily limit", "Scheduled (IST)", "Status", "Actions"].map(label =>
+                      <th key={label} className="whitespace-nowrap px-4 py-3">{label}</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {data?.campaigns.map(campaign => (
+                    <tr key={campaign._id}>
+                      <td className="px-4 py-3 font-medium">{campaign.name}</td>
+                      <td className="px-4 py-3">{campaign.subject}</td>
+                      <td className="px-4 py-3">{campaign.totalRecipients || 0}</td>
+                      <td className="px-4 py-3">{campaign.dailySendLimit}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {campaign.scheduledAt
+                          ? formatEmailSchedule(campaign.scheduledAt)
+                          : "—"}
+                      </td>
+
+                      <td className="px-4 py-3 capitalize">
+                        {campaign.status}
+                        {campaign.scheduleError && (
+                          <p className="mt-1 text-xs normal-case text-red-600">
+                            {campaign.scheduleError}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-2">
+                          <button className={secondary}
+                            title="Manage recipients" aria-label="Manage recipients"
+                            disabled={saving || !editable.includes(campaign.status)}
+                            onClick={() => setRecipientCampaign(campaign)}>
+                            <Users size={16} />
+                          </button>
+                          <button className={secondary}
+                            title="Edit campaign" aria-label="Edit campaign"
+                            disabled={saving || !editable.includes(campaign.status)}
+                            onClick={() => void openEdit(campaign)}>
+                            <Pencil size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className={secondary}
+                            title={campaign.status === "draft" ? "Trigger campaign" : "Retrigger campaign"}
+                            aria-label={campaign.status === "draft" ? "Trigger campaign" : "Retrigger campaign"}
+                            disabled={
+                              saving ||
+                              !editable.includes(campaign.status) ||
+                              campaign.executionMode !== "dry_run" ||
+                              !campaign.totalRecipients
+                            }
+                            onClick={() => void triggerCampaign(campaign)}
+                          >
+                            {campaign.status === "draft"
+                              ? <EmailTriggerIcon size={16} />
+                              : <EmailRetriggerIcon size={16} />}
+                          </button>
+
+                          <button
+                            type="button"
+                            className={secondary}
+                            title="Execution reports"
+                            aria-label="Execution reports"
+                            onClick={() => setReportCampaign(campaign)}
+                          >
+                            <EmailReportsIcon size={16} />
+                          </button>
+
+                          {campaign.status === "scheduled" ? (
+                            <button
+                              type="button"
+                              className={secondary}
+                              title="Cancel schedule"
+                              aria-label="Cancel schedule"
+                              disabled={saving}
+                              onClick={() => void cancelSchedule(campaign)}
+                            >
+                              <EmailCancelScheduleIcon size={16} />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className={secondary}
+                              title="Schedule campaign"
+                              aria-label="Schedule campaign"
+                              disabled={
+                                saving ||
+                                !editable.includes(campaign.status) ||
+                                campaign.executionMode !== "dry_run" ||
+                                !campaign.totalRecipients
+                              }
+                              onClick={() => openSchedule(campaign)}
+                            >
+                              <EmailScheduleIcon size={16} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {(loading || !data?.campaigns.length) &&
+              <p className="p-10 text-center text-sm text-gray-500">
+                {loading ? "Loading campaigns..." : "No email campaigns yet."}
+              </p>}
+            <div className="px-4">
+              <Pager page={page} total={data?.total || 0} size={data?.pageSize || 25} onChange={setPage} />
+            </div>
+          </div>
+        </>
+      )}
+
+      <Dialog open={Boolean(scheduleTarget)} onOpenChange={open => {
+        if (!open && !saving) setScheduleTarget(null);
+      }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogTitle>Schedule Email Campaign</DialogTitle>
+
+          <DialogDescription>
+            {scheduleTarget?.name} — {scheduleTarget?.totalRecipients || 0} recipients.
+            Dry Run only; no emails will be sent.
+          </DialogDescription>
+
+          {scheduleError && (
+            <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              {scheduleError}
+            </p>
+          )}
+
+          <form onSubmit={saveSchedule} className="space-y-4">
+            <label className="block space-y-1.5 text-sm font-medium">
+              <span>Scheduled date and time (IST)</span>
+
+              <input
+                type="datetime-local"
+                required
+                disabled={saving}
+                min={nextEmailScheduleMinute()}
+                value={scheduleValue}
+                className={emailConfigInput}
+                onChange={event => {
+                  setScheduleValue(event.target.value);
+                  setScheduleError("");
+                }}
+              />
+            </label>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className={secondary}
+                disabled={saving}
+                onClick={() => setScheduleTarget(null)}
+              >
+                Cancel
+              </button>
+
+              <button type="submit" className={primary} disabled={saving}>
+                {saving ? "Scheduling..." : "Confirm Schedule"}
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {reportCampaign && (
+        <EmailExecutionReports
+          organizationId={organizationId}
+          campaign={reportCampaign}
+          onClose={() => setReportCampaign(null)}
+        />
+      )}
+
+      <Dialog open={formOpen} onOpenChange={open => {
+        if (!saving) setFormOpen(open);
+      }}>
+        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-3xl">
+          <DialogTitle>{editing ? "Edit Email Campaign" : "Create Email Campaign"}</DialogTitle>
+          <DialogDescription>Configure the campaign message and sending limit.</DialogDescription>
+
+          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+          <form onSubmit={save} className="flex min-h-0 flex-col gap-4">
+            <fieldset disabled={saving} className="min-h-0 space-y-4 overflow-y-auto px-1">
+              <div className="grid gap-4 md:grid-cols-2">
+                <label className="space-y-1.5 text-sm font-medium">
+                  <span>Email Sender</span>
+                  <select
+                    className={emailConfigInput}
+                    disabled={configurationLoading}
+                    value={form.sender || ""}
+                    onChange={event => setForm(current => ({
+                      ...current,
+                      sender: event.target.value || null,
+                    }))}
+                  >
+                    <option value="">No sender — Dry Run</option>
+                    {form.sender && !configuration?.senders.some(item => item._id === form.sender) && (
+                      <option value={form.sender}>Current sender</option>
+                    )}
+                    {configuration?.senders.map(sender => (
+                      <option key={sender._id} value={sender._id}>
+                        {sender.name} — {sender.fromEmail}
+                        {sender.verificationStatus !== "verified" ? " (Pending verification)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-1.5 text-sm font-medium">
+                  <span>Email Template</span>
+                  <select
+                    className={emailConfigInput}
+                    disabled={configurationLoading}
+                    value={form.template || ""}
+                    onChange={event => void applyTemplate(event.target.value)}
+                  >
+                    <option value="">Custom message</option>
+                    {form.template && !configuration?.templates.some(item => item._id === form.template) && (
+                      <option value={form.template}>Current template</option>
+                    )}
+                    {configuration?.templates.map(template => (
+                      <option
+                        key={template._id}
+                        value={template._id}
+                        disabled={!template.isActive}
+                      >
+                        {template.name}
+                        {template.isActive ? "" : " (Inactive)"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {configurationError && (
+                <p role="alert" className="text-sm text-red-700">
+                  {configurationError}
+                </p>
+              )}
+
+              {([
+                ["name", "Campaign name"],
+                ["description", "Description"],
+                ["subject", "Email subject"],
+              ] as const).map(([field, label]) => (
+                <label key={field} className="block space-y-1 text-sm font-medium">
+                  <span>{label}</span>
+                  <input className={input} required={field !== "description"}
+                    value={form[field]}
+                    onChange={e => setForm(v => ({ ...v, [field]: e.target.value }))} />
+                </label>
+              ))}
+
+              <label className="block space-y-1 text-sm font-medium">
+                <span>Email message</span>
+                <textarea rows={5} className={input} value={form.text}
+                  onChange={e => setForm(v => ({ ...v, text: e.target.value }))} />
+              </label>
+
+              <label className="block space-y-1 text-sm font-medium">
+                <span>Custom HTML (optional)</span>
+                <textarea rows={5} className={input + " font-mono"} value={form.html}
+                  onChange={e => setForm(v => ({ ...v, html: e.target.value }))} />
+              </label>
+
+              <label className="block space-y-1 text-sm font-medium">
+                <span>Daily sending limit</span>
+                <input type="number" min={1} max={10000} required
+                  className={input} value={form.dailySendLimit}
+                  onChange={e => setForm(v => ({ ...v, dailySendLimit: Number(e.target.value) }))} />
+              </label>
+            </fieldset>
+
+            <div className="flex justify-end gap-2 border-t pt-4">
+              <button type="button" className={secondary} disabled={saving}
+                onClick={() => setFormOpen(false)}>Cancel</button>
+              <button type="submit" className={primary} disabled={saving}>
+                {saving ? "Saving..." : "Save Campaign"}
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {recipientCampaign && (
+        <Dialog open onOpenChange={open => {
+          if (!open) {
+            setRecipientCampaign(null);
+            setVersion(v => v + 1);
+          }
+        }}>
+          <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-5xl">
+            <DialogTitle>Recipients — {recipientCampaign.name}</DialogTitle>
+            <DialogDescription>Select contacts with email permission.</DialogDescription>
+            <div className="min-h-0 overflow-y-auto">
+              <ContactPanel organizationId={organizationId}
+                campaign={recipientCampaign} />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+function ContactPanel({ organizationId, campaign }: {
+  organizationId: string;
+  campaign?: EmailCampaign;
+}) {
+  const [source, setSource] = useState<EmailContactSource>("shared");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [version, setVersion] = useState(0);
+  const [data, setData] = useState<(PageData & { contacts: EmailContact[] }) | null>(null);
+  const [recipients, setRecipients] = useState<(PageData & { recipients: EmailContact[] }) | null>(null);
+  const [recipientPage, setRecipientPage] = useState(1);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [importOpen, setImportOpen] = useState(false);
+  const [emails, setEmails] = useState("");
+  const [consentSource, setConsentSource] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+
+  const canEdit = !campaign || editable.includes(campaign.status);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    emailRequest<PageData & { contacts: EmailContact[] }>(
+      organizationId,
+      "/contacts?" + new URLSearchParams({ source, search, page: String(page) }),
+      { signal: controller.signal }
+    ).then(result => {
+      if (!controller.signal.aborted) setData(result);
+    }).catch(err => {
+      if (!controller.signal.aborted) setError(errorText(err));
+    });
+
+    return () => controller.abort();
+  }, [organizationId, source, search, page, version]);
+
+  useEffect(() => {
+    if (!campaign) return;
+    const controller = new AbortController();
+
+    emailRequest<PageData & { recipients: EmailContact[] }>(
+      organizationId,
+      "/campaigns/" + campaign._id + "/recipients?page=" + recipientPage,
+      { signal: controller.signal }
+    ).then(result => {
+      if (!controller.signal.aborted) setRecipients(result);
+    }).catch(err => {
+      if (!controller.signal.aborted) setError(errorText(err));
+    });
+
+    return () => controller.abort();
+  }, [organizationId, campaign, recipientPage, version]);
+
+  async function addRecipients() {
+    if (!campaign || !selected.length || saving || !canEdit) return;
+    setSaving(true);
+    setError("");
+
+    try {
+      const result = await emailRequest<{ added: number }>(
+        organizationId, "/campaigns/" + campaign._id + "/recipients",
+        emailMutation("POST", { source, contactIds: selected })
+      );
+      setSelected([]);
+      setNotice(result.added + " recipients added.");
+      setVersion(v => v + 1);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removeRecipient(id: string) {
+    if (!campaign || saving || !canEdit) return;
+    setSaving(true);
+    setError("");
+
+    try {
+      await emailRequest(
+        organizationId,
+        "/campaigns/" + campaign._id + "/recipients/" + id,
+        emailMutation("DELETE", {})
+      );
+      setVersion(v => v + 1);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function importEmails(event: FormEvent) {
+    event.preventDefault();
+    if (!confirmed || saving) return;
+
+    setSaving(true);
+    setError("");
+
+    try {
+      const contacts = emails.split(/\r?\n/)
+        .map(email => email.trim())
+        .filter(Boolean)
+        .map(email => ({ email, name: "" }));
+
+      const result = await emailRequest<{
+        imported: number;
+        existing: number;
+        suppressed: number;
+      }>(organizationId, "/audience/import", emailMutation("POST", {
+        contacts, consentSource, confirmedEmailPermission: true,
+      }));
+
+      setNotice(`${result.imported} imported, ${result.existing} already existing, ${result.suppressed} suppressed.`);
+      setImportOpen(false);
+      setEmails("");
+      setConfirmed(false);
+      setSource("audience");
+      setPage(1);
+      setVersion(v => v + 1);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</p>}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <select className={input + " max-w-xs"} value={source}
+          onChange={e => {
+            setSource(e.target.value as EmailContactSource);
+            setSelected([]);
+            setPage(1);
+          }}>
+          <option value="shared">Existing contacts</option>
+          <option value="audience">Email-only contacts</option>
+        </select>
+        <input placeholder="Search name or email" className={input + " max-w-xs"}
+          value={search} onChange={e => {
+            setSearch(e.target.value);
+            setPage(1);
+            setSelected([]);
+          }} />
+        {!campaign && <button className={primary} onClick={() => setImportOpen(true)}>
+          <Plus size={16} /> Import Emails
+        </button>}
+        {campaign && <button className={primary}
+          disabled={saving || !selected.length || !canEdit}
+          onClick={() => void addRecipients()}>
+          Add Selected ({selected.length})
+        </button>}
+      </div>
+
+      <div className={"grid gap-4 " + (campaign ? "lg:grid-cols-2" : "")}>
+        <section className="rounded-xl border bg-white p-4">
+          <h3 className="mb-3 font-semibold">Eligible Contacts</h3>
+          <div className="divide-y divide-gray-100">
+            {data?.contacts.map(contact => (
+              <label key={contact._id} className="flex items-center gap-3 py-3 text-sm">
+                {campaign && <input type="checkbox"
+                  checked={selected.includes(contact._id)}
+                  disabled={!canEdit || saving}
+                  onChange={e => setSelected(current => e.target.checked
+                    ? [...current, contact._id]
+                    : current.filter(id => id !== contact._id))} />}
+                <div className="min-w-0">
+                  <p className="font-medium">{contact.name || contact.email}</p>
+                  <p className="break-all text-gray-500">{contact.email}</p>
+                </div>
+              </label>
+            ))}
+            {!data?.contacts.length &&
+              <p className="py-6 text-sm text-gray-500">No eligible contacts found.</p>}
+          </div>
+
+          <Pager page={page} total={data?.total || 0}
+            size={data?.pageSize || 25} onChange={value => {
+              setPage(value);
+              setSelected([]);
+            }} />
+        </section>
+
+        {campaign && <section className="rounded-xl border bg-white p-4">
+          <h3 className="mb-3 font-semibold">Campaign Recipients</h3>
+          <div className="divide-y divide-gray-100">
+            {recipients?.recipients.map(contact => (
+              <div key={contact._id} className="flex items-center justify-between gap-2 py-3 text-sm">
+                <span className="break-all">{contact.email}</span>
+                <button className={secondary} title="Remove recipient"
+                  aria-label="Remove recipient" disabled={saving || !canEdit}
+                  onClick={() => void removeRecipient(contact._id)}>
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+            {!recipients?.recipients.length &&
+              <p className="py-6 text-sm text-gray-500">No campaign recipients.</p>}
+          </div>
+          <Pager page={recipientPage} total={recipients?.total || 0}
+            size={recipients?.pageSize || 25} onChange={setRecipientPage} />
+        </section>}
+      </div>
+
+      <Dialog open={importOpen} onOpenChange={open => {
+        if (!saving) setImportOpen(open);
+      }}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogTitle>Import Email Contacts</DialogTitle>
+          <DialogDescription>Paste one email address per line.</DialogDescription>
+
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+
+          <form onSubmit={importEmails} className="space-y-4">
+            <textarea rows={8} required className={input}
+              placeholder="customer@example.com"
+              value={emails} onChange={e => setEmails(e.target.value)} />
+
+            <label className="block space-y-1 text-sm">
+              <span>Source of email permission</span>
+              <input required className={input} value={consentSource}
+                onChange={e => setConsentSource(e.target.value)} />
+            </label>
+
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" required checked={confirmed}
+                onChange={e => setConfirmed(e.target.checked)} />
+              <span>I confirm these contacts have given permission to receive email campaigns.</span>
+            </label>
+
+            <button type="submit" className={primary}
+              disabled={!confirmed || saving}>
+              {saving ? "Importing..." : "Import Contacts"}
+            </button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+
+function EmailExecutionReports({
+  organizationId,
+  campaign,
+  onClose,
+}: {
+  organizationId: string;
+  campaign: EmailCampaign;
+  onClose: () => void;
+}) {
+  const [runs, setRuns] = useState<
+    (PageData & { runs: EmailCampaignRun[] }) | null
+  >(null);
+
+  const [runPage, setRunPage] = useState(1);
+  const [recipientPage, setRecipientPage] = useState(1);
+  const [selectedId, setSelectedId] = useState("");
+  const [recipients, setRecipients] = useState<
+    (PageData & { recipients: EmailRunRecipient[] }) | null
+  >(null);
+
+  const [loading, setLoading] = useState(true);
+  const [recipientLoading, setRecipientLoading] = useState(false);
+  const [reportError, setReportError] = useState("");
+  const [recipientError, setRecipientError] = useState("");
+
+  const base = "/campaigns/" + campaign._id + "/runs";
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setLoading(true);
+    setReportError("");
+
+    emailRequest<PageData & { runs: EmailCampaignRun[] }>(
+      organizationId,
+      base + "?page=" + runPage,
+      { signal: controller.signal }
+    ).then(result => {
+      if (controller.signal.aborted) return;
+
+      setRuns(result);
+      setRecipientPage(1);
+
+      setSelectedId(current =>
+        result.runs.some(run => run._id === current)
+          ? current
+          : result.runs[0]?._id || ""
+      );
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        setReportError(errorText(err));
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+
+    return () => controller.abort();
+  }, [organizationId, base, runPage]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+
+    const controller = new AbortController();
+
+    setRecipientLoading(true);
+    setRecipientError("");
+    setRecipients(null);
+
+    emailRequest<PageData & { recipients: EmailRunRecipient[] }>(
+      organizationId,
+      base + "/" + selectedId + "/recipients?page=" + recipientPage,
+      { signal: controller.signal }
+    ).then(result => {
+      if (!controller.signal.aborted) setRecipients(result);
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        setRecipientError(errorText(err));
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) {
+        setRecipientLoading(false);
+      }
+    });
+
+    return () => controller.abort();
+  }, [organizationId, base, selectedId, recipientPage]);
+
+  const selected = runs?.runs.find(run => run._id === selectedId);
+
+  function formatDate(value: string) {
+    return new Date(value).toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  }
+
+  return (
+    <Dialog open onOpenChange={open => {
+      if (!open) onClose();
+    }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-6xl">
+        <DialogTitle>{campaign.name} — Execution Reports</DialogTitle>
+
+        <DialogDescription>
+          Execution history and recipient-level results. All timestamps are in IST.
+        </DialogDescription>
+
+        {reportError && (
+          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            {reportError}
+          </p>
+        )}
+
+        <div className="space-y-3">
+          <h3 className="font-semibold">Execution history</h3>
+
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  {["Run", "Created (IST)", "Mode", "Recipients", "Status", "Action"].map(label => (
+                    <th key={label} className="whitespace-nowrap p-3">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody className="divide-y">
+                {runs?.runs.map(run => (
+                  <tr
+                    key={run._id}
+                    className={selectedId === run._id ? "bg-emerald-50" : ""}
+                  >
+                    <td className="p-3 font-medium">#{run.runNumber}</td>
+                    <td className="whitespace-nowrap p-3">
+                      {formatDate(run.createdAt)}
+                    </td>
+                    <td className="p-3">
+                      {run.mode === "dry_run" ? "Dry Run" : "Live"}
+                    </td>
+                    <td className="p-3">{run.totalRecipients}</td>
+                    <td className="p-3 capitalize">{run.status}</td>
+                    <td className="p-3">
+                      <button
+                        type="button"
+                        className={secondary}
+                        disabled={selectedId === run._id}
+                        onClick={() => {
+                          setRecipientPage(1);
+                          setRecipients(null);
+                          setSelectedId(run._id);
+                        }}
+                      >
+                        {selectedId === run._id ? "Selected" : "View"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {(loading || !runs?.runs.length) && (
+              <p className="p-6 text-center text-sm text-gray-500">
+                {loading ? "Loading executions..." : "No execution records yet."}
+              </p>
+            )}
+          </div>
+
+          <Pager
+            page={runPage}
+            total={runs?.total || 0}
+            size={runs?.pageSize || 25}
+            onChange={setRunPage}
+          />
+        </div>
+
+        {selected && (
+          <div className="space-y-4">
+            <h3 className="font-semibold">
+              Run #{selected.runNumber} — Summary
+            </h3>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                ["Recipients", selected.totalRecipients],
+                ["Simulated", selected.simulatedCount],
+                ["Sent", selected.sentCount],
+                ["Delivered", selected.deliveredCount],
+                ["Failed", selected.failedCount],
+                ["Bounced", selected.bouncedCount],
+                ["Skipped", selected.skippedCount],
+                ["Opened", selected.openedCount],
+                ["Clicked", selected.clickedCount],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg border bg-white p-4">
+                  <p className="text-xs text-gray-500">{label}</p>
+                  <p className="mt-1 text-2xl font-semibold">
+                    {value || 0}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {selected.mode === "dry_run" && (
+              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                Dry Run: No actual emails were sent.
+              </p>
+            )}
+
+            <h3 className="font-semibold">Recipient results</h3>
+
+            {recipientError && (
+              <p role="alert" className="text-sm text-red-700">
+                {recipientError}
+              </p>
+            )}
+
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50">
+                  <tr>
+                    {["Name", "Email", "Status", "Details"].map(label => (
+                      <th key={label} className="p-3">{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y">
+                  {recipients?.recipients.map(row => (
+                    <tr key={row._id}>
+                      <td className="p-3">{row.name || "—"}</td>
+                      <td className="p-3">{row.email}</td>
+                      <td className="p-3 capitalize">{row.status}</td>
+                      <td className="p-3 text-gray-500">
+                        {row.errorMessage || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {(recipientLoading || !recipients?.recipients.length) && (
+                <p className="p-6 text-center text-sm text-gray-500">
+                  {recipientLoading ? "Loading recipients..." : "No recipient records."}
+                </p>
+              )}
+            </div>
+
+            <Pager
+              page={recipientPage}
+              total={recipients?.total || 0}
+              size={recipients?.pageSize || 25}
+              onChange={setRecipientPage}
+            />
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
+function nextEmailScheduleMinute() {
+  const nextMinute = Math.floor(Date.now() / 60000) * 60000 + 60000;
+
+  return new Date(nextMinute + 330 * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+function formatEmailSchedule(value: string) {
+  return new Date(value).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}

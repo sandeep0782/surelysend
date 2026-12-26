@@ -1,5 +1,9 @@
 "use client";
 
+import { Mail as EmailSettingsIcon } from "lucide-react";
+import OrganizationEmailSettings from "@/components/email/organization-email-settings";
+
+
 import {
   qrTestRecipientApi,
   type QrTestRecipient,
@@ -43,6 +47,7 @@ const tabs = [
   { id: "general", label: "General", icon: Settings },
   { id: "connections", label: "Connections", icon: Smartphone },
   { id: "whatsapp", label: "WhatsApp", icon: Smartphone },
+  { id: "email", label: "Email Settings", icon: EmailSettingsIcon },
   { id: "webhooks", label: "Webhooks & API", icon: Webhook },
   { id: "security", label: "Security", icon: ShieldCheck },
   { id: "notifications", label: "Notifications", icon: Bell },
@@ -50,7 +55,7 @@ const tabs = [
   { id: "logs", label: "Activity Logs", icon: ScrollText },
 ] as const;
 
-type TabId = (typeof tabs)[number]["id"];
+type TabId = (typeof tabs)[number]["id"] | "email";
 
 function Section({
   title,
@@ -764,7 +769,11 @@ export default function SettingsPage() {
     }
   }
 
-  const currentTab = tabs.find((tab) => tab.id === activeTab)!;
+  const availableTabs = tabs.filter(tab =>
+    tab.id !== "email" || settingsRole === "super-admin"
+  );
+
+  const currentTab = availableTabs.find((tab) => tab.id === activeTab)!;
 
   return (
     <div className="w-full min-w-0 space-y-7">
@@ -831,19 +840,20 @@ export default function SettingsPage() {
             </p>
           )}
           <p className="mt-3 text-xs text-gray-500">
-            Platform-wide settings remain global. WhatsApp connections use the selected organization.
+            Platform-wide settings remain global. WhatsApp connections and email settings use the selected organization.
           </p>
         </div>
 
         {(settingsRole !== "super-admin" || selectedSettingsOrganization) && (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {tabs.map(tab => {
+            {availableTabs.map(tab => {
               const Icon = tab.icon;
 
               const descriptions: Record<TabId, string> = {
                 general: "Platform preferences",
                 connections: "WhatsApp QR sessions",
                 whatsapp: "Messaging and campaigns",
+                email: "Organization email configuration",
                 webhooks: "API and integrations",
                 security: "Access and protection",
                 notifications: "Operational alerts",
@@ -855,6 +865,7 @@ export default function SettingsPage() {
                 general: ["Platform identity", "Timezone & defaults"],
                 connections: ["Live session monitoring", "Connection management"],
                 whatsapp: ["Campaign preferences", "Messaging controls"],
+                email: ["SMTP configuration", "Sender accounts and limits"],
                 webhooks: ["Webhook endpoints", "API configuration"],
                 security: ["Access settings", "Account protection"],
                 notifications: ["Alert preferences", "Notifications"],
@@ -999,13 +1010,13 @@ export default function SettingsPage() {
             <div
               role="dialog"
               aria-modal="true"
-              aria-label={tabs.find(tab => tab.id === activeTab)?.label ?? "Settings"}
+              aria-label={availableTabs.find(tab => tab.id === activeTab)?.label ?? "Settings"}
               className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
             >
               <div className="flex items-center justify-between border-b px-5 py-4">
                 <div>
                   <h2 className="text-lg font-semibold">
-                    {tabs.find(tab => tab.id === activeTab)?.label}
+                    {availableTabs.find(tab => tab.id === activeTab)?.label}
                   </h2>
                   <p className="text-xs text-gray-500">
                     {settingsRole === "super-admin"
@@ -1019,10 +1030,10 @@ export default function SettingsPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    disabled={tabs.findIndex(tab => tab.id === activeTab) <= 0}
+                    disabled={availableTabs.findIndex(tab => tab.id === activeTab) <= 0}
                     onClick={() => {
-                      const index = tabs.findIndex(tab => tab.id === activeTab);
-                      if (index > 0) setActiveTab(tabs[index - 1].id);
+                      const index = availableTabs.findIndex(tab => tab.id === activeTab);
+                      if (index > 0) setActiveTab(availableTabs[index - 1].id);
                     }}
                     className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-40"
                   >
@@ -1030,11 +1041,11 @@ export default function SettingsPage() {
                   </button>
                   <button
                     type="button"
-                    disabled={tabs.findIndex(tab => tab.id === activeTab) >= tabs.length - 1}
+                    disabled={availableTabs.findIndex(tab => tab.id === activeTab) >= availableTabs.length - 1}
                     onClick={() => {
-                      const index = tabs.findIndex(tab => tab.id === activeTab);
-                      if (index >= 0 && index < tabs.length - 1) {
-                        setActiveTab(tabs[index + 1].id);
+                      const index = availableTabs.findIndex(tab => tab.id === activeTab);
+                      if (index >= 0 && index < availableTabs.length - 1) {
+                        setActiveTab(availableTabs[index + 1].id);
                       }
                     }}
                     className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-40"
@@ -1251,6 +1262,15 @@ export default function SettingsPage() {
               </div>
             </Section>
           )}
+
+          {activeTab === "email" &&
+            settingsRole === "super-admin" &&
+            selectedSettingsOrganization && (
+              <OrganizationEmailSettings
+                key={selectedSettingsOrganization}
+                organizationId={selectedSettingsOrganization}
+              />
+            )}
 
           {activeTab === "webhooks" && (
             <Section

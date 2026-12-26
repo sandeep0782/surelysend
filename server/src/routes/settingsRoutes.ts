@@ -1,3 +1,24 @@
+import {
+  verifyOrganizationSmtp,
+  SmtpConnectionError,
+} from "../services/emailSmtpService.js";
+
+import { Types } from "mongoose";
+import { z } from "zod";
+import type { Request, Response } from "express";
+
+import { Organization } from "../models/Organization.js";
+
+import {
+  OrganizationEmailSettings,
+  DEFAULT_ORGANIZATION_EMAIL_SETTINGS,
+} from "../models/OrganizationEmailSettings.js";
+
+import {
+  emailEncryptionConfigured,
+  encryptEmailCredential,
+} from "../services/emailCredentialService.js";
+
 import { logActivity } from "../services/activityLogService.js";
 import { Router } from "express";
 import {
@@ -260,5 +281,368 @@ router.patch("/", async (req, res) => {
     });
   }
 });
+
+
+class EmailSettingsError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+const organizationEmailSettingsSchema = z.object({
+  smtpHost: z.string().trim().toLowerCase()
+    .max(253)
+    .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
+
+  smtpPort: z.union([z.literal(465), z.literal(587)]),
+  smtpSecurity: z.enum(["tls", "starttls"]),
+
+  smtpUsername: z.string().trim().min(1).max(254)
+    .regex(/^[^\r\n]+$/),
+
+  password: z.string().max(1024).optional(),
+  clearPassword: z.boolean().default(false),
+
+  replyTo: z.union([
+    z.literal(""),
+    z.string().trim().toLowerCase().email().max(254),
+  ]),
+
+  dailySendLimit: z.number().int().min(1).max(10000),
+  hourlySendLimit: z.number().int().min(1).max(1000),
+  sendIntervalSeconds: z.number().int().min(1).max(3600),
+  revision: z.number().int().nonnegative(),
+}).strict();
+
+function publicEmailSettings(doc: any) {
+  const defaults = DEFAULT_ORGANIZATION_EMAIL_SETTINGS;
+
+  return {
+    provider: "smtp",
+    smtpHost: doc?.smtpHost ?? defaults.smtpHost,
+    smtpPort: doc?.smtpPort ?? defaults.smtpPort,
+    smtpSecurity: doc?.smtpSecurity ?? defaults.smtpSecurity,
+    smtpUsername: doc?.smtpUsername ?? defaults.smtpUsername,
+    replyTo: doc?.replyTo ?? defaults.replyTo,
+    dailySendLimit: doc?.dailySendLimit ?? defaults.dailySendLimit,
+    hourlySendLimit: doc?.hourlySendLimit ?? defaults.hourlySendLimit,
+    sendIntervalSeconds:
+      doc?.sendIntervalSeconds ?? defaults.sendIntervalSeconds,
+
+    hasPassword: Boolean(doc?.smtpPasswordEncrypted),
+    encryptionConfigured: emailEncryptionConfigured(),
+
+    liveSendingEnabled: false,
+    connectionStatus: doc?.connectionStatus || "unverified",
+    lastVerifiedAt: doc?.lastVerifiedAt || null,
+    revision: doc?.revision || 0,
+  };
+}
+
+async function resolveEmailSettingsOrganization(req: Request) {
+  const id = req.params.organizationId;
+
+  if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) {
+    throw new EmailSettingsError(400, "Invalid organization.");
+  }
+
+  const org = new Types.ObjectId(id);
+
+  if (!await Organization.exists({
+    _id: org,
+    status: "active",
+  })) {
+    throw new EmailSettingsError(404, "Active organization not found.");
+  }
+
+  return org;
+}
+
+function emailSettingsFailure(res: Response, error: unknown) {
+  if (error instanceof EmailSettingsError) {
+    res.status(error.status).json({
+      success: false,
+      message: error.message,
+    });
+    return;
+  }
+
+  if ((error as { code?: number })?.code === 11000) {
+    res.status(409).json({
+      success: false,
+      message: "Settings changed. Refresh and try again.",
+    });
+    return;
+  }
+
+  res.status(500).json({
+    success: false,
+    message: "Unable to update organization email settings.",
+  });
+}
+
+router.get("/organizations/:organizationId/email", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  try {
+    const org = await resolveEmailSettingsOrganization(req);
+
+    const settings = await OrganizationEmailSettings.findOne({
+      organization: org,
+    }).select("+smtpPasswordEncrypted").lean();
+
+    res.json({
+      success: true,
+      data: publicEmailSettings(settings),
+    });
+  } catch (error) {
+    emailSettingsFailure(res, error);
+  }
+});
+
+router.patch("/organizations/:organizationId/email", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  try {
+    if (
+      !req.is("application/json") ||
+      req.get("Sec-Fetch-Site") === "cross-site"
+    ) {
+      throw new EmailSettingsError(
+        400, "A same-origin JSON request is required."
+      );
+    }
+
+    const org = await resolveEmailSettingsOrganization(req);
+    const parsed = organizationEmailSettingsSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      throw new EmailSettingsError(400, "Invalid email settings.");
+    }
+
+    const data = parsed.data;
+
+    if (
+      (data.smtpPort === 465 && data.smtpSecurity !== "tls") ||
+      (data.smtpPort === 587 && data.smtpSecurity !== "starttls")
+    ) {
+      throw new EmailSettingsError(400, "Invalid SMTP port and encryption combination.");
+    }
+
+    if (data.hourlySendLimit > data.dailySendLimit) {
+      throw new EmailSettingsError(400, "Hourly limit cannot exceed the daily limit.");
+    }
+
+    if (data.clearPassword && data.password) {
+      throw new EmailSettingsError(400, "Choose either replacing or removing the password.");
+    }
+
+    const existing = await OrganizationEmailSettings.findOne({
+      organization: org,
+    }).select("+smtpPasswordEncrypted").lean();
+
+    if ((existing?.revision || 0) !== data.revision) {
+      throw new EmailSettingsError(409, "Settings changed. Refresh and try again.");
+    }
+
+    let secret = existing?.smtpPasswordEncrypted || "";
+
+    const connectionChanged = existing && (
+      existing.smtpHost !== data.smtpHost ||
+      existing.smtpPort !== data.smtpPort ||
+      existing.smtpSecurity !== data.smtpSecurity ||
+      existing.smtpUsername !== data.smtpUsername
+    );
+
+    if (connectionChanged && secret && !data.password && !data.clearPassword) {
+      throw new EmailSettingsError(
+        400,
+        "Enter a new password when changing SMTP connection credentials."
+      );
+    }
+
+    if (data.clearPassword) secret = "";
+
+    if (data.password) {
+      if (!emailEncryptionConfigured()) {
+        throw new EmailSettingsError(
+          503,
+          "Email credential encryption must be configured on the server first."
+        );
+      }
+
+      secret = encryptEmailCredential(data.password, String(org));
+    }
+
+    const updates = {
+      provider: "smtp",
+      smtpHost: data.smtpHost,
+      smtpPort: data.smtpPort,
+      smtpSecurity: data.smtpSecurity,
+      smtpUsername: data.smtpUsername,
+      smtpPasswordEncrypted: secret,
+      replyTo: data.replyTo,
+      dailySendLimit: data.dailySendLimit,
+      hourlySendLimit: data.hourlySendLimit,
+      sendIntervalSeconds: data.sendIntervalSeconds,
+      liveSendingEnabled: false,
+      connectionStatus: "unverified",
+      lastVerifiedAt: null,
+      updatedBy: new Types.ObjectId(req.authUser!.id),
+    };
+
+    const saved = existing
+      ? await OrganizationEmailSettings.findOneAndUpdate(
+          {
+            _id: existing._id,
+            organization: org,
+            revision: data.revision,
+          },
+          {
+            $set: updates,
+            $inc: { revision: 1 },
+          },
+          {
+            returnDocument: "after",
+            runValidators: true,
+          }
+        ).select("+smtpPasswordEncrypted")
+      : await OrganizationEmailSettings.create({
+          organization: org,
+          ...updates,
+          revision: 1,
+        });
+
+    if (!saved) {
+      throw new EmailSettingsError(409, "Settings changed. Refresh and try again.");
+    }
+
+    res.json({
+      success: true,
+      data: publicEmailSettings(saved),
+    });
+  } catch (error) {
+    emailSettingsFailure(res, error);
+  }
+});
+
+
+router.post(
+  "/organizations/:organizationId/email/verify",
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    try {
+      if (
+        !req.is("application/json") ||
+        req.get("Sec-Fetch-Site") === "cross-site"
+      ) {
+        throw new EmailSettingsError(
+          400, "A same-origin JSON request is required."
+        );
+      }
+
+      const parsed = z.object({
+        revision: z.number().int().nonnegative(),
+        confirmed: z.literal(true),
+      }).strict().safeParse(req.body);
+
+      if (!parsed.success) {
+        throw new EmailSettingsError(400, "Invalid verification request.");
+      }
+
+      const org = await resolveEmailSettingsOrganization(req);
+
+      const settings = await OrganizationEmailSettings.findOneAndUpdate(
+        {
+          organization: org,
+          revision: parsed.data.revision,
+          smtpPasswordEncrypted: { $gt: "" },
+
+          $or: [
+            { lastVerificationAttemptAt: null },
+            {
+              lastVerificationAttemptAt: {
+                $lte: new Date(Date.now() - 60000),
+              },
+            },
+          ],
+        },
+        {
+          $set: {
+            lastVerificationAttemptAt: new Date(),
+            connectionStatus: "unverified",
+            lastVerifiedAt: null,
+            liveSendingEnabled: false,
+          },
+        },
+        { returnDocument: "after" }
+      ).select("+smtpPasswordEncrypted").lean();
+
+      if (!settings) {
+        throw new EmailSettingsError(
+          409,
+          "Save current SMTP credentials first, or wait 60 seconds before testing again."
+        );
+      }
+
+      try {
+        await verifyOrganizationSmtp(settings, String(org));
+      } catch (error) {
+        await OrganizationEmailSettings.updateOne(
+          {
+            _id: settings._id,
+            organization: org,
+            revision: parsed.data.revision,
+          },
+          {
+            $set: {
+              connectionStatus: "failed",
+              lastVerifiedAt: null,
+              liveSendingEnabled: false,
+            },
+          }
+        );
+
+        throw new EmailSettingsError(
+          502,
+          error instanceof SmtpConnectionError
+            ? error.message
+            : "SMTP verification failed."
+        );
+      }
+
+      const verified = await OrganizationEmailSettings.findOneAndUpdate(
+        {
+          _id: settings._id,
+          organization: org,
+          revision: parsed.data.revision,
+        },
+        {
+          $set: {
+            connectionStatus: "verified",
+            lastVerifiedAt: new Date(),
+            liveSendingEnabled: false,
+          },
+        },
+        { returnDocument: "after" }
+      ).select("+smtpPasswordEncrypted");
+
+      if (!verified) {
+        throw new EmailSettingsError(
+          409,
+          "Settings changed during verification. Please try again."
+        );
+      }
+
+      res.json({
+        success: true,
+        data: publicEmailSettings(verified),
+      });
+    } catch (error) {
+      emailSettingsFailure(res, error);
+    }
+  }
+);
 
 export default router;

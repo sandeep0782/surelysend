@@ -1,4 +1,8 @@
 import {
+  startEmailCampaignWorker,
+} from "./services/emailCampaignWorker.js";
+
+import {
   attachPlivoGeminiBridge,
 } from "./services/telephony/plivoGeminiBridge.js";
 
@@ -36,6 +40,7 @@ import { startPlivoBillingWorker } from "./services/telephony/plivoBillingWorker
 import metaOnboardingRoutes from "./routes/metaOnboardingRoutes.js";
 import voiceAgentRoutes from "./routes/voiceAgentRoutes.js";
 import voiceCampaignRoutes from "./routes/voiceCampaignRoutes.js";
+import emailCampaignRoutes from "./routes/emailCampaignRoutes.js";
 import voiceCallRoutes from "./routes/voiceCallRoutes.js";
 import plivoWebhookRoutes from "./routes/plivoWebhookRoutes.js";
 
@@ -133,6 +138,7 @@ app.use("/api/organization-campaigns", organizationCampaignRoutes);
 app.use("/api/meta-onboarding", metaOnboardingRoutes);
 app.use("/api/voice-agents", voiceAgentRoutes);
 app.use("/api/voice-campaigns", voiceCampaignRoutes);
+app.use("/api/email-campaigns", emailCampaignRoutes);
 app.use("/api/voice-calls", voiceCallRoutes);
 // ============================================
 // 404 HANDLER
@@ -170,6 +176,8 @@ async function startServer() {
     }
 
     startPlivoBillingWorker();
+
+    startEmailCampaignWorker();
 
     const server = app.listen(PORT, HOST, () => {
       console.log(`SurelySend API running at http://${HOST}:${PORT}`);
