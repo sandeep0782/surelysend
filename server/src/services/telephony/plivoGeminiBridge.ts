@@ -392,6 +392,10 @@ export function attachPlivoGeminiBridge(server: Server) {
             model,
             config: {
               responseModalities: [Modality.AUDIO],
+              ...(model.includes("gemini-2.5-flash-native-audio")
+                ? { thinkingConfig: { thinkingBudget: 0 } }
+                : {}),
+
               realtimeInputConfig: {
                 automaticActivityDetection: {
                   disabled: false,
