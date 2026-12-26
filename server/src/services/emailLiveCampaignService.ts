@@ -1,6 +1,9 @@
 
 import mongoose, { Types } from "mongoose";
 import { z } from "zod";
+import {
+  validateEmailVariables,
+} from "./emailTemplateRenderService.js";
 
 import Contact from "../models/Contact.js";
 import { Organization } from "../models/Organization.js";
@@ -87,6 +90,17 @@ export async function queueLiveEmailCampaign(
     const configuration = await requireLiveEmailConfiguration(
       org, campaign.sender, session
     );
+
+    try {
+      validateEmailVariables(campaign);
+    } catch (error) {
+      throw new EmailCampaignExecutionError(
+        400,
+        error instanceof Error
+          ? error.message
+          : "Invalid email template variables."
+      );
+    }
 
     const recipients = await EmailCampaignRecipient.find({
       organization: org,

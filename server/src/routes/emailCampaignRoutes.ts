@@ -16,6 +16,11 @@ import {
 } from "../services/emailUnsubscribeService.js";
 
 import { randomUUID } from "node:crypto";
+import multer from "multer";
+import {
+  listEmailMedia,
+  saveEmailMedia,
+} from "../services/emailMediaService.js";
 
 import {
   runDryEmailCampaign,
@@ -139,7 +144,10 @@ router.use((_req, res, next) => {
 router.use((req, res, next) => {
   if (req.method !== "GET" && (
     req.get("Sec-Fetch-Site") === "cross-site" ||
-    !req.is("application/json")
+    (!req.is("application/json") &&
+      !(req.method === "POST" &&
+        /^\/admin\/[a-f0-9]{24}\/media\/?$/i.test(req.path) &&
+        req.is("multipart/form-data")))
   )) {
     res.status(400).json({
       success: false,
@@ -170,6 +178,55 @@ scoped.use(async (req, res, next) => {
         : "Unable to verify organization.",
     });
   }
+});
+
+const mediaUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 1,
+    fields: 0,
+    parts: 2,
+  },
+}).single("image");
+
+scoped.get("/media", handle(async (_req, res) => {
+  const images = await listEmailMedia(
+    String(organization(res))
+  );
+
+  res.json({ success: true, data: images });
+}));
+
+scoped.post("/media", (req, res) => {
+  mediaUpload(req, res, async error => {
+    if (error || !req.file) {
+      res.status(400).json({
+        success: false,
+        message: "Select one JPEG or PNG image under 5 MB.",
+      });
+      return;
+    }
+
+    try {
+      const image = await saveEmailMedia(
+        String(organization(res)),
+        req.file.buffer
+      );
+
+      res.status(201).json({
+        success: true,
+        data: image,
+      });
+    } catch (err) {
+      res.status(400).json({
+        success: false,
+        message: err instanceof Error
+          ? err.message
+          : "Image upload failed.",
+      });
+    }
+  });
 });
 
 // Campaign listing.
@@ -724,6 +781,23 @@ const senderInputSchema = z.object({
 }).strict();
 
 const templateInputSchema = z.object({
+  templateType: z.enum(["custom", "dynamic"]).default("custom"),
+  designBlocks: z.array(z.object({
+    id: z.string().max(100),
+    type: z.enum([
+      "heading", "text", "image",
+      "button", "divider", "product"
+    ]),
+    content: z.string().max(10000),
+    image: z.string().max(2000),
+    link: z.string().max(2000),
+    price: z.string().max(200),
+    columns: z.union([
+      z.literal(1), z.literal(2), z.literal(3)
+    ]).optional(),
+    mrp: z.string().max(200).optional(),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  }).strict()).max(50).default([]),
   name: z.string().trim().min(2).max(150),
   subject: z.string().trim().min(1).max(250).regex(/^[^\r\n]+$/),
   html: z.string().trim().min(1).max(250000),

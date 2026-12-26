@@ -23,6 +23,7 @@ import "dotenv/config";
 
 import settingsRoutes from "./routes/settingsRoutes.js";
 import express from "express";
+import { emailMediaRoot } from "./services/emailMediaService.js";
 import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -144,6 +145,17 @@ app.use("/api/organization-campaigns", organizationCampaignRoutes);
 app.use("/api/meta-onboarding", metaOnboardingRoutes);
 app.use("/api/voice-agents", voiceAgentRoutes);
 app.use("/api/voice-campaigns", voiceCampaignRoutes);
+app.use("/api/email-media", express.static(emailMediaRoot(), {
+  index: false,
+  dotfiles: "deny",
+  redirect: false,
+  maxAge: "7d",
+  setHeaders(res) {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+  },
+}));
+
 app.use("/api/email-campaigns", emailCampaignRoutes);
 app.use("/api/email-unsubscribe", emailUnsubscribeRoutes);
 app.use("/api/voice-calls", voiceCallRoutes);

@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import {
+  EmailTemplateBuilder,
+  buildMarketingHtml,
+  buildMarketingText,
+} from "./email-template-builder";
+import type { EmailDesignBlock } from "@/lib/email-campaign-api";
 import { Plus, Pencil, Send as EmailTestIcon } from "lucide-react";
 
 import {
@@ -93,6 +99,8 @@ export function EmailConfigurationPanel({
   const isTemplate = kind === "templates";
 
   const initialForm = {
+    templateType: "custom" as "custom" | "dynamic",
+    designBlocks: [] as EmailDesignBlock[],
     name: "",
     subject: "",
     html: "",
@@ -173,6 +181,8 @@ export function EmailConfigurationPanel({
           ...initialForm,
           name: item.name,
           subject: item.subject,
+          templateType: item.templateType || "custom",
+          designBlocks: item.designBlocks || [],
           html: editableEmailHtml(item.html || "", item.text || ""),
           text: item.text || "",
           isActive: item.isActive,
@@ -258,7 +268,8 @@ export function EmailConfigurationPanel({
     event.preventDefault();
     if (busy) return;
 
-    if (isTemplate && !form.text.trim() && !form.html.trim()) {
+    if (isTemplate && !form.designBlocks.length &&
+        !form.text.trim() && !form.html.trim()) {
       setError("Enter email message content.");
       return;
     }
@@ -271,8 +282,14 @@ export function EmailConfigurationPanel({
         ? {
             name: form.name,
             subject: form.subject,
-            text: form.text,
-            html: form.html.trim() || generatedEmailHtml(form.text),
+            templateType: form.templateType,
+            designBlocks: form.designBlocks,
+            text: form.designBlocks.length
+              ? buildMarketingText(form.designBlocks)
+              : form.text,
+            html: form.designBlocks.length
+              ? buildMarketingHtml(form.designBlocks)
+              : form.html.trim() || generatedEmailHtml(form.text),
             isActive: form.isActive,
           }
         : {
@@ -326,6 +343,43 @@ export function EmailConfigurationPanel({
                   </label>
 
                   <label className="block space-y-1.5 text-sm font-medium">
+                    <span>Template Type</span>
+                    <select
+                      className={emailConfigInput}
+                      value={form.templateType}
+                      onChange={event => change(
+                        "templateType",
+                        event.target.value as "custom" | "dynamic"
+                      )}
+                    >
+                      <option value="custom">Custom Marketing</option>
+                      <option value="dynamic">Dynamic Marketing</option>
+                    </select>
+                  </label>
+
+                  <EmailTemplateBuilder
+                    organizationId={organizationId}
+                    blocks={form.designBlocks}
+                    dynamic={form.templateType === "dynamic"}
+                    onChange={blocks => {
+                      if (!form.designBlocks.length &&
+                          blocks.length &&
+                          (form.html.trim() || form.text.trim()) &&
+                          !window.confirm(
+                            "Use visual blocks instead of the existing message? The visual design will become the saved email content."
+                          )) return;
+                      setForm(current => ({
+                        ...current,
+                        designBlocks: blocks,
+                        html: blocks.length ? "" : current.html,
+                        text: blocks.length ? "" : current.text,
+                      }));
+                    }}
+                  />
+
+                  {!form.designBlocks.length && (
+                  <>
+                  <label className="block space-y-1.5 text-sm font-medium">
                     <span>Message</span>
                     <textarea
                       rows={8}
@@ -346,6 +400,9 @@ export function EmailConfigurationPanel({
                       onChange={event => change("html", event.target.value)}
                     />
                   </label>
+
+                  </>
+                  )}
 
                   <label className="flex items-center gap-2 text-sm">
                     <input
@@ -563,7 +620,7 @@ export function EmailConfigurationPanel({
       <Dialog open={open} onOpenChange={value => {
         if (!busy) setOpen(value);
       }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[94dvh] overflow-y-auto sm:max-w-6xl">
           <DialogTitle>
             {editing ? "Edit " : "Create "}
             {isTemplate ? "Email Template" : "Email Sender"}

@@ -3,6 +3,10 @@ import mongoose, { Types, type ClientSession } from "mongoose";
 import { randomUUID } from "node:crypto";
 
 import Contact from "../models/Contact.js";
+import { Organization } from "../models/Organization.js";
+import {
+  renderEmailMessage,
+} from "./emailTemplateRenderService.js";
 import { OrganizationEmailSettings } from "../models/OrganizationEmailSettings.js";
 
 import {
@@ -506,13 +510,45 @@ async function deliver(runId: unknown, organization: Types.ObjectId) {
       String(recipient._id)
     );
 
+    let rendered: ReturnType<typeof renderEmailMessage>;
+
+    try {
+      const organizationData = await Organization.findOne({
+        _id: organization,
+      }).select("name").lean();
+
+      rendered = renderEmailMessage(run, {
+        customer_name: String(recipient.name || "").trim() || "Customer",
+        customer_email: String(recipient.email),
+        brand_name: String(
+          organizationData?.name ||
+          configuration.sender.fromName ||
+          configuration.sender.name
+        ),
+        unsubscribe_url: unsubscribeUrl,
+      });
+    } catch (error) {
+      await recordResult(
+        run,
+        recipient,
+        token,
+        "failed",
+        error instanceof Error
+          ? error.message
+          : "Email personalization failed.",
+        "",
+        true
+      );
+      return;
+    }
+
     const htmlFooter =
       '<div style="margin-top:24px;font-size:12px;color:#666">' +
       '<a href="' + unsubscribeUrl + '">Unsubscribe from these emails</a></div>';
 
-    const html = /<\/body\s*>/i.test(run.html)
-      ? run.html.replace(/<\/body\s*>/i, (match: string) => htmlFooter + match)
-      : run.html + htmlFooter;
+    const html = /<\/body\s*>/i.test(rendered.html)
+      ? rendered.html.replace(/<\/body\s*>/i, (match: string) => htmlFooter + match)
+      : rendered.html + htmlFooter;
 
     submitted = true;
 
@@ -528,10 +564,10 @@ async function deliver(runId: unknown, organization: Types.ObjectId) {
         ? { replyTo: configuration.settings.replyTo }
         : {}),
 
-      subject: run.subject,
+      subject: rendered.subject,
       html,
 
-      text: (run.text || "Please view the HTML message.") +
+      text: (rendered.text || "Please view the HTML message.") +
         "\n\nUnsubscribe: " + unsubscribeUrl,
 
       headers: {

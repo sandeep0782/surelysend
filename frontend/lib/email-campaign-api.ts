@@ -114,7 +114,22 @@ export interface EmailSender {
   enabled: boolean;
 }
 
+export interface EmailDesignBlock {
+  id: string;
+  type: "heading" | "text" | "image" |
+        "button" | "divider" | "product";
+  content: string;
+  image: string;
+  link: string;
+  price: string;
+  mrp?: string;
+  columns?: 1 | 2 | 3;
+  color: string;
+}
+
 export interface EmailTemplate {
+  templateType?: "custom" | "dynamic";
+  designBlocks?: EmailDesignBlock[];
   _id: string;
   name: string;
   subject: string;

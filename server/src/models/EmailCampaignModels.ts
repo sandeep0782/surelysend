@@ -78,6 +78,15 @@ audienceSchema.index(
 
 // Reusable email templates.
 const templateSchema = new Schema({
+  templateType: {
+    type: String,
+    enum: ["custom", "dynamic"],
+    default: "custom",
+  },
+  designBlocks: {
+    type: [Schema.Types.Mixed],
+    default: [],
+  },
   organization: ref("Organization", true, true),
   name: { type: String, required: true, maxlength: 150 },
   subject: subjectField(),
