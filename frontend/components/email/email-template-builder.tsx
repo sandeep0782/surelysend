@@ -3,6 +3,11 @@
 import { useState } from "react";
 import { EmailMediaPicker } from "./email-media-picker";
 import {
+  AdvancedCardEditor,
+  defaultAdvancedCard,
+  renderAdvancedCard,
+} from "./email-advanced-card";
+import {
   Plus, Trash2, Copy, ArrowUp, ArrowDown,
   Monitor, Smartphone
 } from "lucide-react";
@@ -73,6 +78,9 @@ export function buildMarketingHtml(blocks: EmailDesignBlock[]) {
     let body = "";
 
     switch (block.type) {
+      case "advanced_card":
+        body = renderAdvancedCard(block);
+        break;
       case "heading":
         body = `<h2 style="margin:0;color:${color};font-size:26px;">${content}</h2>`;
         break;
@@ -156,7 +164,16 @@ export function buildMarketingHtml(blocks: EmailDesignBlock[]) {
 
 export function buildMarketingText(blocks: EmailDesignBlock[]) {
   return blocks.map(block =>
-    [block.content, block.mrp, block.price, block.link]
+    (block.type === "advanced_card"
+      ? [
+          block.content,
+          block.advancedCard?.description,
+          ...(block.advancedCard?.showPrice !== false
+            ? [block.mrp, block.price] : []),
+          ...(block.advancedCard?.showButton !== false
+            ? [block.advancedCard?.buttonText, block.link] : []),
+        ]
+      : [block.content, block.mrp, block.price, block.link])
       .filter(Boolean).join("\n")
   ).filter(Boolean).join("\n\n");
 }
@@ -182,7 +199,10 @@ export function EmailTemplateBuilder({
       content:
         type === "heading" ? "New Collection" :
         type === "button" ? "Shop Now" :
-        type === "product" ? "Product Name" : "",
+        type === "product" ? "Product Name" :
+        type === "advanced_card" ? "New Collection" : "",
+      ...(type === "advanced_card"
+        ? {advancedCard: {...defaultAdvancedCard}} : {}),
       image: "",
       link: "",
       price: "",
@@ -218,6 +238,15 @@ export function EmailTemplateBuilder({
             <Plus size={14}/> {type}
           </button>
         ))}
+
+        <button
+          type="button"
+          className={button + " border-emerald-500 bg-emerald-50 text-emerald-700"}
+          disabled={blocks.length >= 50}
+          onClick={() => add("advanced_card")}
+        >
+          <Plus size={14}/> Advanced Card
+        </button>
       </div>
 
       {dynamic && (
@@ -268,7 +297,7 @@ export function EmailTemplateBuilder({
                   onDragEnd={() => setDragged(null)}
                   className="mr-auto cursor-grab text-sm font-semibold capitalize"
                 >
-                  {index + 1}. {block.type}
+                  {index + 1}. {block.type === "advanced_card" ? "Advanced Card" : block.type}
                 </span>
 
                 <button type="button" className={button}
@@ -307,7 +336,16 @@ export function EmailTemplateBuilder({
                 </button>
               </div>
 
-              {block.type !== "divider" && (
+              {block.type === "advanced_card" && (
+                <AdvancedCardEditor
+                  block={block}
+                  organizationId={organizationId}
+                  onChange={value => update(block.id, value)}
+                />
+              )}
+
+              {block.type !== "divider" &&
+               block.type !== "advanced_card" && (
                 <textarea
                   className={input}
                   rows={block.type === "text" ? 4 : 2}

@@ -114,10 +114,36 @@ export interface EmailSender {
   enabled: boolean;
 }
 
+export interface EmailAdvancedCard {
+  imagePosition: "left" | "right" | "top" | "bottom";
+  imageWidth: number;
+  alignment: "left" | "center" | "right";
+  verticalAlignment: "top" | "middle" | "bottom";
+  description: string;
+  buttonText: string;
+  backgroundColor: string;
+  textColor: string;
+  headingColor: string;
+  buttonColor: string;
+  buttonTextColor: string;
+  borderColor: string;
+  borderWidth: number;
+  borderRadius: number;
+  padding: number;
+  gap: number;
+  headingSize: number;
+  textSize: number;
+  fontFamily: "Arial" | "Georgia" | "Verdana" | "Tahoma";
+  headingBold: boolean;
+  showPrice: boolean;
+  showButton: boolean;
+}
+
 export interface EmailDesignBlock {
+  advancedCard?: EmailAdvancedCard;
   id: string;
   type: "heading" | "text" | "image" |
-        "button" | "divider" | "product";
+        "button" | "divider" | "product" | "advanced_card";
   content: string;
   image: string;
   link: string;
