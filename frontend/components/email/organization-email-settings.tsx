@@ -3,11 +3,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import {
-  EmailConfigurationPanel,
   emailConfigInput,
 } from "@/components/email/email-configuration-panel";
 
 interface Configuration {
+  fromName: string;
+  senderId: string | null;
+  senderVerificationStatus: "pending" | "verified";
   smtpHost: string;
   smtpPort: 465 | 587;
   smtpSecurity: "tls" | "starttls";
@@ -23,11 +25,18 @@ interface Configuration {
   revision: number;
 }
 
-async function requestSettings(
+interface TestEmailResult {
+  accepted: boolean;
+  senderVerified: boolean;
+  recipient: string;
+  messageId: string;
+}
+
+async function requestSettings<T = Configuration>(
   id: string,
   options: RequestInit = {},
   action = ""
-): Promise<Configuration> {
+): Promise<T> {
   const response = await fetch(
     "/api/proxy/settings/organizations/" +
     encodeURIComponent(id) + "/email" + action,
@@ -63,6 +72,7 @@ export default function OrganizationEmailSettings({
   const [clearPassword, setClearPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -103,7 +113,7 @@ export default function OrganizationEmailSettings({
   }
 
   async function testConnection() {
-    if (!form || saving || verifying || dirty || !form.hasPassword) return;
+    if (!form || saving || verifying || testing || dirty || !form.hasPassword) return;
 
     setVerifying(true);
     setError("");
@@ -137,10 +147,66 @@ export default function OrganizationEmailSettings({
     }
   }
 
+
+  async function sendTestEmail() {
+    if (
+      !form ||
+      saving ||
+      verifying ||
+      testing ||
+      dirty ||
+      !form.senderId ||
+      !form.hasPassword ||
+      form.connectionStatus !== "verified"
+    ) return;
+
+    if (!window.confirm(
+      "Send one test email to " + form.smtpUsername + "?"
+    )) return;
+
+    setTesting(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const result = await requestSettings<TestEmailResult>(
+        organizationId,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            confirmed: true,
+            senderId: form.senderId,
+            revision: form.revision,
+          }),
+        },
+        "/test"
+      );
+
+      setNotice(
+        "SMTP accepted the test email for " +
+        result.recipient +
+        ". Check the inbox or spam folder." +
+        (result.senderVerified
+          ? " Sender verified."
+          : " Sender verification was not saved.")
+      );
+
+      try {
+        setForm(await requestSettings(organizationId));
+      } catch {
+        // The test email was accepted. Never resend automatically.
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Test email submission failed.");
+    } finally {
+      setTesting(false);
+    }
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
 
-    if (!form || saving) return;
+    if (!form || saving || verifying || testing) return;
 
     setSaving(true);
     setError("");
@@ -154,6 +220,7 @@ export default function OrganizationEmailSettings({
           smtpPort: form.smtpPort,
           smtpSecurity: form.smtpSecurity,
           smtpUsername: form.smtpUsername,
+          fromName: form.fromName,
           replyTo: form.replyTo,
           dailySendLimit: form.dailySendLimit,
           hourlySendLimit: form.hourlySendLimit,
@@ -222,7 +289,46 @@ export default function OrganizationEmailSettings({
             </p>
           )}
 
-          <fieldset disabled={saving || verifying} className="space-y-4">
+          <fieldset disabled={saving || verifying || testing} className="space-y-4">
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="space-y-1.5 text-sm font-medium">
+                <span>From Name</span>
+                <input
+                  required
+                  minLength={2}
+                  maxLength={150}
+                  className={emailConfigInput}
+                  value={form.fromName}
+                  onChange={e => change("fromName", e.target.value)}
+                />
+              </label>
+
+              <label className="space-y-1.5 text-sm font-medium">
+                <span>From Email / SMTP Username</span>
+                <input
+                  required
+                  type="email"
+                  autoComplete="off"
+                  className={emailConfigInput}
+                  value={form.smtpUsername}
+                  onChange={e => change("smtpUsername", e.target.value)}
+                />
+              </label>
+            </div>
+
+            {!form.senderId ? (
+              <p className="text-sm text-gray-500">
+                Save settings once to create the sender identity automatically.
+              </p>
+            ) : (
+              <p className="text-sm text-gray-600">
+                Sender verification: {form.senderVerificationStatus === "verified"
+                  ? "Verified"
+                  : "Pending test email"}
+              </p>
+            )}
+
             <div className="grid gap-4 md:grid-cols-2">
               <label className="space-y-1.5 text-sm font-medium">
                 <span>SMTP Host</span>
@@ -256,16 +362,6 @@ export default function OrganizationEmailSettings({
                 </select>
               </label>
 
-              <label className="space-y-1.5 text-sm font-medium">
-                <span>SMTP Username</span>
-                <input
-                  required
-                  autoComplete="off"
-                  className={emailConfigInput}
-                  value={form.smtpUsername}
-                  onChange={e => change("smtpUsername", e.target.value)}
-                />
-              </label>
 
               <label className="space-y-1.5 text-sm font-medium">
                 <span>SMTP Password</span>
@@ -337,7 +433,7 @@ export default function OrganizationEmailSettings({
             </div>
           </fieldset>
 
-          <div className="flex items-center justify-between gap-3 border-t pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <div className="text-sm text-gray-500">
               Live email delivery: Disabled
             </div>
@@ -347,6 +443,7 @@ export default function OrganizationEmailSettings({
               disabled={
                 saving ||
                 verifying ||
+                testing ||
                 dirty ||
                 !form.hasPassword ||
                 !form.encryptionConfigured
@@ -358,8 +455,26 @@ export default function OrganizationEmailSettings({
             </button>
 
             <button
+              type="button"
+              disabled={
+                saving ||
+                verifying ||
+                testing ||
+                dirty ||
+                !form.senderId ||
+                !form.hasPassword ||
+                !form.encryptionConfigured ||
+                form.connectionStatus !== "verified"
+              }
+              onClick={() => void sendTestEmail()}
+              className="rounded-lg border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-700 disabled:opacity-40"
+            >
+              {testing ? "Sending..." : "Send Test Email"}
+            </button>
+
+            <button
               type="submit"
-              disabled={saving || verifying}
+              disabled={saving || verifying || testing}
               className="rounded-lg bg-[#00A878] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Email Settings"}
@@ -367,11 +482,6 @@ export default function OrganizationEmailSettings({
           </div>
         </form>
       )}
-
-      <EmailConfigurationPanel
-        organizationId={organizationId}
-        kind="senders"
-      />
     </div>
   );
 }

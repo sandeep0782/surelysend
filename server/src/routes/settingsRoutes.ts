@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { EmailSender } from "../models/EmailCampaignModels.js";
 
 import {
@@ -304,7 +305,9 @@ const organizationEmailSettingsSchema = z.object({
   smtpPort: z.union([z.literal(465), z.literal(587)]),
   smtpSecurity: z.enum(["tls", "starttls"]),
 
-  smtpUsername: z.string().trim().min(1).max(254)
+  smtpUsername: z.string().trim().email().max(254),
+
+  fromName: z.string().trim().min(2).max(150)
     .regex(/^[^\r\n]+$/),
 
   password: z.string().max(1024).optional(),
@@ -321,8 +324,43 @@ const organizationEmailSettingsSchema = z.object({
   revision: z.number().int().nonnegative(),
 }).strict();
 
-function publicEmailSettings(doc: any) {
+
+async function publicEmailSettings(
+  doc: any,
+  org: Types.ObjectId,
+  suppliedSender?: any
+) {
   const defaults = DEFAULT_ORGANIZATION_EMAIL_SETTINGS;
+
+  const username = String(doc?.smtpUsername || "").trim().toLowerCase();
+
+  const sender = suppliedSender || (
+    username
+      ? await EmailSender.findOne({
+          organization: org,
+          fromEmail: username,
+          provider: "smtp",
+        }).select(
+          "_id name fromName verificationStatus verifiedSettingsRevision"
+        ).lean()
+      : null
+  );
+
+  const organization = sender
+    ? null
+    : await Organization.findById(org).select("name").lean();
+
+  const fromName = String(
+    sender?.fromName ||
+    sender?.name ||
+    organization?.name ||
+    ""
+  ).replace(/[\r\n]/g, " ").trim().slice(0, 150);
+
+  const senderVerified =
+    doc?.connectionStatus === "verified" &&
+    sender?.verificationStatus === "verified" &&
+    sender?.verifiedSettingsRevision === doc?.revision;
 
   return {
     provider: "smtp",
@@ -330,6 +368,11 @@ function publicEmailSettings(doc: any) {
     smtpPort: doc?.smtpPort ?? defaults.smtpPort,
     smtpSecurity: doc?.smtpSecurity ?? defaults.smtpSecurity,
     smtpUsername: doc?.smtpUsername ?? defaults.smtpUsername,
+
+    fromName,
+    senderId: sender?._id ? String(sender._id) : null,
+    senderVerificationStatus: senderVerified ? "verified" : "pending",
+
     replyTo: doc?.replyTo ?? defaults.replyTo,
     dailySendLimit: doc?.dailySendLimit ?? defaults.dailySendLimit,
     hourlySendLimit: doc?.hourlySendLimit ?? defaults.hourlySendLimit,
@@ -400,7 +443,7 @@ router.get("/organizations/:organizationId/email", async (req, res) => {
 
     res.json({
       success: true,
-      data: publicEmailSettings(settings),
+      data: await publicEmailSettings(settings, org),
     });
   } catch (error) {
     emailSettingsFailure(res, error);
@@ -444,89 +487,189 @@ router.patch("/organizations/:organizationId/email", async (req, res) => {
       throw new EmailSettingsError(400, "Choose either replacing or removing the password.");
     }
 
-    const existing = await OrganizationEmailSettings.findOne({
-      organization: org,
-    }).select("+smtpPasswordEncrypted").lean();
 
-    if ((existing?.revision || 0) !== data.revision) {
-      throw new EmailSettingsError(409, "Settings changed. Refresh and try again.");
-    }
+    const result = await mongoose.connection.transaction(async session => {
+      const existing = await OrganizationEmailSettings.findOne({
+        organization: org,
+      }).select("+smtpPasswordEncrypted").session(session).lean();
 
-    let secret = existing?.smtpPasswordEncrypted || "";
-
-    const connectionChanged = existing && (
-      existing.smtpHost !== data.smtpHost ||
-      existing.smtpPort !== data.smtpPort ||
-      existing.smtpSecurity !== data.smtpSecurity ||
-      existing.smtpUsername !== data.smtpUsername
-    );
-
-    if (connectionChanged && secret && !data.password && !data.clearPassword) {
-      throw new EmailSettingsError(
-        400,
-        "Enter a new password when changing SMTP connection credentials."
-      );
-    }
-
-    if (data.clearPassword) secret = "";
-
-    if (data.password) {
-      if (!emailEncryptionConfigured()) {
+      if ((existing?.revision || 0) !== data.revision) {
         throw new EmailSettingsError(
-          503,
-          "Email credential encryption must be configured on the server first."
+          409,
+          "Settings changed. Refresh and try again."
         );
       }
 
-      secret = encryptEmailCredential(data.password, String(org));
-    }
+      let secret = existing?.smtpPasswordEncrypted || "";
 
-    const updates = {
-      provider: "smtp",
-      smtpHost: data.smtpHost,
-      smtpPort: data.smtpPort,
-      smtpSecurity: data.smtpSecurity,
-      smtpUsername: data.smtpUsername,
-      smtpPasswordEncrypted: secret,
-      replyTo: data.replyTo,
-      dailySendLimit: data.dailySendLimit,
-      hourlySendLimit: data.hourlySendLimit,
-      sendIntervalSeconds: data.sendIntervalSeconds,
-      liveSendingEnabled: false,
-      connectionStatus: "unverified",
-      lastVerifiedAt: null,
-      updatedBy: new Types.ObjectId(req.authUser!.id),
-    };
+      const endpointChanged = Boolean(existing && (
+        existing.smtpHost !== data.smtpHost ||
+        existing.smtpPort !== data.smtpPort ||
+        existing.smtpSecurity !== data.smtpSecurity ||
+        existing.smtpUsername !== data.smtpUsername
+      ));
 
-    const saved = existing
-      ? await OrganizationEmailSettings.findOneAndUpdate(
-          {
-            _id: existing._id,
+      if (endpointChanged && secret && !data.password && !data.clearPassword) {
+        throw new EmailSettingsError(
+          400,
+          "Enter a new password when changing SMTP connection credentials."
+        );
+      }
+
+      const credentialsChanged =
+        !existing ||
+        endpointChanged ||
+        Boolean(data.password) ||
+        data.clearPassword;
+
+      if (data.clearPassword) secret = "";
+
+      if (data.password) {
+        if (!emailEncryptionConfigured()) {
+          throw new EmailSettingsError(
+            503,
+            "Email credential encryption must be configured on the server first."
+          );
+        }
+
+        secret = encryptEmailCredential(data.password, String(org));
+      }
+
+      const connectionStatus =
+        !credentialsChanged && secret
+          ? existing?.connectionStatus || "unverified"
+          : "unverified";
+
+      const fromEmail = data.smtpUsername.trim().toLowerCase();
+
+      const previousSender = await EmailSender.findOne({
+        organization: org,
+        fromEmail,
+      }).session(session).lean();
+
+      if (previousSender && previousSender.provider !== "smtp") {
+        throw new EmailSettingsError(
+          409,
+          "This email address is already registered with another provider."
+        );
+      }
+
+      const keepSenderVerification =
+        !credentialsChanged &&
+        connectionStatus === "verified" &&
+        previousSender &&
+        previousSender.verificationStatus === "verified" &&
+        previousSender.verifiedSettingsRevision === existing?.revision;
+
+      const updates = {
+        provider: "smtp",
+        smtpHost: data.smtpHost,
+        smtpPort: data.smtpPort,
+        smtpSecurity: data.smtpSecurity,
+        smtpUsername: data.smtpUsername,
+        smtpPasswordEncrypted: secret,
+        replyTo: data.replyTo,
+        dailySendLimit: data.dailySendLimit,
+        hourlySendLimit: data.hourlySendLimit,
+        sendIntervalSeconds: data.sendIntervalSeconds,
+
+        liveSendingEnabled: false,
+        connectionStatus,
+
+        lastVerifiedAt: connectionStatus === "verified"
+          ? existing?.lastVerifiedAt || null
+          : null,
+
+        updatedBy: new Types.ObjectId(req.authUser!.id),
+      };
+
+      const saved = existing
+        ? await OrganizationEmailSettings.findOneAndUpdate(
+            {
+              _id: existing._id,
+              organization: org,
+              revision: data.revision,
+            },
+            {
+              $set: updates,
+              $inc: { revision: 1 },
+            },
+            {
+              session,
+              returnDocument: "after",
+              runValidators: true,
+            }
+          ).select("+smtpPasswordEncrypted")
+        : (await OrganizationEmailSettings.create([{
             organization: org,
-            revision: data.revision,
-          },
-          {
-            $set: updates,
-            $inc: { revision: 1 },
-          },
-          {
-            returnDocument: "after",
-            runValidators: true,
-          }
-        ).select("+smtpPasswordEncrypted")
-      : await OrganizationEmailSettings.create({
-          organization: org,
-          ...updates,
-          revision: 1,
-        });
+            ...updates,
+            revision: 1,
+          }], { session }))[0];
 
-    if (!saved) {
-      throw new EmailSettingsError(409, "Settings changed. Refresh and try again.");
-    }
+      if (!saved) {
+        throw new EmailSettingsError(
+          409,
+          "Settings changed. Refresh and try again."
+        );
+      }
+
+      const sender = await EmailSender.findOneAndUpdate(
+        {
+          organization: org,
+          fromEmail,
+          provider: "smtp",
+        },
+        {
+          $set: {
+            name: data.fromName,
+            fromName: data.fromName,
+            enabled: false,
+
+            verificationStatus: keepSenderVerification
+              ? "verified"
+              : "pending",
+
+            verifiedSettingsRevision: keepSenderVerification
+              ? saved.revision
+              : null,
+
+            verifiedAt: keepSenderVerification
+              ? previousSender.verifiedAt || null
+              : null,
+          },
+
+          $setOnInsert: {
+            organization: org,
+            provider: "smtp",
+            fromEmail,
+            createdBy: new Types.ObjectId(req.authUser!.id),
+          },
+        },
+        {
+          session,
+          upsert: true,
+          returnDocument: "after",
+          runValidators: true,
+          setDefaultsOnInsert: true,
+        }
+      );
+
+      if (!sender) {
+        throw new EmailSettingsError(
+          500,
+          "Unable to save sender identity."
+        );
+      }
+
+      return {
+        settings: saved.toObject(),
+        sender: sender.toObject(),
+      };
+    });
 
     res.json({
       success: true,
-      data: publicEmailSettings(saved),
+      data: await publicEmailSettings(result.settings, org, result.sender),
     });
   } catch (error) {
     emailSettingsFailure(res, error);
@@ -644,7 +787,7 @@ router.post(
 
       res.json({
         success: true,
-        data: publicEmailSettings(verified),
+        data: await publicEmailSettings(verified, org),
       });
     } catch (error) {
       emailSettingsFailure(res, error);
@@ -670,6 +813,7 @@ router.post(
 
       const parsed = z.object({
         senderId: z.string().regex(/^[a-f0-9]{24}$/i),
+        revision: z.number().int().nonnegative(),
         confirmed: z.literal(true),
       }).strict().safeParse(req.body);
 
@@ -692,6 +836,7 @@ router.post(
       const configuration = await OrganizationEmailSettings.findOne({
         organization: org,
         connectionStatus: "verified",
+        revision: parsed.data.revision,
       }).select("+smtpPasswordEncrypted").lean();
 
       if (!configuration?.smtpPasswordEncrypted) {
