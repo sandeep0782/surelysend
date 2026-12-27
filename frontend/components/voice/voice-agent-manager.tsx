@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+
 import VoiceAgentTest from "./voice-agent-test";
 import { organizationApi, type Organization } from "@/lib/organization-api";
 import VoiceTelephoneTest from "./voice-telephone-test";
@@ -32,11 +34,13 @@ export default function VoiceAgentManager({
   organizationId,
   organizationName,
   globalAdmin = false,
+  headerActions,
   onLockChange,
 }: {
   organizationId?: string;
   organizationName?: string;
   globalAdmin?: boolean;
+  headerActions?: HTMLDivElement | null;
   onLockChange?: (locked: boolean) => void;
 }) {
   const [data, setData] = useState<VoiceAgentList | null>(null);
@@ -194,7 +198,10 @@ export default function VoiceAgentManager({
 
   return (
     <div className="space-y-6 text-gray-900">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      {globalAdmin && headerActions && canManage && createPortal(
+<button type="button" onClick={openCreate} disabled={saving || loading || formOpen} className="ss-campaign-create"><Plus size={16} /> Create Agent</button>, headerActions)}
+{!globalAdmin && (
+<header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-sm font-semibold text-[#00A878]"><AudioLines size={18} /> Voice AI</div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Voice agents</h1>
@@ -202,6 +209,7 @@ export default function VoiceAgentManager({
         </div>
         {canManage && <button type="button" onClick={openCreate} disabled={saving || loading || formOpen} className={primary}><Plus size={17} /> Create agent</button>}
       </header>
+)}
 
       <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
         <PhoneOff size={20} className="mt-0.5 shrink-0" />
@@ -287,7 +295,7 @@ export default function VoiceAgentManager({
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{globalAdmin ? "All voice agents" : organizationName ? "Organization agents" : "Your agents"} {data && <span className="ml-1 text-sm font-normal text-gray-500">({data.total})</span>}</h2>{data && !canManage && <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">View only</span>}</div>
         {loading && <div role="status" className="flex items-center gap-2 py-8 text-sm text-gray-500"><Loader2 className="animate-spin" size={18} /> Loading agents…</div>}
-        {!loading && data && agents.length === 0 && <div className="rounded-xl border border-dashed border-gray-200 px-4 py-12 text-center"><Bot size={35} className="mx-auto mb-3 text-gray-400" /><p className="font-semibold">{data.total === 0 ? "No agents yet" : "No agents on this page"}</p><p className="mt-1 text-sm text-gray-500">{canManage ? "Create your first voice agent or choose another page." : "Your organization has no agents to display here."}</p>{canManage && data.total === 0 && <button type="button" className={primary + " mt-4"} disabled={saving || formOpen} onClick={openCreate}><Plus size={17} /> Create agent</button>}</div>}
+        {!loading && data && agents.length === 0 && <div className="rounded-xl border border-dashed border-gray-200 px-4 py-12 text-center"><Bot size={35} className="mx-auto mb-3 text-gray-400" /><p className="font-semibold">{data.total === 0 ? "No agents yet" : "No agents on this page"}</p><p className="mt-1 text-sm text-gray-500">{canManage ? "Create your first voice agent or choose another page." : "Your organization has no agents to display here."}</p>{!globalAdmin && canManage && data.total === 0 && <button type="button" className={primary + " mt-4"} disabled={saving || formOpen} onClick={openCreate}><Plus size={17} /> Create agent</button>}</div>}
         {!loading && agents.length > 0 && <div className="grid gap-3 lg:grid-cols-2">{agents.map(agent => (
           <article key={agent._id} className="flex min-w-0 flex-col rounded-xl border border-gray-200 p-4">
             <div className="flex items-start gap-3">

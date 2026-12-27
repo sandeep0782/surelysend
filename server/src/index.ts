@@ -1,3 +1,4 @@
+import adminDashboardRoutes from "./routes/adminDashboardRoutes.js";
 import qrPreferenceRoutes from "./routes/qrPreferenceRoutes.js";
 import marketingProductCollectionRoutes from "./routes/marketingProductCollectionRoutes.js";
 import { startProductIntegrationSyncWorker } from "./services/productIntegrationSyncWorker.js";
@@ -148,6 +149,7 @@ app.use("/api/organization-inbox", organizationInboxRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/contacts", contactRoutes);
 app.use("/api/organization-dashboard", organizationDashboardRoutes);
+app.use("/api/admin-dashboard", adminDashboardRoutes);
 app.use("/api/organization-campaigns", organizationCampaignRoutes);
 app.use("/api/meta-onboarding", metaOnboardingRoutes);
 app.use("/api/voice-agents", voiceAgentRoutes);

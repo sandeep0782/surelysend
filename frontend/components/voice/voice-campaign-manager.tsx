@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+
 import { Users as CampaignActionUsers, BarChart3 as CampaignActionBarChart3, RefreshCw as CampaignActionRefreshCw, Play as CampaignActionPlay } from "lucide-react";
 
 import {
@@ -69,6 +71,7 @@ type Props = {
   organizationId?: string;
   organizationName?: string;
   globalAdmin?: boolean;
+  headerActions?: HTMLDivElement | null;
 };
 
 const inputClass =
@@ -110,11 +113,13 @@ export default function VoiceCampaignManager({
   organizationId,
   organizationName,
   globalAdmin = false,
+  headerActions,
 }: Props) {
   return (
     <CampaignWorkspace
       key={globalAdmin ? "global-admin" : organizationId || "organization"}
       globalAdmin={globalAdmin}
+      headerActions={headerActions}
       organizationId={organizationId}
       organizationName={organizationName}
     />
@@ -125,6 +130,7 @@ function CampaignWorkspace({
   organizationId,
   organizationName,
   globalAdmin = false,
+  headerActions,
 }: Props) {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [formOrganizationId, setFormOrganizationId] = useState("");
@@ -745,28 +751,14 @@ function CampaignWorkspace({
     <div className="space-y-5">
 
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="flex items-center gap-2 text-xl font-semibold text-gray-900">
-              <PhoneCall size={22} className="text-[#00A878]" />
-              Voice Campaigns
-            </h1>
-
-            <p className="mt-1 text-sm text-gray-500">
-              {globalAdmin
-                ? "Manage AI voice campaigns across all organizations."
-                : organizationName
-                ? "Manage voice campaigns for " + organizationName
-                : "Create and manage your AI voice campaigns."}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
+        {globalAdmin ? (
+          headerActions ? createPortal(
+<div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={loading || saving}
               onClick={() => setRefresh(value => value + 1)}
-              className={secondaryButton}
+              className={globalAdmin ? "ss-campaign-refresh" : secondaryButton}
             >
               <RefreshCw size={16} /> Refresh
             </button>
@@ -776,15 +768,50 @@ function CampaignWorkspace({
                 type="button"
                 disabled={saving || formOpen}
                 onClick={openCreate}
-                className={primaryButton}
+                className={globalAdmin ? "ss-campaign-create" : primaryButton}
               >
-                <Plus size={18} /> Create Campaign
+                <Plus size={16} /> Create Campaign
+              </button>
+            )}
+          </div>, headerActions) : null
+        ) : (
+<div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="flex items-center gap-2 text-xl font-semibold text-gray-900">
+              <PhoneCall size={22} className="text-[#00A878]" />
+              Voice Campaigns
+            </h1>
+            <p className="mt-1 text-sm text-gray-500">
+              {organizationName
+                ? "Manage voice campaigns for " + organizationName
+                : "Create and manage your AI voice campaigns."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={loading || saving}
+              onClick={() => setRefresh(value => value + 1)}
+              className={globalAdmin ? "ss-campaign-refresh" : secondaryButton}
+            >
+              <RefreshCw size={16} /> Refresh
+            </button>
+
+            {canManage && (
+              <button
+                type="button"
+                disabled={saving || formOpen}
+                onClick={openCreate}
+                className={globalAdmin ? "ss-campaign-create" : primaryButton}
+              >
+                <Plus size={16} /> Create Campaign
               </button>
             )}
           </div>
         </div>
+        )}
 
-        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className={`${globalAdmin ? "" : "mt-4"} rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800`}>
           {telephoneSimulationEnabled
             ? "Dry Run and Telephone Simulation do not place real calls. Live Telephone campaigns place real calls and incur charges when enabled."
             : "Dry Run is available. Telephone simulation and live calling are disabled."}

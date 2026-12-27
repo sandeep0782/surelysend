@@ -1,4 +1,6 @@
 "use client";
+import CampaignPagination from "@/components/admin/campaign-pagination";
+
 
 import { useEffect, useState } from "react";
 import {
@@ -119,6 +121,7 @@ export default function EmailMarketingStrategies() {
   const [options, setOptions] = useState<Item>({});
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalRecords, setTotalRecords] = useState<number | undefined>(undefined);
   const [includeArchived, setIncludeArchived] = useState(false);
   const [revision, setRevision] = useState(0);
 
@@ -195,6 +198,7 @@ export default function EmailMarketingStrategies() {
 
     setLoading(true);
     setStrategies([]);
+    setTotalRecords(undefined);
     setOptions({});
 
     Promise.all([
@@ -205,6 +209,7 @@ export default function EmailMarketingStrategies() {
       if (!active) return;
 
       setStrategies(list.items || []);
+      setTotalRecords(typeof list.total === "number" ? list.total : undefined);
       setTotalPages(Math.max(1, list.totalPages || 1));
       setOptions(config);
     }).catch(e => {
@@ -470,29 +475,38 @@ export default function EmailMarketingStrategies() {
   }
 
   return (
-    <div className="space-y-5 p-4 md:p-6 ss-admin-page">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Marketing Strategies
+    <div className="w-full min-w-0 space-y-5 ss-admin-page">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Marketing Automation
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            Plan and automate collection-based email marketing.
+            Manage automated email campaigns, schedules and execution.
           </p>
         </div>
 
-        <button
-          className={primary}
+        <div className="flex flex-wrap items-center gap-2">
+<button
+          className="ss-campaign-refresh"
+          disabled={loading || busy}
+          onClick={() => setRevision(n => n + 1)}
+        >
+          <RefreshCw size={16} /> Refresh
+        </button>
+<button
+          className="ss-campaign-create"
           disabled={!organizationId || busy || loading}
           onClick={() => openEditor()}
         >
-          <Plus size={17}/> Create Strategy
+          <Plus size={16} /> Create Strategy
         </button>
+</div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4">
+      <div className="ss-campaign-toolbar flex flex-wrap items-center gap-3">
         <select
-          className={field + " max-w-sm"}
+          className={field + " h-10 w-auto min-w-[200px] max-w-sm"}
           value={organizationId}
           disabled={busy || editorOpen}
           onChange={e => {
@@ -523,13 +537,7 @@ export default function EmailMarketingStrategies() {
           Include archived
         </label>
 
-        <button
-          className={btn}
-          disabled={loading || busy}
-          onClick={() => setRevision(n => n + 1)}
-        >
-          <RefreshCw size={15}/> Refresh
-        </button>
+
       </div>
 
       {error && !editorOpen && (
@@ -544,49 +552,101 @@ export default function EmailMarketingStrategies() {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {strategies.map(row => (
-          <article key={row._id} className="space-y-4 rounded-xl border bg-white p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-semibold text-gray-900">
-                  {row.name}
-                </h2>
-                <p className="text-xs text-gray-500">
-                  {readable(row.strategyType)}
-                </p>
-              </div>
+      <div className="ss-campaign-table-frame overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <div className="overflow-x-auto">
+          <table className="ss-campaign-table w-full text-left text-sm">
+            <thead className="bg-gray-50 text-gray-600">
+              <tr>
+                {[
+                  "Strategy",
+                  "Collection / Template",
+                  "Frequency / Trigger",
+                  "Mode",
+                  "Campaigns",
+                  "Next / Last Execution",
+                  "Status",
+                  "Actions"
+                ].map(label => (
+                  <th key={label} className="whitespace-nowrap px-4 py-3">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
 
-              <span className="rounded-full border px-2 py-1 text-xs">
-                {readable(row.status)}
-              </span>
-            </div>
+            <tbody className="divide-y divide-gray-100">
+              {strategies.map(row => (
+                <tr key={row._id} className="align-middle hover:bg-gray-50/50">
 
-            <dl className="grid grid-cols-2 gap-3 text-sm">
-              {[
-                ["Collection", nameOf(options.collections, row.collection)],
-                ["Template", nameOf(options.templates, row.template)],
-                ["Frequency", readable(row.frequency)],
-                ["Execution", readable(row.executionMode)],
-                ["Trigger", readable(row.triggerMode)],
-                ["Campaigns generated", row.executionCount || 0],
-                ["Next execution", dateLabel(row.nextExecutionAt, row.timezone)],
-                ["Last execution", dateLabel(row.lastExecutionAt, row.timezone)],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-xs text-gray-500">{label}</dt>
-                  <dd className="break-words font-medium">{value}</dd>
-                </div>
-              ))}
-            </dl>
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-gray-900">
+                      {row.name}
+                    </div>
+                    <div className="mt-1 text-xs text-gray-500">
+                      {readable(row.strategyType)}
+                    </div>
+                    {row.lastError && (
+                      <p className="mt-2 max-w-xs break-words rounded bg-red-50 p-2 text-xs text-red-700">
+                        {row.lastError}
+                      </p>
+                    )}
+                  </td>
 
-            {row.lastError && (
-              <p className="rounded bg-red-50 p-2 text-xs text-red-700">
-                {row.lastError}
-              </p>
-            )}
+                  <td className="px-4 py-3">
+                    <div>
+                      {nameOf(options.collections, row.collection)}
+                    </div>
+                    <div className="mt-1 text-xs text-gray-500">
+                      {nameOf(options.templates, row.template)}
+                    </div>
+                  </td>
 
-            <div className="flex flex-wrap gap-2 border-t pt-3">
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <div>{readable(row.frequency)}</div>
+                    <div className="mt-1 text-xs text-gray-500">
+                      {readable(row.triggerMode)}
+                    </div>
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <span className={
+                      "inline-flex rounded-full px-2.5 py-1 text-xs font-medium " +
+                      (row.executionMode === "live"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-gray-100 text-gray-700")
+                    }>
+                      {readable(row.executionMode)}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-3">
+                    {row.executionCount || 0}
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <div>
+                      {dateLabel(row.nextExecutionAt, row.timezone)}
+                    </div>
+                    <div className="mt-1 text-xs text-gray-500">
+                      Last: {dateLabel(row.lastExecutionAt, row.timezone)}
+                    </div>
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <span className={
+                      "inline-flex rounded-full px-2.5 py-1 text-xs font-medium " +
+                      (row.status === "active"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : row.status === "paused"
+                          ? "bg-amber-50 text-amber-700"
+                          : "bg-gray-100 text-gray-700")
+                    }>
+                      {readable(row.status)}
+                    </span>
+                  </td>
+
+                  <td className="min-w-[240px] px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
               {["draft", "paused"].includes(row.status) && (
                 <>
                   <button className={btn} disabled={busy}
@@ -629,39 +689,37 @@ export default function EmailMarketingStrategies() {
                 <History size={14}/> History
               </button>
             </div>
-          </article>
-        ))}
-      </div>
+                  </td>
 
-      {loading && (
-        <p className="p-5 text-center text-sm text-gray-500">
-          Loading marketing strategies...
-        </p>
-      )}
+                </tr>
+              ))}
 
-      {!loading && !strategies.length && (
-        <div className="rounded-xl border bg-white p-10 text-center">
-          <CalendarDays className="mx-auto mb-3 text-gray-400" size={36}/>
-          <p className="font-medium">No marketing strategies yet</p>
-          <p className="mt-1 text-sm text-gray-500">
-            Create a strategy using an existing dynamic email template.
-          </p>
+              {loading && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-gray-500">
+                    Loading marketing strategies...
+                  </td>
+                </tr>
+              )}
+
+              {!loading && !strategies.length && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center">
+                    <p className="font-medium text-gray-700">
+                      No marketing strategies yet
+                    </p>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Create a strategy using an existing dynamic email template.
+                    </p>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
-
-      <div className="flex items-center justify-end gap-3">
-        <button className={btn} disabled={page <= 1 || loading}
-          onClick={() => setPage(n => n - 1)}>
-          Previous
-        </button>
-
-        <span className="text-sm">{page} / {totalPages}</span>
-
-        <button className={btn} disabled={page >= totalPages || loading}
-          onClick={() => setPage(n => n + 1)}>
-          Next
-        </button>
       </div>
+
+      <CampaignPagination page={page} total={totalRecords} size={25} pages={totalPages} count={strategies.length} loading={loading} onChange={setPage} />
 
       {editorOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-3">
@@ -670,7 +728,7 @@ export default function EmailMarketingStrategies() {
 
             <div className="flex items-center justify-between border-b p-4">
               <h2 className="text-lg font-semibold">
-                {editingId ? "Edit Strategy" : "Create Marketing Strategy"}
+                {editingId ? "Edit Strategy" : "Create Marketing Automation"}
               </h2>
               <button disabled={busy}
                 aria-label="Close editor"
@@ -1189,11 +1247,11 @@ export default function EmailMarketingStrategies() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b bg-gray-50">
+              <table className="ss-campaign-table w-full text-left text-sm">
+                <thead className="bg-gray-50 text-gray-600">
                   <tr>
                     {["Execution", "Trigger", "Mode", "Recipients", "Status"].map(label => (
-                      <th key={label} className="p-3">{label}</th>
+                      <th key={label} className="whitespace-nowrap px-4 py-3">{label}</th>
                     ))}
                   </tr>
                 </thead>
@@ -1201,16 +1259,16 @@ export default function EmailMarketingStrategies() {
                 <tbody>
                   {historyRows.map(row => (
                     <tr key={row._id} className="border-b">
-                      <td className="p-3">
+                      <td className="px-4 py-3">
                         {dateLabel(row.scheduledFor, history.timezone)}
                         {row.errorMessage && (
                           <p className="text-xs text-red-700">{row.errorMessage}</p>
                         )}
                       </td>
-                      <td className="p-3">{readable(row.triggeredBy)}</td>
-                      <td className="p-3">{readable(row.executionMode)}</td>
-                      <td className="p-3">{row.recipientCount}</td>
-                      <td className="p-3">{readable(row.status)}</td>
+                      <td className="px-4 py-3">{readable(row.triggeredBy)}</td>
+                      <td className="px-4 py-3">{readable(row.executionMode)}</td>
+                      <td className="px-4 py-3">{row.recipientCount}</td>
+                      <td className="px-4 py-3">{readable(row.status)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1233,7 +1291,7 @@ export default function EmailMarketingStrategies() {
                   onClick={() => setHistoryPage(n => n - 1)}>
                   Previous
                 </button>
-                <span className="text-sm">{historyPage} / {historyPages}</span>
+                <span className="px-2 text-sm">Page {historyPage} of {Math.max(1, historyPages)}</span>
                 <button className={btn} disabled={historyPage >= historyPages}
                   onClick={() => setHistoryPage(n => n + 1)}>
                   Next

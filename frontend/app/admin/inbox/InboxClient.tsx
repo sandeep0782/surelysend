@@ -265,10 +265,8 @@ export default function WhatsAppInboxPage() {
     <div className="flex h-[calc(100vh-8rem)] min-h-[550px] flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">WhatsApp Inbox</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage customer conversations in SurelySend
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">WhatsApp Inbox</h1>
+          <p className="mt-1 text-sm text-gray-500">Manage customer conversations in SurelySend.</p>
         </div>
 
         <div className="flex items-center gap-2">

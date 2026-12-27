@@ -1318,11 +1318,14 @@ export default function CustomerDirectoryClient() {
   }, []);
 
   return (
-    <div className="w-full space-y-5 p-6 ss-admin-page">
+    <div className="w-full space-y-5 ss-admin-page">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <div className="min-w-0">
+<h1 className="text-2xl font-semibold tracking-tight">
           Contacts
         </h1>
+<p className="mt-1 text-sm text-gray-500">Manage customer contacts, contact groups and communication preferences across WhatsApp, Email and Voice.</p>
+</div>
 
         <div className="flex flex-wrap items-center gap-2">
           {organizations.length > 1 && (

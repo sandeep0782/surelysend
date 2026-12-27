@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Megaphone, PhoneCall } from "lucide-react";
 
 import VoiceCampaignManager from "@/components/voice/voice-campaign-manager";
 import VoiceCallHistory from "@/components/voice/voice-call-history";
@@ -11,18 +10,31 @@ type Tab = "campaigns" | "calls";
 
 export default function AdminVoiceCampaignsPage() {
   const [activeTab, setActiveTab] = useState<Tab>("campaigns");
+  const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(null);
   const [callMode, setCallMode] = useState<"live" | "simulated">("live");
 
   const tabs = [
-    { id: "campaigns" as const, label: "Voice Campaigns", icon: Megaphone },
-    { id: "calls" as const, label: "Call History", icon: PhoneCall },
+    { id: "campaigns" as const, label: "Voice Campaigns" },
+    { id: "calls" as const, label: "Call History" },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2 border-b border-gray-200">
+    <div className="w-full min-w-0 space-y-5 ss-admin-page">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">Voice Campaigns</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage AI voice campaigns across all organizations.
+          </p>
+        </div>
+
+        <div
+          ref={setHeaderActions}
+          className={activeTab === "campaigns" ? "flex flex-wrap items-center gap-2" : "hidden"}
+        />
+      </div>
+      <div className="flex min-h-[46px] flex-wrap items-center gap-1 border-b border-gray-200">
         {tabs.map(tab => {
-          const Icon = tab.icon;
           const active = activeTab === tab.id;
 
           return (
@@ -32,13 +44,12 @@ export default function AdminVoiceCampaignsPage() {
               aria-pressed={active}
               onClick={() => setActiveTab(tab.id)}
               className={
-                "inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors " +
+                "inline-flex items-center border-b-2 px-4 py-3 text-sm font-medium transition-colors " +
                 (active
                   ? "border-[#00A878] text-[#00A878]"
                   : "border-transparent text-gray-500 hover:text-gray-900")
               }
             >
-              <Icon size={18} />
               {tab.label}
             </button>
           );
@@ -46,12 +57,12 @@ export default function AdminVoiceCampaignsPage() {
       </div>
 
       <div hidden={activeTab !== "campaigns"}>
-        <VoiceCampaignManager globalAdmin />
+        <VoiceCampaignManager globalAdmin headerActions={headerActions} />
       </div>
 
       {activeTab === "calls" && (
         <div className="space-y-5">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+          <div className="flex flex-wrap items-center gap-1 border-b border-gray-200">
             {(["live", "simulated"] as const).map(mode => (
               <button
                 key={mode}
@@ -59,10 +70,10 @@ export default function AdminVoiceCampaignsPage() {
                 aria-pressed={callMode === mode}
                 onClick={() => setCallMode(mode)}
                 className={
-                  "rounded-lg px-5 py-2.5 text-sm font-semibold transition " +
+                  "border-b-2 px-4 py-3 text-sm font-medium transition-colors " +
                   (callMode === mode
-                    ? "bg-emerald-600 text-white"
-                    : "text-slate-600 hover:bg-slate-50")
+                    ? "border-[#00A878] text-[#00A878]"
+                    : "border-transparent text-gray-500 hover:text-gray-900")
                 }
               >
                 {mode === "live" ? "Live Calls" : "Simulated Calls"}

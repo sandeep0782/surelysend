@@ -30,67 +30,98 @@ type BreadcrumbItem = {
   href?: string;
 };
 
-function getBreadcrumbs(pathname: string): BreadcrumbItem[] {
-  const segments = pathname.split("/").filter(Boolean);
 
-  if (segments.length <= 2 && segments[1] === "dashboard") {
-    return [{ label: "Overview" }];
+const sectionLabels: Record<string, string> = {
+  dashboard: "Overview",
+  organizations: "Organizations",
+  users: "Users",
+  accounts: "WhatsApp Accounts",
+  campaigns: "WhatsApp Campaigns",
+  inbox: "Inbox",
+  contacts: "Contacts",
+  "email-campaigns": "Email Campaigns",
+  "marketing-strategies": "Marketing Automation",
+  "voice-agents": "Voice AI Agents",
+  "voice-campaigns": "Voice Campaigns",
+  "voice-conversations": "Voice Conversations",
+  "template-library": "Template Library",
+  templates: "WhatsApp Templates",
+  "product-integrations": "Product Integrations",
+  "product-collections": "Product Collections",
+  "whatsapp-setup": "WhatsApp Integration",
+  support: "Support",
+  tickets: "Support Tickets",
+  settings: "Settings",
+  recipients: "Recipients",
+  runs: "Execution Reports",
+  manage: "Manage Contacts",
+  email: "Email Contacts",
+  new: "Create",
+  edit: "Edit",
+  reports: "Reports",
+};
+
+function formatBreadcrumb(segment: string): string {
+  if (sectionLabels[segment]) return sectionLabels[segment];
+
+  if (/^[a-f0-9]{24}$/i.test(segment) ||
+      /^[a-f0-9-]{36}$/i.test(segment)) {
+    return "Details";
   }
 
+  return segment
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, char => char.toUpperCase())
+    .replace(/\bWhatsapp\b/g, "WhatsApp")
+    .replace(/\bApi\b/g, "API")
+    .replace(/\bAi\b/g, "AI")
+    .replace(/\bQr\b/g, "QR")
+    .replace(/\bSmtp\b/g, "SMTP");
+}
+
+function getBreadcrumbs(pathname: string): BreadcrumbItem[] {
+  const segments = pathname.split("/").filter(Boolean);
   const section = segments[1] || "dashboard";
 
-  const sectionLabels: Record<string, string> = {
-    dashboard: "Overview",
-    organizations: "Organizations",
-    users: "Users",
-    accounts: "WhatsApp Accounts",
-    campaigns: "Campaigns",
-    settings: "Settings",
-  };
-
-  const sectionLabel = sectionLabels[section] || section;
-
   if (segments.length <= 2) {
-    return [{ label: sectionLabel }];
+    return [{ label: formatBreadcrumb(section) }];
   }
 
   const breadcrumbs: BreadcrumbItem[] = [
     {
-      label: sectionLabel,
+      label: formatBreadcrumb(section),
       href: `/admin/${section}`,
     },
   ];
 
-  if (section === "organizations") {
-    if (segments[2] === "new") {
-      breadcrumbs.push({
-        label: "New organization",
-      });
-    } else if (segments[3] === "edit") {
-      breadcrumbs.push({
-        label: "Organization details",
-        href: `/admin/organizations/${segments[2]}`,
-      });
+  if (section === "organizations" || section === "users") {
+    const entity = section === "organizations" ? "Organization" : "User";
 
-      breadcrumbs.push({
-        label: "Edit organization",
-      });
-    } else if (segments[2]) {
-      breadcrumbs.push({
-        label: "Organization details",
-      });
+    if (segments[2] === "new") {
+      breadcrumbs.push({ label: `New ${entity}` });
+      return breadcrumbs;
+    }
+
+    breadcrumbs.push({
+      label: `${entity} Details`,
+      href: `/admin/${section}/${segments[2]}`,
+    });
+
+    if (segments[3] === "edit") {
+      breadcrumbs.push({ label: `Edit ${entity}` });
     }
 
     return breadcrumbs;
   }
 
-  const lastSegment = segments[segments.length - 1];
-
-  breadcrumbs.push({
-    label: lastSegment
-      .replace(/-/g, " ")
-      .replace(/\b\w/g, (char) => char.toUpperCase()),
-  });
+  for (let i = 2; i < segments.length; i++) {
+    breadcrumbs.push({
+      label: formatBreadcrumb(segments[i]),
+      href: i < segments.length - 1
+        ? "/" + segments.slice(0, i + 1).join("/")
+        : undefined,
+    });
+  }
 
   return breadcrumbs;
 }
@@ -193,11 +224,11 @@ export function AdminHeader() {
               <button
                 type="button"
                 aria-label="Open administrator menu"
-                className="flex h-9 cursor-pointer items-center gap-2 rounded-md px-1.5 outline-none transition-colors hover:bg-[#F5F5F7] focus-visible:ring-2 focus-visible:ring-[#B9B2E8]"
+                className="flex h-9 cursor-pointer items-center gap-2 rounded-md px-1.5 outline-none transition-colors hover:bg-[#F5F5F7] focus-visible:ring-2 focus-visible:ring-emerald-200"
               />
             }
           >
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#EDECF7] text-[11px] font-bold text-[#6256A8]">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-bold text-[#00A878]">
               SA
             </div>
 
@@ -212,8 +243,8 @@ export function AdminHeader() {
             <DropdownMenuGroup>
               <DropdownMenuLabel>
                 <div className="flex items-center gap-2 py-1">
-                  <div className="flex size-8 items-center justify-center rounded-full bg-[#EDECF7]">
-                    <ShieldCheck className="size-4 text-[#6256A8]" />
+                  <div className="flex size-8 items-center justify-center rounded-full bg-emerald-50">
+                    <ShieldCheck className="size-4 text-[#00A878]" />
                   </div>
 
                   <div>

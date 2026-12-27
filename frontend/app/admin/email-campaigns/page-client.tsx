@@ -1,4 +1,6 @@
 "use client";
+import CampaignPagination from "@/components/admin/campaign-pagination";
+
 
 import {
   CampaignAudienceTabs,
@@ -36,7 +38,7 @@ import type {
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  Mail, Plus, Pencil, Users, RefreshCw, Trash2,
+  Plus, Pencil, Users, RefreshCw, Trash2,
   Ellipsis, ChevronDown,
 } from "lucide-react";
 
@@ -88,27 +90,8 @@ function escapeHtml(value: string) {
   }[char] || char));
 }
 
-function Pager({
-  page, total, size, onChange,
-}: {
-  page: number;
-  total: number;
-  size: number;
-  onChange: (page: number) => void;
-}) {
-  const pages = Math.max(1, Math.ceil(total / size));
-
-  return (
-    <div className="flex items-center justify-between gap-3 py-3 text-sm text-gray-500">
-      <span>{total} records · Page {page} of {pages}</span>
-      <div className="flex gap-2">
-        <button className={secondary} disabled={page <= 1}
-          onClick={() => onChange(page - 1)}>Previous</button>
-        <button className={secondary} disabled={page >= pages}
-          onClick={() => onChange(page + 1)}>Next</button>
-      </div>
-    </div>
-  );
+function Pager(props: { page: number; total: number; size: number; onChange: (page: number) => void; }) {
+  return <CampaignPagination {...props} />;
 }
 
 type ManagedEmailCampaign = EmailCampaign & {
@@ -140,17 +123,7 @@ export default function PageClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-gray-900">
-            <Mail size={25} className="text-emerald-600" />
-            Email Campaigns
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Manage your email messaging campaigns and audience.
-          </p>
-        </div>
-      </div>
+
 
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
 
@@ -631,10 +604,28 @@ function Workspace({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200">
+    <div className="w-full min-w-0 space-y-5 ss-admin-page">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Email Campaigns
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage email campaigns, message templates and monitor delivery.
+          </p>
+        </div>
 
-        <div className="flex items-center gap-2">
+        {tab === "campaigns" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="ss-campaign-refresh" onClick={() => setVersion(v => v + 1)}><RefreshCw size={16} /> Refresh</button>
+              <button className="ss-campaign-create" disabled={saving} onClick={openCreate}><Plus size={16} /> Create Campaign</button>
+          </div>
+        )}
+      </div>
+
+      <div className="ss-campaign-toolbar flex flex-wrap items-center justify-between gap-1 border-b border-gray-200">
+
+        <div className="flex flex-wrap items-center gap-1">
           {([
             ["campaigns", "Campaigns"],
             ["templates", "Templates"],
@@ -644,7 +635,7 @@ function Workspace({
               type="button"
               aria-pressed={tab === id}
               onClick={() => setTab(id)}
-              className={"border-b-2 px-4 py-3 text-sm font-medium " +
+              className={"border-b-2 px-4 py-3 text-sm font-medium transition-colors " +
                 (tab === id
                   ? "border-[#00A878] text-[#00A878]"
                   : "border-transparent text-gray-500 hover:text-gray-800")}
@@ -664,10 +655,10 @@ function Workspace({
         >
           <summary
             className={
-              "flex cursor-pointer list-none items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-gray-50 [&::-webkit-details-marker]:hidden " +
+              "flex cursor-pointer list-none items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
               (tab === "contacts" || tab === "suppression"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "bg-white text-gray-600")
+                ? "border-[#00A878] text-[#00A878]"
+                : "border-transparent text-gray-500 hover:text-gray-900")
             }
           >
             <Ellipsis size={16} />
@@ -761,26 +752,13 @@ function Workspace({
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm text-gray-500">
-              Dry Run: simulate delivery. Live Email: send actual emails.
-            </div>
-            <div className="flex gap-2">
-              <button className={secondary} onClick={() => setVersion(v => v + 1)}>
-                <RefreshCw size={16} /> Refresh
-              </button>
-              <button className={primary} disabled={saving} onClick={openCreate}>
-                <Plus size={16} /> Create Campaign
-              </button>
-            </div>
-          </div>
 
           {error && !formOpen && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</p>}
 
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div className="ss-campaign-table-frame overflow-hidden rounded-xl border border-gray-200 bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="ss-campaign-table w-full text-left text-sm">
                 <thead className="bg-gray-50 text-gray-600">
                   <tr>
                     {["Organization", "Campaign", "Subject", "Recipients", "Daily limit", "Scheduled (IST)", "Mode", "Status", "Actions"].map(label =>
@@ -926,10 +904,8 @@ function Workspace({
               <p className="p-10 text-center text-sm text-gray-500">
                 {loading ? "Loading campaigns..." : "No email campaigns yet."}
               </p>}
-            <div className="px-4">
-              <Pager page={page} total={data?.total || 0} size={data?.pageSize || 25} onChange={setPage} />
-            </div>
           </div>
+          <CampaignPagination page={page} total={data?.total || 0} size={data?.pageSize || 25} loading={loading} onChange={setPage} />
         </>
       )}
 

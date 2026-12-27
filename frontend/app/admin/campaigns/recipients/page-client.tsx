@@ -625,7 +625,7 @@ function CampaignRecipientsContent({
   }
 
   return (
-    <div className="w-full space-y-6 p-6 ss-admin-page">
+    <div className="w-full space-y-5 ss-admin-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Campaign Recipients</h1>
 

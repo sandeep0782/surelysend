@@ -164,7 +164,7 @@ function RunDeliveryReportContent({ organizationMode }: { organizationMode: bool
   }
 
   return (
-    <div className="w-full space-y-6 p-6 ss-admin-page">
+    <div className="w-full space-y-5 ss-admin-page">
       <div>
         <Link href={organizationMode ? `/dashboard/campaigns/${encodeURIComponent(campaignId)}/reports` : `/admin/campaigns/${encodeURIComponent(campaignId)}`} className="text-sm underline">
           Back to Campaign Reports

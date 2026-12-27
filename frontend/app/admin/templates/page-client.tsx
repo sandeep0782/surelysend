@@ -1,5 +1,7 @@
 "use client";
 
+import WhatsAppCampaignTabs from "../campaigns/whatsapp-campaign-tabs";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   whatsAppAccountApi,
@@ -79,16 +81,11 @@ export default function TemplatesPage() {
   }, [templates, search]);
 
   return (
-    <div className="space-y-6 p-6 ss-admin-page">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">WhatsApp Templates</h1>
-          <p className="text-sm text-gray-500">
-            View approved message templates from Meta WhatsApp.
-          </p>
-        </div>
-
-        <button
+    <div className="space-y-5 ss-admin-page">
+      <WhatsAppCampaignTabs
+  active="templates"
+  actions={
+<button
           type="button"
           onClick={() => void loadTemplates()}
           disabled={loading || !accountId}
@@ -97,7 +94,8 @@ export default function TemplatesPage() {
           <RefreshCw size={16} />
           Refresh Templates
         </button>
-      </div>
+  }
+/>
 
       <div className="grid gap-4 md:grid-cols-2">
         <div>

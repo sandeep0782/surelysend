@@ -1,4 +1,11 @@
 "use client";
+import CampaignPagination from "@/components/admin/campaign-pagination";
+import { RefreshCw } from "lucide-react";
+
+
+import { Plus } from "lucide-react";
+
+import WhatsAppCampaignTabs from "./whatsapp-campaign-tabs";
 
 import { Users as CampaignRecipientsIcon } from "lucide-react";
 
@@ -384,72 +391,47 @@ export default function CampaignsPage({
     return ["draft", "completed", "failed"].includes(status);
   }
 
-  return (
-    <div className="w-full min-w-0 space-y-6">
-
-      {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">
-            Campaign Management
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage campaigns, trigger runs and monitor delivery.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
+  const campaignActions = (
+<div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void loadCampaigns(page)}
             disabled={loading}
-            className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
-          >
-            Refresh
-          </button>
+            className="ss-campaign-refresh"
+          ><RefreshCw size={16} /> Refresh</button>
 
 
 
           {(!organizationMode || canManageOrganizationCampaigns) && (
             <Link
               href={organizationMode ? "/dashboard/campaigns/new" : "/admin/campaigns/new"}
-              className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              + Create Campaign
-            </Link>
+              className="ss-campaign-create"
+            ><Plus size={16} /> Create Campaign</Link>
           )}
         </div>
-      </div>
+  );
 
-      {/* Summary */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">
-            Total Campaigns
-          </p>
-          <p className="mt-2 text-2xl font-bold">
-            {pagination.total}
-          </p>
-        </div>
+  return (
+    <div className="w-full min-w-0 space-y-5">
 
-        <div className="rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">
-            Current Page
-          </p>
-          <p className="mt-2 text-2xl font-bold">
-            {page} / {Math.max(1, pagination.totalPages)}
-          </p>
+      {organizationMode ? (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              WhatsApp Campaigns
+            </h1>
+            <p className="mt-1 text-sm text-gray-500">
+              Manage campaigns, trigger runs and monitor delivery.
+            </p>
+          </div>
+          {campaignActions}
         </div>
-
-        <div className="rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">
-            Showing Campaigns
-          </p>
-          <p className="mt-2 text-2xl font-bold">
-            {campaigns.length}
-          </p>
-        </div>
-      </div>
+      ) : (
+        <WhatsAppCampaignTabs
+          active="campaigns"
+          actions={campaignActions}
+        />
+      )}
 
       {/* Errors */}
       {error && (
@@ -459,8 +441,8 @@ export default function CampaignsPage({
       )}
 
       {/* Campaign Table */}
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-left text-sm">
+      <div className="ss-campaign-table-frame overflow-x-auto rounded-lg border">
+        <table className="ss-campaign-table w-full text-left text-sm">
           <thead className="bg-muted/50">
             <tr>
               <th className="whitespace-nowrap p-4">Campaign</th>
@@ -728,42 +710,7 @@ export default function CampaignsPage({
         </table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          Showing {campaigns.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}
-          {" - "}
-          {Math.min(page * PAGE_SIZE, pagination.total)}
-          {" of "}
-          {pagination.total} campaigns
-        </p>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={loading || page <= 1}
-            onClick={() => setPage((value) => value - 1)}
-          >
-            Previous
-          </Button>
-
-          <span className="px-2 text-sm">
-            Page {page} of {Math.max(1, pagination.totalPages)}
-          </span>
-
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={
-              loading || page >= pagination.totalPages
-            }
-            onClick={() => setPage((value) => value + 1)}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <CampaignPagination page={page} total={pagination.total} size={PAGE_SIZE} pages={pagination.totalPages} count={campaigns.length} loading={loading} onChange={setPage} />
 
     </div>
   );

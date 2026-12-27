@@ -1,3 +1,4 @@
+import "../admin/admin-ui.css";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ export default function DashboardLayout({
 }) {
   return (
     <OrganizationAuthGuard>
-      <div className="min-h-screen bg-[#F8F9FB]">
+      <div className="surely-admin-shell min-h-screen bg-white">
         <header className="border-b bg-white">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-4">
             <Link

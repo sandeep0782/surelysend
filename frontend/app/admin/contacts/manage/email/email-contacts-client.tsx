@@ -29,7 +29,7 @@ export default function EmailContactsClient() {
   }, []);
 
   return (
-    <div className="space-y-5 p-6 ss-admin-page">
+    <div className="space-y-5 ss-admin-page">
       <Link href="/admin/contacts" className="text-sm font-medium text-primary hover:underline">
         ← Back to Contacts
       </Link>
