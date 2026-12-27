@@ -1,3 +1,5 @@
+import { EmailConversationMessage } from "../models/EmailEngagement.js";
+import { instrumentEmail } from "./emailTrackingService.js";
 
 import mongoose, { Types, type ClientSession } from "mongoose";
 import { randomUUID } from "node:crypto";
@@ -315,12 +317,12 @@ async function claim(runId: unknown, organization: Types.ObjectId) {
     const daily = await EmailCampaignRunRecipient.countDocuments({
       organization,
       sendAttemptAt: { $gte: dailyWindow },
-    }).session(session);
+    }).session(session) + await EmailConversationMessage.countDocuments({ organization, direction: "outgoing", createdAt: { $gte: dailyWindow } }).session(session);
 
     const hourly = await EmailCampaignRunRecipient.countDocuments({
       organization,
       sendAttemptAt: { $gte: hourlyWindow },
-    }).session(session);
+    }).session(session) + await EmailConversationMessage.countDocuments({ organization, direction: "outgoing", createdAt: { $gte: hourlyWindow } }).session(session);
 
     const campaignDaily = await EmailCampaignRunRecipient.countDocuments({
       organization,
@@ -550,6 +552,7 @@ async function deliver(runId: unknown, organization: Types.ObjectId) {
       ? rendered.html.replace(/<\/body\s*>/i, (match: string) => htmlFooter + match)
       : rendered.html + htmlFooter;
 
+    const trackedHtml = await instrumentEmail(html, recipient, unsubscribeUrl);
     submitted = true;
 
     const result = await transport.sendMail({
@@ -565,7 +568,7 @@ async function deliver(runId: unknown, organization: Types.ObjectId) {
         : {}),
 
       subject: rendered.subject,
-      html,
+      html: trackedHtml,
 
       text: (rendered.text || "Please view the HTML message.") +
         "\n\nUnsubscribe: " + unsubscribeUrl,

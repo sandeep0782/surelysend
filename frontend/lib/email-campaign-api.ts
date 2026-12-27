@@ -90,6 +90,8 @@ export interface EmailCampaignRun {
   skippedCount: number;
   openedCount: number;
   clickedCount: number;
+  repliedCount?: number;
+  reportedBounceCount?: number;
   createdAt: string;
   completedAt?: string | null;
 }
@@ -102,6 +104,10 @@ export interface EmailRunRecipient {
   errorMessage: string;
   sentAt?: string | null;
   deliveredAt?: string | null;
+  openedAt?: string | null;
+  clickedAt?: string | null;
+  repliedAt?: string | null;
+  bounceReportedAt?: string | null;
 }
 
 export interface EmailSender {

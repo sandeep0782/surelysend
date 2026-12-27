@@ -17,7 +17,7 @@ interface SmtpConfiguration {
 
 export class SmtpConnectionError extends Error {}
 
-function isPublicIPv4(address: string) {
+export function isPublicIPv4(address: string) {
   if (isIP(address) !== 4) return false;
 
   const [a, b, c] = address.split(".").map(Number);

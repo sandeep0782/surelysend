@@ -1,3 +1,5 @@
+import emailEngagementPublicRoutes from "./routes/emailEngagementPublicRoutes.js";
+import { startEmailMailboxWorker } from "./services/emailMailboxService.js";
 import organizationWorkspaceRoutes from "./routes/organizationWorkspaceRoutes.js";
 import adminDashboardRoutes from "./routes/adminDashboardRoutes.js";
 import qrPreferenceRoutes from "./routes/qrPreferenceRoutes.js";
@@ -174,6 +176,7 @@ app.use("/api/email-marketing-strategies", emailMarketingStrategyRoutes);
 app.use("/api/product-integrations", productIntegrationRoutes);
 app.use("/api/product-collections", marketingProductCollectionRoutes);
 app.use("/api/email-unsubscribe", emailUnsubscribeRoutes);
+app.use("/api/email-engagement", emailEngagementPublicRoutes);
 app.use("/api/voice-calls", voiceCallRoutes);
 // ============================================
 // 404 HANDLER
@@ -215,6 +218,7 @@ async function startServer() {
 
     startEmailCampaignWorker();
     startLiveEmailCampaignWorker();
+    startEmailMailboxWorker();
     startEmailMarketingStrategyWorker();
 
     const server = app.listen(PORT, HOST, () => {

@@ -61,7 +61,7 @@ export async function synchronizeCustomerDirectory(
   actorId: string,
   source: CustomerSource,
   cursor?: string,
-  requestedLimit = 25
+  requestedLimit = 250
 ) {
   const organization = objectId(
     organizationId, "organization ID"
@@ -76,7 +76,7 @@ export async function synchronizeCustomerDirectory(
   }
 
   const limit = Math.max(
-    1, Math.min(requestedLimit, 50)
+    1, Math.min(requestedLimit, 250)
   );
 
   const filter = {
@@ -117,7 +117,11 @@ export async function synchronizeCustomerDirectory(
     reason: string;
   }> = [];
 
-  for (const record of batch) {
+  const concurrency = 10;
+
+  for (let offset = 0; offset < batch.length; offset += concurrency) {
+    const results = await Promise.allSettled(
+      batch.slice(offset, offset + concurrency).map(async record => {
     try {
       const result = await resolveCustomerIdentity(
         organizationId,
@@ -144,13 +148,21 @@ export async function synchronizeCustomerDirectory(
         error.statusCode === 404
       ) {
         skipped++;
-        continue;
+        return;
       }
 
       // Do not silently skip database or operational errors.
       // A failed batch can be retried safely.
 
       throw error;
+    }
+      })
+    );
+
+    for (const outcome of results) {
+      if (outcome.status === "rejected") {
+        throw outcome.reason;
+      }
     }
   }
 

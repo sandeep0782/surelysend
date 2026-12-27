@@ -159,7 +159,7 @@ scoped.post("/customers/sync", handle(async req => {
   const body = z.object({
     source: z.enum(["shared", "audience"]),
     cursor: idSchema.optional(),
-    limit: z.number().int().min(1).max(50).default(25),
+    limit: z.number().int().min(1).max(250).default(250),
   }).strict().parse(req.body);
 
   return synchronizeCustomerDirectory(

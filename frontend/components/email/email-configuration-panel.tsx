@@ -325,6 +325,25 @@ export function EmailConfigurationPanel({
     event.preventDefault();
     if (busy) return;
 
+    if (isTemplate) {
+      const missingCollection = form.designBlocks.findIndex(
+        block =>
+          block.type === "dynamic_collection" &&
+          !/^[a-fA-F0-9]{24}$/.test(
+            block.dynamicCollection?.collectionId || ""
+          )
+      );
+
+      if (missingCollection !== -1) {
+        setError(
+          "Please select a product collection for dynamic block " +
+          (missingCollection + 1) +
+          " before saving the template."
+        );
+        return;
+      }
+    }
+
     if (isTemplate && !form.designBlocks.length &&
         !form.text.trim() && !form.html.trim()) {
       setError("Enter email message content.");

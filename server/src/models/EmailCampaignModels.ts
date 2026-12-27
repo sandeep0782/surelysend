@@ -265,6 +265,8 @@ const runRecipientSchema = new Schema({
   deliveredAt: { type: Date, default: null },
   openedAt: { type: Date, default: null },
   clickedAt: { type: Date, default: null },
+  repliedAt: { type: Date, default: null },
+  bounceReportedAt: { type: Date, default: null },
   errorMessage: { type: String, maxlength: 500, default: "" },
 }, options);
 

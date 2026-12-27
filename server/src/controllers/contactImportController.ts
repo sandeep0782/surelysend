@@ -119,7 +119,18 @@ export async function importContacts(req: Request, res: Response) {
       row.city = normalized.city ?? row.city;
       row.state = normalized.state ?? row.state;
 
-      const phoneNumber = String(row.phoneNumber ?? "").trim();
+      const rawPhone = String(row.phoneNumber ?? "").trim();
+      let phoneNumber = rawPhone.replace(/[\s()-]/g, "");
+
+      if (/^\+[1-9]\d{7,14}$/.test(phoneNumber)) {
+        phoneNumber = phoneNumber.slice(1);
+      } else if (/^00[1-9]\d{7,14}$/.test(phoneNumber)) {
+        phoneNumber = phoneNumber.slice(2);
+      } else if (/^[6-9]\d{9}$/.test(phoneNumber)) {
+        phoneNumber = "91" + phoneNumber;
+      } else if (/^0[6-9]\d{9}$/.test(phoneNumber)) {
+        phoneNumber = "91" + phoneNumber.slice(1);
+      }
 
       if (!/^[1-9]\d{7,14}$/.test(phoneNumber)) {
         invalid++;

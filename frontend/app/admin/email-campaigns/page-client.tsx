@@ -1,4 +1,5 @@
 "use client";
+import EmailEngagementPanel from "@/components/email/email-engagement-panel";
 import { useWorkspaceUser } from "@/components/organization/workspace-context";
 import CampaignPagination from "@/components/admin/campaign-pagination";
 
@@ -154,7 +155,7 @@ function Workspace({
 
   const assetScope = assetOrganizationId ||
     (organizations.length === 1 ? organizations[0]._id : "");
-  const [tab, setTab] = useState<"campaigns" | "contacts" | "templates" | "suppression">("campaigns");
+  const [tab, setTab] = useState<"campaigns" | "contacts" | "templates" | "suppression" | "inbox" | "engagement">("campaigns");
   useEffect(() => { if (tenant && canWrite && new URLSearchParams(window.location.search).get("tab") === "contacts") setTab("contacts"); }, [tenant, canWrite]);
   const [data, setData] = useState<(PageData & { campaigns: ManagedEmailCampaign[] }) | null>(null);
   const [page, setPage] = useState(1);
@@ -638,6 +639,8 @@ function Workspace({
           {([
             ["campaigns", "Campaigns"],
             ["templates", "Templates"],
+            ["inbox", "Inbox"],
+            ["engagement", "Tracking Settings"],
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -749,6 +752,8 @@ function Workspace({
         <div className="rounded-xl border bg-white p-8 text-center text-sm text-gray-500">
           Select an organization to manage this section.
         </div>
+      ) : tab === "inbox" || tab === "engagement" ? (
+        <EmailEngagementPanel key={assetScope + ":" + tab} organizationId={assetScope} canWrite={canWrite} canConfigure={!tenant || tenant.role === "organization-admin"} settingsMode={tab === "engagement"} />
       ) : tab === "contacts" ? (
         <ContactPanel key={assetScope} organizationId={assetScope} />
       ) : tab === "suppression" ? (
@@ -2114,7 +2119,7 @@ function EmailExecutionReports({
         <DialogTitle>{campaign.name} — Execution Reports</DialogTitle>
 
         <DialogDescription>
-          Execution history and recipient-level results. All timestamps are in IST.
+          SMTP accepted does not mean delivered. Open and click signals may be automated, not proof of reading. Bounces reported by the mailbox are unverified. All timestamps are in IST.
         </DialogDescription>
 
         {reportError && (
@@ -2197,13 +2202,15 @@ function EmailExecutionReports({
               {[
                 ["Recipients", selected.totalRecipients],
                 ["Simulated", selected.simulatedCount],
-                ["Sent", selected.sentCount],
-                ["Delivered", selected.deliveredCount],
+                ["SMTP accepted", selected.sentCount],
+                ["Confirmed delivered", selected.deliveredCount],
                 ["Failed", selected.failedCount],
                 ["Bounced", selected.bouncedCount],
                 ["Skipped", selected.skippedCount],
-                ["Opened", selected.openedCount],
-                ["Clicked", selected.clickedCount],
+                ["Open signals", selected.openedCount],
+                ["Click signals", selected.clickedCount],
+                ["Replies", selected.repliedCount],
+                ["Reported bounces", selected.reportedBounceCount],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg border bg-white p-4">
                   <p className="text-xs text-gray-500">{label}</p>
@@ -2232,7 +2239,7 @@ function EmailExecutionReports({
               <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50">
                   <tr>
-                    {["Name", "Email", "Status", "Details"].map(label => (
+                    {["Name", "Email", "Status", "Open signal", "Click signal", "Reply", "Reported bounce", "Details"].map(label => (
                       <th key={label} className="p-3">{label}</th>
                     ))}
                   </tr>
@@ -2243,7 +2250,8 @@ function EmailExecutionReports({
                     <tr key={row._id}>
                       <td className="p-3">{row.name || "—"}</td>
                       <td className="p-3">{row.email}</td>
-                      <td className="p-3 capitalize">{row.status}</td>
+                      <td className="p-3 capitalize">{row.status === "sent" ? "SMTP accepted" : row.status}</td>
+                      {[row.openedAt,row.clickedAt,row.repliedAt,row.bounceReportedAt].map((date,i)=><td key={i} className="p-3">{date ? new Date(date).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}) : "—"}</td>)}
                       <td className="p-3 text-gray-500">
                         {row.errorMessage || "—"}
                       </td>

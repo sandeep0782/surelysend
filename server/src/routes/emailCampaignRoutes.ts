@@ -1,3 +1,4 @@
+import emailEngagementScoped from "./emailEngagementScoped.js";
 import { tenantRouteAccess } from "../middleware/tenantRouteAccess.js";
 import {
   resolveContactGroupCandidates,
@@ -105,7 +106,18 @@ class ApiError extends Error {
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) {
-    throw new ApiError(400, "Invalid request data.");
+    const details = result.error.issues
+      .slice(0, 5)
+      .map(issue => {
+        const field = issue.path.map(String).join(".") || "Request";
+        return field + ": " + issue.message;
+      })
+      .join("; ");
+
+    throw new ApiError(
+      400,
+      "Invalid request data. " + details
+    );
   }
   return result.data;
 }
@@ -354,6 +366,8 @@ scoped.use(async (req, res, next) => {
     });
   }
 });
+
+scoped.use(emailEngagementScoped);
 
 const mediaUpload = multer({
   storage: multer.memoryStorage(),
@@ -1143,9 +1157,18 @@ scoped.get("/campaigns/:id/runs", handle(async (req, res) => {
     EmailCampaignRun.countDocuments(filter),
   ]);
 
+  const counts = await EmailCampaignRunRecipient.aggregate([
+    { $match: { organization: org, campaign: id, run: { $in: runs.map(run => run._id) } } },
+    { $group: { _id: "$run",
+      repliedCount: { $sum: { $cond: [{ $ne: [{ $ifNull: ["$repliedAt", null] }, null] }, 1, 0] } },
+      reportedBounceCount: { $sum: { $cond: [{ $ne: [{ $ifNull: ["$bounceReportedAt", null] }, null] }, 1, 0] } },
+    } },
+  ]);
+  const byRun = new Map(counts.map(row => [String(row._id), row]));
+  const analytics = runs.map(run => ({ ...run, repliedCount: byRun.get(String(run._id))?.repliedCount || 0, reportedBounceCount: byRun.get(String(run._id))?.reportedBounceCount || 0 }));
   res.json({
     success: true,
-    data: { runs, total, page, pageSize: PAGE_SIZE },
+    data: { runs: analytics, total, page, pageSize: PAGE_SIZE },
   });
 }));
 
