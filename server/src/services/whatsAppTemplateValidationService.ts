@@ -8,6 +8,7 @@ interface TemplateComponent {
   text?: string;
   buttons?: Array<{
     type: string;
+    text?: string;
     url?: string;
   }>;
 }
@@ -62,7 +63,7 @@ function validateValues(
 
 export async function validateCampaignTemplate(
   config: CampaignTemplateConfig,
-): Promise<void> {
+): Promise<string> {
   const account = await WhatsAppAccount.findOne({
     _id: config.accountId,
     organization: config.organizationId,
@@ -186,4 +187,30 @@ export async function validateCampaignTemplate(
   ) {
     throw new Error("Dynamic URL button parameters are not supported.");
   }
+
+  return renderInboxTemplateText(components, config.templateVariables, config.headerTextVariables);
+}
+
+// Freeze the validated content at send time. Replace variables in one pass
+// so a literal {{2}} inside a customer's supplied value is not substituted.
+export function renderInboxTemplateText(
+  components: TemplateComponent[],
+  bodyValues: string[],
+  headerValues: string[],
+): string {
+  const replace = (text: string, values: string[]) =>
+    text.replace(/\{\{(\d+)\}\}/g, (token, index) => values[Number(index) - 1] ?? token);
+  const parts: string[] = [];
+  for (const type of ["HEADER", "BODY", "FOOTER", "BUTTONS"]) {
+    const component = components.find(item => item.type === type);
+    if (!component) continue;
+    if (type === "HEADER" && component.format === "IMAGE") parts.push("[Image header]");
+    else if (type === "BUTTONS") {
+      for (const button of component.buttons || []) if (button.text) parts.push(button.text);
+    } else if (component.text) {
+      parts.push(type === "FOOTER" ? component.text :
+        replace(component.text, type === "HEADER" ? headerValues : bodyValues));
+    }
+  }
+  return parts.join("\n\n").trim();
 }

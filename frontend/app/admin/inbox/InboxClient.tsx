@@ -204,7 +204,8 @@ export default function WhatsAppInboxPage() {
   const filtered = useMemo(
     () =>
       conversations.filter((conversation) =>
-        conversation.contactWaId.includes(search.trim()),
+        conversation.contactWaId.includes(search.trim().replace(/^\+/, "")) ||
+        (conversation.contactName || "").toLowerCase().includes(search.trim().toLowerCase()),
       ),
     [conversations, search],
   );
@@ -363,7 +364,7 @@ export default function WhatsAppInboxPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-semibold">
-                      +{conversation.contactWaId}
+                      {conversation.contactName || `+${conversation.contactWaId}`}
                     </span>
                     {conversation.unreadCount > 0 && (
                       <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">
@@ -401,10 +402,10 @@ export default function WhatsAppInboxPage() {
               <div className="flex items-center justify-between border-b px-5 py-4">
                 <div>
                   <h2 className="font-semibold">
-                    +{selectedContact}
+                    {conversations.find(item => item.contactWaId === selectedContact)?.contactName || `+${selectedContact}`}
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    {selectedAccount?.displayPhoneNumber || "WhatsApp"}
+                    +{selectedContact} · {selectedAccount?.displayPhoneNumber || "WhatsApp"}
                   </p>
                 </div>
 

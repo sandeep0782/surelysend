@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserRound, LogOut } from "lucide-react";
+import { ProfileMenuAvatar } from "./profile-photo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,7 +73,7 @@ export default function OrganizationProfileMenu() {
         aria-label="Open profile menu"
         title="My Profile"
       >
-        <UserRound className="size-5 text-[#00A878]" />
+        <ProfileMenuAvatar />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-60">

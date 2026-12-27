@@ -12,6 +12,7 @@ export interface IUser extends Document {
   name: string;
   email: string;
   phone: string;
+  profilePhoto?: string;
   passwordHash: string;
   organization: Types.ObjectId | null;
   role: UserRole;
@@ -41,6 +42,12 @@ const userSchema = new Schema<IUser>(
       type: String,
       default: "",
       trim: true,
+    },
+
+    profilePhoto: {
+      type: String,
+      select: false,
+      maxlength: 350000,
     },
 
     passwordHash: {

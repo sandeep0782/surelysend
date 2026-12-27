@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { UserRound } from "lucide-react";
+import { ProfilePhotoEditor } from "@/components/organization/profile-photo";
 
 type Profile = {
   name?: string;
@@ -57,7 +58,7 @@ export default function ProfileClient() {
   ];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="w-full min-w-0 space-y-5 ss-admin-page">
       <div className="flex items-center gap-3">
         <div className="rounded-xl bg-[#E6F9F2] p-3">
           <UserRound className="size-6 text-[#00A878]" />
@@ -70,14 +71,16 @@ export default function ProfileClient() {
         </div>
       </div>
 
+      <ProfilePhotoEditor />
+
       <div className="rounded-xl border bg-white p-6">
         {fields.map(([label, value]) => (
           <div
             key={label}
-            className="grid grid-cols-3 gap-4 border-b py-4 last:border-0"
+            className="grid grid-cols-1 gap-2 border-b py-4 last:border-0 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-4"
           >
             <span className="text-sm text-gray-500">{label}</span>
-            <span className="col-span-2 text-sm font-medium">{value}</span>
+            <span className="min-w-0 break-words text-sm font-medium">{value}</span>
           </div>
         ))}
       </div>

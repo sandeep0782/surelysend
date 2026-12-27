@@ -14,12 +14,14 @@ import {
   Search,
   Send,
   RefreshCw,
+  Check,
   CheckCheck,
   Clock,
   AlertCircle,
 } from "lucide-react";
 
-import { type WhatsAppAccount } from "@/lib/whatsapp-account-api";
+import { getApprovedWhatsAppTemplates, type ApprovedWhatsAppTemplate, type WhatsAppAccount } from "@/lib/whatsapp-account-api";
+import TemplateComposer from "./TemplateComposer";
 
 import {
   type InboxConversation,
@@ -47,7 +49,7 @@ function messagePreview(message?: InboxMessage): string {
   if (!message) return "No messages";
   return (
     message.textBody ||
-    (message.templateName ? `Template: ${message.templateName}` : "") ||
+    (message.templateName ? "Template sent" : "") ||
     `[${message.messageType || "Message"}]`
   );
 }
@@ -64,6 +66,33 @@ export default function WhatsAppInboxPage() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
   const [canSend, setCanSend] = useState(false);
+  const [templateCatalog, setTemplateCatalog] = useState<{ account: string; items: ApprovedWhatsAppTemplate[] }>({ account: "", items: [] });
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const [clock, setClock] = useState(Date.now);
+
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Fetch current approved definitions once per sender, not on every poll.
+  useEffect(() => {
+    let active = true;
+    setTemplateCatalog({ account: "", items: [] });
+    if (accountId) getApprovedWhatsAppTemplates(accountId)
+      .then(data => { if (active) setTemplateCatalog({ account: accountId, items: data.templates || [] }); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [accountId]);
+
+  function templatePreview(message: InboxMessage) {
+    if (message.textBody || !message.templateName || templateCatalog.account !== accountId) return "";
+    const found = templateCatalog.items.find(t =>
+      t.name === message.templateName && t.language === message.templateLanguage);
+    return found?.components.filter(c => ["HEADER", "BODY", "FOOTER"].includes(c.type))
+      .map(c => c.text || (c.format === "IMAGE" ? "[Image header]" : ""))
+      .filter(Boolean).join("\n\n") || "";
+  }
 
   useEffect(() => {
     fetch("/api/proxy/auth/me", {
@@ -150,7 +179,14 @@ export default function WhatsAppInboxPage() {
         ) return;
 
         setMessages(data.messages || []);
+        setClock(Date.now());
         if (!silent) setError("");
+        // New inbound messages received while a chat is open should also be read.
+        if (canSend && document.visibilityState === "visible" &&
+            (data.messages || []).some(m => m.direction === "incoming" && !m.agentReadAt)) {
+          await inboxApi.markRead(id, contact);
+          void loadConversations(id, true);
+        }
       } catch (err) {
         if (
           accountRef.current === id &&
@@ -160,7 +196,7 @@ export default function WhatsAppInboxPage() {
         if (!silent) setLoadingMessages(false);
       }
     },
-    [],
+    [canSend, loadConversations],
   );
 
   useEffect(() => {
@@ -187,15 +223,11 @@ export default function WhatsAppInboxPage() {
     setMessages([]);
     setDraft("");
     setNotice("");
+    setTemplateOpen(false);
 
     if (!accountId || !selectedContact) return;
 
     void loadMessages(accountId, selectedContact);
-
-    // Only mark as read after opening the conversation.
-    if (canSend) inboxApi.markRead(accountId, selectedContact)
-      .then(() => loadConversations(accountId, true))
-      .catch((err) => setError(getError(err)));
 
     const interval = setInterval(() => {
       void loadMessages(accountId, selectedContact, true);
@@ -217,7 +249,8 @@ export default function WhatsAppInboxPage() {
   const filtered = useMemo(
     () =>
       conversations.filter((conversation) =>
-        conversation.contactWaId.includes(search.trim()),
+        conversation.contactWaId.includes(search.trim().replace(/^\+/, "")) ||
+        (conversation.contactName || "").toLowerCase().includes(search.trim().toLowerCase()),
       ),
     [conversations, search],
   );
@@ -226,6 +259,8 @@ export default function WhatsAppInboxPage() {
     (account) => account._id === accountId,
   );
 
+  const latestFromList = Date.parse(conversations.find(item =>
+    item.contactWaId === selectedContact)?.latestInboundAt || "");
   const lastInbound = messages
     .filter(
       (message) =>
@@ -236,12 +271,12 @@ export default function WhatsAppInboxPage() {
       return Number.isFinite(timestamp)
         ? Math.max(latest, timestamp)
         : latest;
-    }, 0);
+    }, Number.isFinite(latestFromList) ? latestFromList : 0);
 
   const windowOpen =
     lastInbound > 0 &&
-    lastInbound <= Date.now() &&
-    Date.now() - lastInbound < 23 * 60 * 60 * 1000 + 58 * 60 * 1000;
+    lastInbound <= clock &&
+    clock - lastInbound < 23 * 60 * 60 * 1000 + 58 * 60 * 1000;
 
   const canReply =
     canSend &&
@@ -276,12 +311,12 @@ export default function WhatsAppInboxPage() {
 
     try {
       await inboxApi.reply(accountId, selectedContact, text);
-      setDraft("");
+      if (accountRef.current === accountId && selectedRef.current === selectedContact) setDraft("");
       await Promise.all([
         loadMessages(accountId, selectedContact, true),
         loadConversations(accountId, true),
       ]);
-      setNotice("Reply submitted to WhatsApp.");
+      if (accountRef.current === accountId && selectedRef.current === selectedContact) setNotice("");
     } catch (err) {
       setError(getError(err));
     } finally {
@@ -304,6 +339,7 @@ export default function WhatsAppInboxPage() {
             aria-label="WhatsApp account"
             value={accountId}
             onChange={(event) => setAccountId(event.target.value)}
+            disabled={sending}
             className="max-w-[250px] rounded-md border bg-background px-3 py-2 text-sm"
           >
             {accounts.length === 0 && (
@@ -369,7 +405,7 @@ export default function WhatsAppInboxPage() {
 
             {!loading && filtered.length === 0 && (
               <p className="p-5 text-sm text-muted-foreground">
-                No conversations found.
+                Customer replies will appear here. Outgoing-only campaigns remain in campaign reports.
               </p>
             )}
 
@@ -380,6 +416,7 @@ export default function WhatsAppInboxPage() {
                 onClick={() =>
                   setSelectedContact(conversation.contactWaId)
                 }
+                disabled={sending}
                 className={`flex w-full items-start gap-3 border-b p-4 text-left hover:bg-muted/60 ${
                   selectedContact === conversation.contactWaId
                     ? "bg-green-50 dark:bg-green-950/30"
@@ -393,7 +430,7 @@ export default function WhatsAppInboxPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-semibold">
-                      +{conversation.contactWaId}
+                      {conversation.contactName || `+${conversation.contactWaId}`}
                     </span>
                     {conversation.unreadCount > 0 && (
                       <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">
@@ -431,10 +468,10 @@ export default function WhatsAppInboxPage() {
               <div className="flex items-center justify-between border-b px-5 py-4">
                 <div>
                   <h2 className="font-semibold">
-                    +{selectedContact}
+                    {conversations.find(item => item.contactWaId === selectedContact)?.contactName || `+${selectedContact}`}
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    {selectedAccount?.displayPhoneNumber || "WhatsApp"}
+                    +{selectedContact} · {selectedAccount?.displayPhoneNumber || "WhatsApp"}
                   </p>
                 </div>
 
@@ -455,6 +492,12 @@ export default function WhatsAppInboxPage() {
 
                 {messages.map((message) => {
                   const outgoing = message.direction === "outgoing";
+                  const historical = templatePreview(message);
+
+                  // Hide historical templates without original message content.
+                  if (outgoing && message.templateName && !message.textBody?.trim()) {
+                    return null;
+                  }
 
                   return (
                     <div
@@ -469,16 +512,22 @@ export default function WhatsAppInboxPage() {
                           : "bg-white text-zinc-900"
                       }`}>
                         <p className="whitespace-pre-wrap break-words text-sm">
-                          {messagePreview(message)}
+                          {historical || messagePreview(message)}
                         </p>
-
-                        <div className="mt-2 flex items-center justify-end gap-2 text-[10px] text-zinc-500">
-                          {timeLabel(message.createdAt)}
+                        {!message.textBody && message.templateName && (
+                          <p className="mt-1 text-[10px] text-zinc-500">
+                            {historical ? "Current template preview · original not recorded" : "Original template text was not recorded"}
+                          </p>
+                        )}
+                        <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-zinc-500">
+                          {timeLabel(message.receivedAt || message.createdAt)}
                           {outgoing && (
-                            <>
-                              <span>{message.status || "pending"}</span>
-                              <CheckCheck className="h-3 w-3" />
-                            </>
+                            <span title={message.status || "pending"} aria-label={message.status || "pending"}>
+                              {message.status === "failed" ? <AlertCircle className="h-3.5 w-3.5 text-red-600" /> :
+                                message.status === "read" || message.status === "delivered" ? <CheckCheck className={"h-3.5 w-3.5 " + (message.status === "read" ? "text-sky-600" : "")} /> :
+                                message.status === "sent" ? <Check className="h-3.5 w-3.5" /> :
+                                <Clock className="h-3 w-3" />}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -489,9 +538,23 @@ export default function WhatsAppInboxPage() {
               </div>
 
               {!windowOpen && (
-                <div className="border-t bg-amber-50 px-4 py-2 text-xs text-amber-800">
-                  The 24-hour customer-service window is closed or
-                  cannot be verified. An approved template is required.
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-amber-50 px-4 py-2 text-xs text-amber-800">
+                  <span>Reply window closed. Send an approved template; wait for the customer to reply.</span>
+                  {canSend && selectedAccount?.status === "connected" && (
+                    <button type="button" onClick={() => setTemplateOpen(v => !v)}
+                      className="rounded-md border bg-white px-3 py-1.5 font-medium">
+                      {templateOpen ? "Cancel" : "Send template"}
+                    </button>
+                  )}
+                </div>
+              )}
+              {!windowOpen && templateOpen && canSend && selectedAccount?.status === "connected" && (
+                <div className="max-h-[40vh] overflow-auto border-t p-3">
+                  <TemplateComposer key={accountId + selectedContact} accountId={accountId} contact={selectedContact}
+                    onSent={async () => {
+                      setTemplateOpen(false);
+                      await Promise.all([loadMessages(accountId, selectedContact, true), loadConversations(accountId, true)]);
+                    }} />
                 </div>
               )}
 

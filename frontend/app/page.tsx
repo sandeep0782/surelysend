@@ -44,6 +44,7 @@ export const metadata: Metadata = {
 import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import Link from "next/link";
+import HomeTools from "@/components/tools/HomeTools";
 
 const features = [
   {
@@ -290,6 +291,8 @@ export default function Home() {
           </div>
         </section>
 
+        <HomeTools />
+
         {/* Features */}
         <section id="features" className="scroll-mt-24 py-24">
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
@@ -421,19 +424,6 @@ export default function Home() {
               ))}
             </div>
           </div>
-        </section>
-
-                {/* Featured free tool */}
-        <section className="px-5 py-10 sm:px-8">
-          <Link
-            href="/tools/flipkart-label-cropper"
-            className="mx-auto block max-w-3xl rounded-2xl border border-emerald-600 bg-emerald-50 p-6 text-center text-slate-900 hover:bg-emerald-100"
-          >
-            <strong className="block text-xl">Flipkart Label Cropper</strong>
-            <span className="mt-2 block text-sm text-slate-600">
-              Free 4x6 thermal labels from your Flipkart PDFs →
-            </span>
-          </Link>
         </section>
 
         {/* CTA */}

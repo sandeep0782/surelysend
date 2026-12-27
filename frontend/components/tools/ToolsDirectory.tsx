@@ -31,11 +31,13 @@ import {
   Scan,
   Images,
   Files,
+  Scissors,
+  ScanLine,
   type LucideIcon,
 } from "lucide-react";
 import { categories, tools, type ToolCategory } from "./toolsData";
 
-const iconMap: Record<string, LucideIcon> = {
+export const iconMap: Record<string, LucideIcon> = {
   receipt: Receipt,
   "receipt-text": ReceiptText,
   "file-text": FileText,
@@ -60,6 +62,8 @@ const iconMap: Record<string, LucideIcon> = {
   scan: Scan,
   images: Images,
   files: Files,
+  scissors: Scissors,
+  "scan-line": ScanLine,
 };
 
 export default function ToolsDirectory() {

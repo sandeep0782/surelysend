@@ -8,6 +8,7 @@ export interface InboxMessage {
   messageType?: string;
   textBody?: string;
   templateName?: string;
+  templateLanguage?: string;
   status?: string;
   receivedAt?: string;
   agentReadAt?: string;
@@ -16,8 +17,10 @@ export interface InboxMessage {
 
 export interface InboxConversation {
   contactWaId: string;
+  contactName?: string;
   messageCount: number;
   unreadCount: number;
+  latestInboundAt?: string;
   lastMessage: InboxMessage;
 }
 

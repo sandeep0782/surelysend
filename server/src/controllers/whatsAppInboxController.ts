@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
+import Contact from "../models/Contact";
 
 import WhatsAppAccount from "../models/WhatsAppAccount";
 import WhatsAppMessage from "../models/WhatsAppMessage";
@@ -74,6 +75,8 @@ export async function listInboxConversations(
           _id: "$recipient",
           lastMessage: { $first: "$$ROOT" },
           messageCount: { $sum: 1 },
+          receivedCount: { $sum: { $cond: [{ $eq: ["$direction", "incoming"] }, 1, 0] } },
+          latestInboundAt: { $max: { $cond: [{ $eq: ["$direction", "incoming"] }, "$receivedAt", null] } },
           unreadCount: {
             $sum: {
               $cond: [
@@ -95,6 +98,7 @@ export async function listInboxConversations(
           },
         },
       },
+      ...(req.query.repliedOnly === "true" ? [{ $match: { receivedCount: { $gt: 0 } } }] : []),
       {
         $sort: {
           "lastMessage.createdAt": -1,
@@ -107,10 +111,12 @@ export async function listInboxConversations(
           contactWaId: "$_id",
           messageCount: 1,
           unreadCount: 1,
+          latestInboundAt: 1,
           lastMessage: {
             _id: "$lastMessage._id",
             textBody: "$lastMessage.textBody",
             templateName: "$lastMessage.templateName",
+            templateLanguage: "$lastMessage.templateLanguage",
             messageType: "$lastMessage.messageType",
             direction: "$lastMessage.direction",
             status: "$lastMessage.status",
@@ -120,10 +126,20 @@ export async function listInboxConversations(
       },
     ]);
 
+    // Contact numbers and WhatsApp recipient IDs use canonical international digits.
+    // Always resolve names within the authorized account's organization.
+    const contacts = await Contact.find({
+      organization: account.organization,
+      phoneNumber: { $in: conversations.map(item => item.contactWaId) },
+    }).select("phoneNumber name").lean();
+    const names = new Map(contacts.map(contact => [contact.phoneNumber, contact.name?.trim()]));
     res.json({
       success: true,
       accountId: account._id,
-      conversations,
+      conversations: conversations.map(item => ({
+        ...item,
+        contactName: names.get(item.contactWaId) || undefined,
+      })),
     });
   } catch (error) {
     console.error("[INBOX CONVERSATIONS]", error);

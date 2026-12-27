@@ -254,7 +254,9 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
                   content.interactive?.list_reply?.title)
                 : message.type === "button"
                   ? content.button?.text
-                  : undefined;
+                  : typeof content[message.type || ""]?.caption === "string"
+                    ? content[message.type || ""].caption
+                    : undefined;
 
           const media = content[message.type || ""] as
             | Record<string, unknown>

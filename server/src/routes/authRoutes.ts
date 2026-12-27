@@ -15,6 +15,7 @@ const loginRateLimiter = rateLimit({
 import { Router } from "express";
 
 import { login, logout, getMe } from "../controllers/authController";
+import { getProfilePhoto, updateProfilePhoto } from "../controllers/profilePhotoController";
 
 import { authenticateUser } from "../middleware/authMiddleware";
 
@@ -26,5 +27,7 @@ router.post("/login", loginRateLimiter, login);
 // Authenticated endpoints
 router.post("/logout", authenticateUser, logout);
 router.get("/me", authenticateUser, getMe);
+router.get("/me/photo", authenticateUser, getProfilePhoto);
+router.put("/me/photo", authenticateUser, updateProfilePhoto);
 
 export default router;

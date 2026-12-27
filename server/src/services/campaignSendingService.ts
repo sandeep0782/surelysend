@@ -204,9 +204,10 @@ export async function processCampaignRun(runId: string): Promise<void> {
 
   const cloudAccountId = campaign.whatsAppAccount.toString();
 
-  // Validate the approved Meta template once before sending.
+  // Validate and capture the approved template once before sending.
+  let templateText: string;
   try {
-    await validateCampaignTemplate({
+    templateText = await validateCampaignTemplate({
       organizationId: run.organization.toString(),
       accountId: cloudAccountId,
       templateName: campaign.templateName,
@@ -371,6 +372,7 @@ export async function processCampaignRun(runId: string): Promise<void> {
                 recipient: claimed.phoneNumber,
                 templateName: campaign.templateName,
                 templateLanguage: campaign.languageCode,
+                textBody: templateText,
                 status: "queued",
               },
             ],

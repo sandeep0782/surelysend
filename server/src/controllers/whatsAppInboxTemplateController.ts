@@ -139,8 +139,9 @@ export async function sendInboxTemplate(
       return;
     }
 
+    let templateText: string;
     try {
-      await validateCampaignTemplate({
+      templateText = await validateCampaignTemplate({
         organizationId: String(account.organization),
         accountId: String(account._id),
         templateName,
@@ -169,6 +170,7 @@ export async function sendInboxTemplate(
       messageType: "template",
       templateName,
       templateLanguage: languageCode,
+      textBody: templateText,
       status: "sending",
       statusUpdatedAt: new Date(),
     });

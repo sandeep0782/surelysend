@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import WhatsAppMessage from "../models/WhatsAppMessage";
 import WhatsAppAccount from "../models/WhatsAppAccount";
 import { sendWhatsAppTemplate } from "../services/whatsAppMessageService";
+import { validateCampaignTemplate } from "../services/whatsAppTemplateValidationService";
 
 export async function sendTestWhatsAppMessage(
   req: Request,
@@ -85,6 +86,17 @@ export async function sendTestWhatsAppMessage(
     // The organization is always derived from the stored account.
     const organizationId = account.organization.toString();
 
+    // Best-effort capture for the existing Super Admin test workflow.
+    // Do not change its send authorization or error handling.
+    let templateText: string | undefined;
+    try {
+      templateText = await validateCampaignTemplate({
+        accountId, organizationId, templateName, languageCode,
+        templateVariables: [], headerTextVariables: [], headerImageUrl: "",
+      });
+    } catch {
+      // Older accounts may not have template listing permission.
+    }
     // Create the outgoing record before contacting Meta.
     const message = await WhatsAppMessage.create({
       organization: account.organization,
@@ -92,6 +104,7 @@ export async function sendTestWhatsAppMessage(
       recipient,
       templateName,
       templateLanguage: languageCode,
+      textBody: templateText,
       status: "queued",
     });
 
