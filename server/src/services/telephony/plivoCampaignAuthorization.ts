@@ -1,3 +1,4 @@
+import { VoiceSuppression } from "../../models/VoiceSuppression.js";
 import VoiceCampaign from "../../models/VoiceCampaign.js";
 import VoiceCampaignRun from "../../models/VoiceCampaignRun.js";
 import VoiceCampaignRunRecipient from "../../models/VoiceCampaignRunRecipient.js";
@@ -54,6 +55,13 @@ async function validatePlivoCampaignContact(
 
   if (!contact) {
     throw new Error("Active opted-in pilot contact is required.");
+  }
+
+  if (await VoiceSuppression.exists({
+    organization: input.organizationId,
+    phoneNumber: input.snapshotPhoneNumber,
+  }).session(input.session ?? null)) {
+    throw new Error("Customer has opted out of voice calls.");
   }
 
   return {
@@ -178,6 +186,15 @@ export async function validatePlivoCampaignContacts(input: {
     .session(input.session ?? null)
     .select("_id phoneNumber")
     .lean();
+
+  if (await VoiceSuppression.exists({
+    organization: input.organizationId,
+    phoneNumber: {
+      $in: input.contacts.map(item => item.snapshotPhoneNumber),
+    },
+  }).session(input.session ?? null)) {
+    throw new Error("One or more customers have opted out of voice calls.");
+  }
 
   const numbers = new Map(
     contacts.map(contact => [

@@ -1,6 +1,16 @@
 "use client";
 
 import {
+  CampaignAudienceTabs,
+  CampaignAudiencePicker,
+  type CampaignAudienceMode,
+} from "@/components/contacts/campaign-audience-picker";
+
+
+
+import { buildLibraryPreview } from "@/components/email/email-library-preview";
+
+import {
   EmailConfigurationPanel,
   editableEmailHtml,
   emailConfigInput,
@@ -25,7 +35,10 @@ import type {
 
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Mail, Plus, Pencil, Users, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Mail, Plus, Pencil, Users, RefreshCw, Trash2,
+  Ellipsis, ChevronDown,
+} from "lucide-react";
 
 import {
   Dialog,
@@ -181,6 +194,13 @@ function Workspace({
   const [configurationLoading, setConfigurationLoading] = useState(false);
   const [configurationError, setConfigurationError] = useState("");
 
+  const [selectedTemplate, setSelectedTemplate] =
+    useState<EmailTemplate | null>(null);
+
+  const [templateLoading, setTemplateLoading] = useState(false);
+  const [templateError, setTemplateError] = useState("");
+
+
   useEffect(() => {
     if (!formOpen || !organizationId) return;
 
@@ -207,37 +227,76 @@ function Workspace({
     return () => controller.abort();
   }, [organizationId, formOpen]);
 
-  async function applyTemplate(id: string) {
-    if (!id) {
-      setForm(current => ({ ...current, template: null }));
+  useEffect(() => {
+    const templateId = form.template;
+
+    if (!formOpen || !organizationId || !templateId) {
+      setSelectedTemplate(null);
+      setTemplateLoading(false);
+      setTemplateError("");
       return;
     }
 
-    setSaving(true);
-    setError("");
+    const controller = new AbortController();
 
-    try {
-      const template = await emailRequest<EmailTemplate>(
-        organizationId,
-        "/templates/" + id
-      );
+    setSelectedTemplate(null);
+    setTemplateLoading(true);
+    setTemplateError("");
+
+    emailRequest<EmailTemplate>(
+      organizationId,
+      "/templates/" + templateId,
+      { signal: controller.signal }
+    ).then(template => {
+      if (controller.signal.aborted) return;
 
       if (!template.isActive) {
-        throw new Error("This template is inactive.");
+        throw new Error("The selected template is inactive.");
       }
 
-      setForm(current => ({
-        ...current,
-        template: id,
-        subject: template.subject,
-        html: editableEmailHtml(template.html || "", template.text || ""),
-        text: template.text || "",
-      }));
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setSaving(false);
-    }
+      setSelectedTemplate(template);
+
+      setForm(current =>
+        current.template === templateId
+          ? {
+            ...current,
+            subject: template.subject,
+            html: editableEmailHtml(
+              template.html || "",
+              template.text || ""
+            ),
+            text: template.text || "",
+          }
+          : current
+      );
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        setTemplateError(errorText(err));
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) {
+        setTemplateLoading(false);
+      }
+    });
+
+    return () => controller.abort();
+  }, [formOpen, organizationId, form.template]);
+
+  function applyTemplate(id: string) {
+    if ((form.template || "") === id) return;
+
+    setSelectedTemplate(null);
+    setTemplateError("");
+    setTemplateLoading(Boolean(id));
+    setError("");
+
+    setForm(current => ({
+      ...current,
+      template: id || null,
+      subject: "",
+      html: "",
+      text: "",
+    }));
   }
 
   const [recipientCampaign, setRecipientCampaign] = useState<ManagedEmailCampaign | null>(null);
@@ -432,7 +491,7 @@ function Workspace({
     setConfiguration(null);
     setConfigurationError("");
     setEditing(null);
-    setForm({ ...emptyCampaign });
+    setForm({ ...emptyCampaign, executionMode: "dry_run" });
     setError("");
     setNotice("");
     setFormOpen(true);
@@ -513,7 +572,21 @@ function Workspace({
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (saving) return;
+
+    if (saving || templateLoading) return;
+
+    if (form.template && (
+      templateError ||
+      selectedTemplate?._id !== form.template
+    )) {
+      setError("Select an active email template and wait for it to load.");
+      return;
+    }
+
+    if (!form.subject.trim()) {
+      setError("Enter an email subject.");
+      return;
+    }
 
     if (form.executionMode === "live" && !form.sender) {
       setError("Select a verified email sender for live delivery.");
@@ -559,41 +632,117 @@ function Workspace({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-2 border-b border-gray-200">
-        {([
-          ["campaigns", "Campaigns"],
-          ["contacts", "Email Contacts"],
-          ["templates", "Templates"],
-          ["suppression", "Suppressed Emails"],
-        ] as const).map(([id, label]) => (
-          <button key={id} type="button"
-            onClick={() => setTab(id)}
-            className={"border-b-2 px-4 py-3 text-sm font-medium " +
-              (tab === id
-                ? "border-[#00A878] text-[#00A878]"
-                : "border-transparent text-gray-500")}>
-            {label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200">
+
+        <div className="flex items-center gap-2">
+          {([
+            ["campaigns", "Campaigns"],
+            ["templates", "Templates"],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              onClick={() => setTab(id)}
+              className={"border-b-2 px-4 py-3 text-sm font-medium " +
+                (tab === id
+                  ? "border-[#00A878] text-[#00A878]"
+                  : "border-transparent text-gray-500 hover:text-gray-800")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <details
+          className="relative"
+          onKeyDown={event => {
+            if (event.key === "Escape") {
+              event.currentTarget.removeAttribute("open");
+            }
+          }}
+        >
+          <summary
+            className={
+              "flex cursor-pointer list-none items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-gray-50 [&::-webkit-details-marker]:hidden " +
+              (tab === "contacts" || tab === "suppression"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "bg-white text-gray-600")
+            }
+          >
+            <Ellipsis size={16} />
+            {tab === "contacts"
+              ? "Email Contacts"
+              : tab === "suppression"
+                ? "Suppressed Emails"
+                : "More"}
+            <ChevronDown size={13} />
+          </summary>
+
+          <div className="absolute right-0 z-30 mt-2 min-w-[210px] rounded-xl border bg-white p-1 shadow-lg">
+            {([
+              ["contacts", "Email Contacts"],
+              ["suppression", "Suppressed Emails"],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={tab === id}
+                className={
+                  "block w-full rounded-lg px-3 py-2.5 text-left text-sm hover:bg-gray-50 " +
+                  (tab === id
+                    ? "bg-emerald-50 font-medium text-emerald-700"
+                    : "text-gray-700")
+                }
+                onClick={event => {
+                  setTab(id);
+                  event.currentTarget
+                    .closest("details")
+                    ?.removeAttribute("open");
+                }}
+              >
+                {label}
+              </button>
+            ))}
+
+            <a
+              href="/admin/settings"
+              className="block rounded-lg border-t px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              Sending Settings
+            </a>
+          </div>
+        </details>
       </div>
 
       {tab !== "campaigns" && (
-        <label className="block max-w-sm space-y-1 text-sm font-medium">
-          <span>Organization</span>
-          <select
-            className={input}
-            value={assetScope}
-            disabled={organizationsLoading}
-            onChange={e => setAssetOrganizationId(e.target.value)}
-          >
-            <option value="">Select organization</option>
-            {organizations.map(item => (
-              <option key={item._id} value={item._id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          {organizations.length === 1 && !organizationsLoading ? (
+            <div className="flex items-center gap-2">
+              <span className="text-gray-500">Organization:</span>
+              <span className="font-medium text-gray-800">
+                {organizations[0].name}
+              </span>
+            </div>
+          ) : (
+            <label className="flex flex-wrap items-center gap-3">
+              <span className="font-medium text-gray-600">Organization</span>
+              <select
+                className={input + " min-w-[200px] max-w-sm"}
+                value={assetScope}
+                disabled={organizationsLoading}
+                onChange={e => setAssetOrganizationId(e.target.value)}
+              >
+                <option value="">Select organization</option>
+                {organizations.map(item => (
+                  <option key={item._id} value={item._id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
       )}
 
       {tab !== "campaigns" && !assetScope ? (
@@ -614,8 +763,7 @@ function Workspace({
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-sm text-gray-500">
-              Dry Run simulates delivery. Live Email sends actual emails
-              through your verified SMTP account.
+              Dry Run: simulate delivery. Live Email: send actual emails.
             </div>
             <div className="flex gap-2">
               <button className={secondary} onClick={() => setVersion(v => v + 1)}>
@@ -848,84 +996,108 @@ function Workspace({
         />
       )}
 
+
       <Dialog open={formOpen} onOpenChange={open => {
         if (!saving) setFormOpen(open);
       }}>
-        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-3xl">
-          <DialogTitle>{editing ? "Edit Email Campaign" : "Create Email Campaign"}</DialogTitle>
-          <DialogDescription>Configure the campaign message and sending limit.</DialogDescription>
-          <label className="block space-y-1 text-sm font-medium">
-            <span>Organization</span>
-            <select
-              className={input}
-              value={organizationId}
-              disabled={saving || Boolean(editing) || organizationsLoading}
-              onChange={e => {
-                setOrganizationId(e.target.value);
-                setConfiguration(null);
-                setConfigurationError("");
-                setForm(current => ({
-                  ...current,
-                  sender: null,
-                  template: null,
-                  subject: "",
-                  html: "",
-                  text: "",
-                }));
-              }}
+        <DialogContent className="flex h-[90dvh] max-h-[760px] min-h-0 flex-col gap-3 overflow-hidden sm:max-w-3xl">
+
+          <DialogTitle className="shrink-0">
+            {editing ? "Edit Email Campaign" : "Create Email Campaign"}
+          </DialogTitle>
+
+          <DialogDescription className="shrink-0">
+            Configure your campaign before adding recipients.
+          </DialogDescription>
+
+          <form
+            onSubmit={save}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            <fieldset
+              disabled={saving}
+              className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 pb-4"
             >
-              <option value="">Select organization</option>
-              {organizations.map(item => (
-                <option key={item._id} value={item._id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
 
+              {organizations.length === 1 &&
+                !organizationsLoading ? (
+                  <p className="text-sm text-gray-500">
+                    Organization:{" "}
+                    <span className="font-medium text-gray-900">
+                      {organizations[0].name}
+                    </span>
+                  </p>
+                ) : (
+                  <label className="block space-y-1 text-sm font-medium">
+                    <span className="block">Organization</span>
+                    <select
+                      className={input}
+                      value={organizationId}
+                      disabled={
+                        Boolean(editing) ||
+                        organizationsLoading
+                      }
+                      onChange={e => {
+                        setOrganizationId(e.target.value);
+                        setConfiguration(null);
+                        setConfigurationError("");
+                        setSelectedTemplate(null);
+                        setTemplateError("");
 
+                        setForm(current => ({
+                          ...current,
+                          sender: null,
+                          template: null,
+                          subject: "",
+                          html: "",
+                          text: "",
+                        }));
+                      }}
+                    >
+                      <option value="">Select organization</option>
+                      {organizations.map(item => (
+                        <option key={item._id} value={item._id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
 
-          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-
-          <form onSubmit={save} className="flex min-h-0 flex-col gap-4">
-            <fieldset disabled={saving} className="min-h-0 space-y-4 overflow-y-auto px-1">
-              <div className="grid gap-4 md:grid-cols-2">
-                <label className="space-y-1.5 text-sm font-medium">
-                  <span>Email Sender</span>
-                  <select
-                    className={emailConfigInput}
-                    disabled={configurationLoading}
-                    value={form.sender || ""}
-                    onChange={event => setForm(current => ({
+              <div className="grid items-start gap-3 md:grid-cols-2">
+                <label className="block min-w-0 space-y-1 text-sm font-medium">
+                  <span className="block">Campaign name</span>
+                  <input
+                    className={input}
+                    required
+                    placeholder="e.g. New Arrivals"
+                    value={form.name}
+                    onChange={e => setForm(current => ({
                       ...current,
-                      sender: event.target.value || null,
+                      name: e.target.value,
                     }))}
-                  >
-                    <option value="">No sender — Dry Run</option>
-                    {form.sender && !configuration?.senders.some(item => item._id === form.sender) && (
-                      <option value={form.sender}>Current sender</option>
-                    )}
-                    {configuration?.senders.map(sender => (
-                      <option key={sender._id} value={sender._id}>
-                        {sender.name} — {sender.fromEmail}
-                        {sender.verificationStatus !== "verified" ? " (Pending verification)" : ""}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </label>
 
-                <label className="space-y-1.5 text-sm font-medium">
-                  <span>Email Template</span>
+                <label className="block min-w-0 space-y-1 text-sm font-medium">
+                  <span className="block">Email template</span>
                   <select
-                    className={emailConfigInput}
-                    disabled={configurationLoading}
+                    className={input}
+                    disabled={!organizationId || configurationLoading}
                     value={form.template || ""}
-                    onChange={event => void applyTemplate(event.target.value)}
+                    onChange={e => applyTemplate(e.target.value)}
                   >
-                    <option value="">Custom message</option>
-                    {form.template && !configuration?.templates.some(item => item._id === form.template) && (
-                      <option value={form.template}>Current template</option>
-                    )}
+                    <option value="">Write a custom message</option>
+
+                    {form.template &&
+                      !configuration?.templates.some(
+                        item => item._id === form.template
+                      ) && (
+                        <option value={form.template}>
+                          Current template
+                        </option>
+                      )}
+
                     {configuration?.templates.map(template => (
                       <option
                         key={template._id}
@@ -940,25 +1112,9 @@ function Workspace({
                 </label>
               </div>
 
-              <label className="block space-y-1.5 text-sm font-medium">
-                <span>Execution Mode</span>
-                <select
-                  className={emailConfigInput}
-                  value={form.executionMode || "dry_run"}
-                  onChange={event => setForm(current => ({
-                    ...current,
-                    executionMode: event.target.value as "dry_run" | "live",
-                  }))}
-                >
-                  <option value="dry_run">Dry Run — No emails sent</option>
-                  <option value="live">Live Email — Actual delivery</option>
-                </select>
-              </label>
-
-              {form.executionMode === "live" && (
-                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-                  Live campaigns send actual emails to eligible recipients.
-                  Verified SMTP and enabled live sending are required.
+              {configurationLoading && (
+                <p role="status" className="text-xs text-gray-500">
+                  Loading email configuration...
                 </p>
               )}
 
@@ -968,45 +1124,307 @@ function Workspace({
                 </p>
               )}
 
-              {([
-                ["name", "Campaign name"],
-                ["description", "Description"],
-                ["subject", "Email subject"],
-              ] as const).map(([field, label]) => (
-                <label key={field} className="block space-y-1 text-sm font-medium">
-                  <span>{label}</span>
-                  <input className={input} required={field !== "description"}
-                    value={form[field]}
-                    onChange={e => setForm(v => ({ ...v, [field]: e.target.value }))} />
+              {templateLoading && (
+                <p role="status" className="rounded-lg bg-gray-50 p-3 text-sm text-gray-500">
+                  Loading selected template...
+                </p>
+              )}
+
+              {templateError && (
+                <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                  {templateError}
+                </p>
+              )}
+
+              <label className="block space-y-1 text-sm font-medium">
+                <span className="block">Email subject</span>
+                <input
+                  required={!form.template}
+                  readOnly={Boolean(form.template)}
+                  className={
+                    input + (form.template
+                      ? " bg-gray-50 text-gray-700"
+                      : "")
+                  }
+                  value={form.subject}
+                  placeholder={
+                    templateLoading
+                      ? "Loading subject..."
+                      : "Enter email subject"
+                  }
+                  onChange={e => setForm(current => ({
+                    ...current,
+                    subject: e.target.value,
+                  }))}
+                />
+              </label>
+
+              {form.template ? (
+                selectedTemplate &&
+                selectedTemplate._id === form.template && (
+                  <details
+                    key={selectedTemplate._id}
+                    className="rounded-lg border bg-white"
+                  >
+                    <summary className="cursor-pointer px-3 py-3 text-sm font-medium text-emerald-700">
+                      Preview selected template
+                    </summary>
+
+                    <div className="border-t bg-gray-50 p-2">
+                      <iframe
+                        title="Selected email template preview"
+                        sandbox=""
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        tabIndex={-1}
+                        srcDoc={
+                          selectedTemplate.designBlocks?.length
+                            ? buildLibraryPreview(
+                                selectedTemplate.designBlocks,
+                                organizations.find(
+                                  item => item._id === organizationId
+                                )?.name || "YOUR BRAND"
+                              )
+                            : form.html ||
+                              "<p>" +
+                              escapeHtml(form.text).replace(/\n/g, "<br>") +
+                              "</p>"
+                        }
+                        className="mx-auto block h-[340px] w-full max-w-[600px] rounded border bg-white"
+                      />
+
+                      {selectedTemplate.designBlocks?.some(
+                        block => block.type === "dynamic_collection"
+                      ) && (
+                        <p className="mt-2 text-xs text-gray-500">
+                          Product images illustrate the layout.
+                          Actual collection products are resolved
+                          during campaign execution.
+                        </p>
+                      )}
+                    </div>
+                  </details>
+                )
+              ) : (
+                <label className="block space-y-1 text-sm font-medium">
+                  <span className="block">Email message</span>
+                  <textarea
+                    rows={5}
+                    className={input}
+                    value={form.text}
+                    placeholder="Write your email message"
+                    onChange={e => setForm(current => ({
+                      ...current,
+                      text: e.target.value,
+                    }))}
+                  />
                 </label>
-              ))}
+              )}
 
-              <label className="block space-y-1 text-sm font-medium">
-                <span>Email message</span>
-                <textarea rows={5} className={input} value={form.text}
-                  onChange={e => setForm(v => ({ ...v, text: e.target.value }))} />
-              </label>
+              <section className="space-y-3 border-t pt-3">
+                <h3 className="text-sm font-semibold">
+                  Delivery mode
+                </h3>
 
-              <label className="block space-y-1 text-sm font-medium">
-                <span>Custom HTML (optional)</span>
-                <textarea rows={5} className={input + " font-mono"} value={form.html}
-                  onChange={e => setForm(v => ({ ...v, html: e.target.value }))} />
-              </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {([
+                    ["dry_run", "Test Mode", "No emails sent"],
+                    ["live", "Live Email", "Actual delivery"],
+                  ] as const).map(([mode, label, description]) => {
+                    const selected =
+                      (form.executionMode || "dry_run") === mode;
 
-              <label className="block space-y-1 text-sm font-medium">
-                <span>Daily sending limit</span>
-                <input type="number" min={1} max={10000} required
-                  className={input} value={form.dailySendLimit}
-                  onChange={e => setForm(v => ({ ...v, dailySendLimit: Number(e.target.value) }))} />
-              </label>
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          const verified =
+                            configuration?.senders.filter(sender =>
+                              sender.verificationStatus === "verified" &&
+                              "enabled" in sender &&
+                              sender.enabled === true
+                            ) || [];
+
+                          setForm(current => ({
+                            ...current,
+                            executionMode: mode,
+                            sender: mode === "live" &&
+                              !current.sender &&
+                              verified.length === 1
+                                ? verified[0]._id
+                                : current.sender,
+                          }));
+                        }}
+                        className={
+                          "rounded-lg border p-3 text-left " +
+                          (selected
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-800"
+                            : "bg-white hover:bg-gray-50")
+                        }
+                      >
+                        <span className="block text-sm font-semibold">
+                          {label}
+                        </span>
+                        <span className="mt-1 block text-xs opacity-75">
+                          {description}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {form.executionMode === "live" && (
+                  <div className="space-y-2">
+                    <label className="block space-y-1 text-sm font-medium">
+                      <span className="block">Sending account</span>
+                      <select
+                        required
+                        className={input}
+                        disabled={configurationLoading}
+                        value={form.sender || ""}
+                        onChange={e => setForm(current => ({
+                          ...current,
+                          sender: e.target.value || null,
+                        }))}
+                      >
+                        <option value="">Select verified sender</option>
+
+                        {form.sender &&
+                          !configuration?.senders.some(
+                            item => item._id === form.sender
+                          ) && (
+                            <option value={form.sender}>
+                              Current sender
+                            </option>
+                          )}
+
+                        {configuration?.senders.map(sender => (
+                          <option
+                            key={sender._id}
+                            value={sender._id}
+                            disabled={
+                              sender.verificationStatus !== "verified" ||
+                              ("enabled" in sender && sender.enabled === false)
+                            }
+                          >
+                            {sender.name} — {sender.fromEmail}
+                            {sender.verificationStatus !== "verified"
+                              ? " (Unverified)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <p className="text-xs text-amber-700">
+                      Live execution sends actual emails.
+                      Verified SMTP and live sending must be enabled.
+                    </p>
+                  </div>
+                )}
+              </section>
+
+              <details className="rounded-lg border bg-gray-50">
+                <summary className="cursor-pointer px-3 py-3 text-sm font-medium">
+                  Advanced Settings
+                </summary>
+
+                <div className="space-y-3 border-t bg-white p-3">
+                  <label className="block space-y-1 text-sm font-medium">
+                    <span className="block">Description (optional)</span>
+                    <input
+                      className={input}
+                      value={form.description}
+                      onChange={e => setForm(current => ({
+                        ...current,
+                        description: e.target.value,
+                      }))}
+                    />
+                  </label>
+
+                  <label className="block space-y-1 text-sm font-medium">
+                    <span className="block">Daily sending limit</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10000}
+                      required
+                      className={input}
+                      value={form.dailySendLimit}
+                      onInvalid={e =>
+                        e.currentTarget
+                          .closest("details")
+                          ?.setAttribute("open", "")
+                      }
+                      onChange={e => setForm(current => ({
+                        ...current,
+                        dailySendLimit: Number(e.target.value),
+                      }))}
+                    />
+                  </label>
+
+                  {!form.template && (
+                    <label className="block space-y-1 text-sm font-medium">
+                      <span className="block">Custom HTML (optional)</span>
+                      <textarea
+                        rows={5}
+                        className={input + " font-mono"}
+                        value={form.html}
+                        onChange={e => setForm(current => ({
+                          ...current,
+                          html: e.target.value,
+                        }))}
+                      />
+                    </label>
+                  )}
+                </div>
+              </details>
             </fieldset>
 
-            <div className="flex justify-end gap-2 border-t pt-4">
-              <button type="button" className={secondary} disabled={saving}
-                onClick={() => setFormOpen(false)}>Cancel</button>
-              <button type="submit" className={primary} disabled={saving}>
-                {saving ? "Saving..." : "Save Campaign"}
-              </button>
+            <div className="shrink-0 space-y-2 border-t bg-white pt-3">
+
+              {error && (
+                <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-700">
+                  {error}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-gray-500">
+                  Saving does not send emails.
+                </p>
+
+                <div className="ml-auto flex gap-2">
+                  <button
+                    type="button"
+                    className={secondary}
+                    disabled={saving}
+                    onClick={() => setFormOpen(false)}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    className={primary}
+                    disabled={
+                      saving ||
+                      templateLoading ||
+                      Boolean(form.template && (
+                        templateError ||
+                        selectedTemplate?._id !== form.template
+                      ))
+                    }
+                  >
+                    {saving
+                      ? "Saving..."
+                      : templateLoading
+                        ? "Loading template..."
+                        : "Save Campaign"}
+                  </button>
+                </div>
+              </div>
             </div>
           </form>
         </DialogContent>
@@ -1033,11 +1451,16 @@ function Workspace({
   );
 }
 
-function ContactPanel({ organizationId, campaign }: {
+export function ContactPanel({ organizationId, campaign }: {
   organizationId: string;
   campaign?: EmailCampaign;
 }) {
-  const [source, setSource] = useState<EmailContactSource>("shared");
+  const [audienceMode, setAudienceMode] =
+    useState<CampaignAudienceMode>("all");
+
+  const [source, setSource] = useState<EmailContactSource>(
+    campaign ? "shared" : "audience"
+  );
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
@@ -1107,6 +1530,48 @@ function ContactPanel({ organizationId, campaign }: {
       setVersion(v => v + 1);
     } catch (err) {
       setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function addAudience(
+    selection: "all" | "groups",
+    groupIds: string[]
+  ) {
+    if (!campaign || !canEdit || saving) return;
+
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const result = await emailRequest<{
+        eligible: number;
+        added: number;
+        alreadyPresent: number;
+        totalRecipients: number;
+      }>(
+        organizationId,
+        "/campaigns/" + campaign._id +
+          "/recipients/audience-selection",
+        emailMutation("POST", {
+          selection,
+          groupIds,
+        })
+      );
+
+      setNotice(
+        `${result.added} recipients added. ` +
+        `${result.alreadyPresent} already present. ` +
+        `Total recipients: ${result.totalRecipients}.`
+      );
+
+      setSelected([]);
+      setRecipientPage(1);
+      setVersion(value => value + 1);
+    } catch (error) {
+      setError(errorText(error));
     } finally {
       setSaving(false);
     }
@@ -1319,6 +1784,33 @@ function ContactPanel({ organizationId, campaign }: {
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</p>}
 
+      {campaign && canEdit && (
+        <>
+          <CampaignAudienceTabs
+            mode={audienceMode}
+            disabled={saving}
+            onChange={mode => {
+              setAudienceMode(mode);
+              setSelected([]);
+              setError("");
+              setNotice("");
+            }}
+          />
+
+          {audienceMode !== "individual" && (
+            <CampaignAudiencePicker
+              key={organizationId + ":" + campaign._id}
+              organizationId={organizationId}
+              mode={audienceMode}
+              channel="email"
+              disabled={saving}
+              onAdd={addAudience}
+            />
+          )}
+        </>
+      )}
+
+      {(!campaign || audienceMode === "individual") && (
       <div className="flex flex-wrap items-center gap-2">
         <select className={input + " max-w-xs"} value={source}
           onChange={e => {
@@ -1352,8 +1844,11 @@ function ContactPanel({ organizationId, campaign }: {
           Add Selected ({selected.length})
         </button>}
       </div>
+      )}
 
-      <div className={"grid gap-4 " + (campaign ? "lg:grid-cols-2" : "")}>
+      <div className={"grid gap-4 " +
+        (campaign && audienceMode === "individual" ? "lg:grid-cols-2" : "")}>
+        {(!campaign || audienceMode === "individual") && (
         <section className="rounded-xl border bg-white p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="font-semibold">Eligible Contacts</h3>
@@ -1403,6 +1898,7 @@ function ContactPanel({ organizationId, campaign }: {
               setSelected([]);
             }} />
         </section>
+        )}
 
         {campaign && <section className="rounded-xl border bg-white p-4">
           <h3 className="mb-3 font-semibold">Campaign Recipients</h3>

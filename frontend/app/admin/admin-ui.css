@@ -1,0 +1,385 @@
+/*
+ * SurelySend Super Admin design system.
+ * Reference: Email Campaigns.
+ * Rules remain inactive outside the admin interface.
+ */
+
+body:has(.surely-admin-shell) {
+  --ss-brand: #00A878;
+  --ss-brand-hover: #047857;
+  --ss-text: #111827;
+  --ss-muted: #6b7280;
+  --ss-border: #e5e7eb;
+  --ss-surface: #ffffff;
+  --ss-table-head: #f9fafb;
+}
+
+/* Page layout */
+
+.surely-admin-shell .ss-admin-page {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+.surely-admin-shell .ss-admin-subnavigation {
+  padding-inline: 0;
+  padding-top: 0;
+  margin-bottom: 16px;
+}
+
+.surely-admin-shell h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--ss-text);
+}
+
+/* Primary action buttons */
+
+body:has(.surely-admin-shell)
+:is(button, a, [data-slot="button"])
+:is(
+  [class~="bg-primary"],
+  [class~="bg-[#00A878]"],
+  [class~="bg-[#4F46A5]"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"],
+  [class~="bg-green-600"],
+  [class~="bg-indigo-600"]
+)
+:is(
+  [class~="text-white"],
+  [class~="text-primary-foreground"]
+)
+[class~="text-sm"]
+:not([class~="border-b-2"]) {
+  background-color: var(--ss-brand);
+  border-color: var(--ss-brand);
+  color: white;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+body:has(.surely-admin-shell)
+:is(button, a, [data-slot="button"])
+:is(
+  [class~="bg-primary"],
+  [class~="bg-[#00A878]"],
+  [class~="bg-[#4F46A5]"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"],
+  [class~="bg-green-600"],
+  [class~="bg-indigo-600"]
+)
+:is(
+  [class~="text-white"],
+  [class~="text-primary-foreground"]
+)
+[class~="text-sm"]:not(:disabled):hover {
+  background-color: var(--ss-brand-hover);
+}
+
+/* Neutral secondary buttons */
+
+body:has(.surely-admin-shell)
+:is(button, a)
+[class~="border"][class~="text-sm"]
+:is(
+  [class~="bg-white"],
+  [class~="bg-background"]
+)
+:not([aria-pressed="true"])
+:not([class*="border-red"])
+:not([class*="border-emerald"])
+:not([class*="border-green"])
+:not([class*="border-indigo"])
+:not([class~="border-primary"]) {
+  border-color: var(--ss-border);
+  border-radius: 8px;
+}
+
+/* Standard text controls */
+
+body:has(.surely-admin-shell)
+:is(
+  input:not([type]),
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  select,
+  textarea
+)
+[class~="border"] {
+  border-color: #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+body:has(.surely-admin-shell)
+:is(
+  input:not([type]),
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  select,
+  textarea
+)
+[class~="border"]:focus-visible {
+  border-color: var(--ss-brand);
+  outline: 2px solid #d1fae5;
+  outline-offset: 0;
+}
+
+body:has(.surely-admin-shell)
+input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--ss-brand);
+}
+
+/* Table typography and alignment.
+   Email preview iframes and presentation tables are excluded. */
+
+body:has(.surely-admin-shell)
+table:not([role="presentation"]) {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+body:has(.surely-admin-shell)
+table:not([role="presentation"]) > thead {
+  background-color: var(--ss-table-head);
+  color: #4b5563;
+  font-size: 14px;
+  text-transform: none;
+}
+
+body:has(.surely-admin-shell)
+table:not([role="presentation"]) > thead > tr {
+  background-color: var(--ss-table-head);
+  border-bottom: 1px solid var(--ss-border);
+}
+
+body:has(.surely-admin-shell)
+table:not([role="presentation"]) > thead > tr > th {
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  vertical-align: middle;
+  text-transform: none;
+}
+
+body:has(.surely-admin-shell)
+table:not([role="presentation"]) > tbody > tr > td:not([colspan]) {
+  padding: 10px 16px;
+  vertical-align: middle;
+}
+
+body:has(.surely-admin-shell)
+table:not([role="presentation"]) > tbody > tr + tr {
+  border-top: 1px solid #f3f4f6;
+}
+
+.surely-admin-shell
+div[class~="border"]:has(
+  > table:not([role="presentation"]),
+  > div > table:not([role="presentation"])
+) {
+  border-radius: 12px;
+  border-color: var(--ss-border);
+}
+
+/* Neutral management cards */
+
+.surely-admin-shell
+:is(div, section, article)
+[class~="border"][class~="bg-white"]
+:is(
+  [class~="rounded-md"],
+  [class~="rounded-lg"],
+  [class~="rounded-xl"],
+  [class~="rounded-2xl"]
+)
+:not([class*="border-red"])
+:not([class*="border-amber"])
+:not([class*="border-emerald"])
+:not([class*="border-green"])
+:not([class*="border-indigo"])
+:not([class*="border-dashed"]) {
+  border-color: var(--ss-border);
+  border-radius: 12px;
+}
+
+/* Navigation tabs */
+
+.surely-admin-shell .ss-contact-tabs {
+  background: transparent;
+  gap: 4px;
+  padding: 0;
+}
+
+.surely-admin-shell .ss-contact-tabs button {
+  white-space: nowrap;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.surely-admin-shell .ss-audience-tabs {
+  background: transparent;
+  border-bottom: 1px solid var(--ss-border);
+  border-radius: 0;
+  padding: 0;
+  gap: 4px;
+}
+
+.surely-admin-shell .ss-audience-tab {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 12px 16px;
+  font-weight: 500;
+}
+
+.surely-admin-shell
+.ss-audience-tab[class~="shadow-sm"] {
+  color: var(--ss-brand);
+  border-bottom-color: var(--ss-brand);
+}
+
+.surely-admin-shell
+:is(button, a)[class~="border-b-2"][class~="text-sm"] {
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+/* Portaled dialogs also inherit the admin design.
+   Existing sizing, scrolling and fixed footers remain intact. */
+
+body:has(.surely-admin-shell)
+[data-slot="dialog-content"] {
+  border-radius: 12px;
+  border-color: var(--ss-border);
+}
+
+body:has(.surely-admin-shell)
+[data-slot="dialog-title"] {
+  font-weight: 600;
+  color: var(--ss-text);
+}
+
+@media (max-width: 640px) {
+  .surely-admin-shell h1 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .surely-admin-shell .ss-contact-tabs button,
+  .surely-admin-shell .ss-audience-tab {
+    padding-inline: 12px;
+  }
+}
+
+/* SURELYSEND PRIMARY BUTTON STANDARD */
+
+/* Admin-only shared theme tokens */
+body:has(.surely-admin-shell),
+.surely-admin-shell {
+    --primary: #00A878;
+    --primary-foreground: #ffffff;
+    --color-primary: #00A878;
+    --color-primary-foreground: #ffffff;
+}
+
+/* All primary actions match Email Campaigns */
+body:has(.surely-admin-shell) [data-slot="button"][data-variant="default"]:not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-primary"]:not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-black" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-foreground" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-gray-800" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-gray-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-gray-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-zinc-800" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-zinc-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-zinc-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-slate-800" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-slate-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-slate-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-neutral-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-neutral-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-stone-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-stone-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#000]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#000000]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#09090b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#090c0b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#0B1110]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#0f172a]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#111827]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#171717]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#18181b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#1f2937]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#202027]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#24242B]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#24242b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#25252b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]),
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#35343D]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]) {
+    background-color: #00A878 !important;
+    color: #ffffff !important;
+    border-color: #00A878;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+/* Consistent primary hover colour */
+body:has(.surely-admin-shell) [data-slot="button"][data-variant="default"]:not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-primary"]:not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-black" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-foreground" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-gray-800" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-gray-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-gray-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-zinc-800" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-zinc-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-zinc-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-slate-800" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-slate-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-slate-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-neutral-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-neutral-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-stone-900" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-stone-950" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#000]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#000000]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#09090b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#090c0b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#0B1110]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#0f172a]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#111827]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#171717]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#18181b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#1f2937]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#202027]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#24242B]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#24242b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#25252b]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover,
+body:has(.surely-admin-shell) :is(button, a, [role="button"])[class~="bg-[#35343D]" i]:is([class~="text-white"],[class~="text-primary-foreground"],[class~="text-background"]):not([data-variant="destructive"]):not([data-variant="outline"]):not([data-variant="secondary"]):not([data-variant="ghost"]):not([data-variant="link"]):not([class~="border-b-2"]):not(:disabled):not([aria-disabled="true"]):hover {
+    background-color: #047857 !important;
+    color: #ffffff !important;
+}

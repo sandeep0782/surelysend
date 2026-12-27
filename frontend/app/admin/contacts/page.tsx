@@ -1,7 +1,7 @@
-import PageClient from "./page-client";
+import CustomerDirectoryClient from "./customer-directory-client";
 
 export const instant = false;
 
 export default function Page() {
-  return <PageClient />;
+  return <CustomerDirectoryClient />;
 }

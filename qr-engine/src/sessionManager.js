@@ -1,3 +1,7 @@
+const {
+  enqueuePreferenceReply,
+} = require("./preferenceOutbox");
+
 const path = require("node:path");
 const fs = require("node:fs");
 const pino = require("pino");
@@ -76,6 +80,68 @@ async function connect(s) {
 
   socket.ev.on("creds.update", saveCreds);
 
+
+  socket.ev.on("messages.upsert", (event) => {
+    if (s.stopping || generation !== s.generation) return;
+
+    // Do not process imported chat history.
+    if (event.type !== "notify") return;
+
+    for (const item of event.messages || []) {
+      const key = item.key;
+
+      if (!key || key.fromMe !== false || !key.id) {
+        continue;
+      }
+
+      const jid = String(key.remoteJid || "");
+
+      // Accept direct phone-number chats only.
+      // An alternate verified phone JID may accompany a LID.
+      const phoneJid = jid.endsWith("@s.whatsapp.net")
+        ? jid
+        : jid.endsWith("@lid")
+          ? String(key.remoteJidAlt || "")
+          : "";
+
+      const match = phoneJid.match(
+        /^([1-9]\d{7,14})@s\.whatsapp\.net$/
+      );
+
+      if (!match) continue;
+
+      const body =
+        item.message?.ephemeralMessage?.message ||
+        item.message;
+
+      if (!body) continue;
+
+      const reply =
+        body.conversation ||
+        body.extendedTextMessage?.text ||
+        body.buttonsResponseMessage?.selectedDisplayText ||
+        body.listResponseMessage?.title ||
+        body.templateButtonReplyMessage?.selectedDisplayText;
+
+      if (
+        typeof reply !== "string" ||
+        !reply.trim()
+      ) continue;
+
+      try {
+        enqueuePreferenceReply({
+          sessionId: s.id,
+          phoneNumber: match[1],
+          messageId: key.id,
+          reply,
+        });
+      } catch {
+        console.error(
+          "[QR PREFERENCE CALLBACK] Unable to queue incoming reply."
+        );
+      }
+    }
+  });
 
   socket.ev.on("messages.update", (updates) => {
     if (s.stopping || generation !== s.generation) return;

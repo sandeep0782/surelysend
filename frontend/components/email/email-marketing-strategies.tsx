@@ -470,7 +470,7 @@ export default function EmailMarketingStrategies() {
   }
 
   return (
-    <div className="space-y-5 p-4 md:p-6">
+    <div className="space-y-5 p-4 md:p-6 ss-admin-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">

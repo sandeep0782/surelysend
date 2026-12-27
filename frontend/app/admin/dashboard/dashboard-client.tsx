@@ -64,7 +64,7 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="w-full min-w-0 space-y-7">
+    <div className="w-full min-w-0 space-y-7 ss-admin-page">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#24242B]">
           Overview

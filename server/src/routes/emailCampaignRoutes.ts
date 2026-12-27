@@ -1,3 +1,8 @@
+import {
+  resolveContactGroupCandidates,
+  ContactGroupError,
+} from "../services/contactGroupService.js";
+
 import { isMasterSampleImage } from "../data/emailTemplatePresetsV2.js";
 import {
   listEmailTemplateLibrary,
@@ -669,6 +674,264 @@ scoped.post("/audience/import", handle(async (req, res) => {
     },
   });
 }));
+
+
+// Add all eligible contacts or members of selected contact groups.
+// This endpoint only adds recipients; it does not send email.
+scoped.post(
+  "/campaigns/:id/recipients/audience-selection",
+  handle(async (req, res) => {
+    const org = organization(res);
+    const id = campaignId(req);
+
+    const data = parse(z.object({
+      selection: z.enum(["all", "groups"]),
+      groupIds: z.array(idSchema).max(100).optional(),
+    }).strict().superRefine((value, context) => {
+      if (
+        value.selection === "groups" &&
+        !value.groupIds?.length
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["groupIds"],
+          message: "Select at least one contact group.",
+        });
+      }
+    }), req.body);
+
+    let masterIds: mongoose.Types.ObjectId[] | undefined;
+    let audienceIds: mongoose.Types.ObjectId[] | undefined;
+
+    if (data.selection === "groups") {
+      try {
+        const selection = await resolveContactGroupCandidates(
+          String(org),
+          data.groupIds!
+        );
+
+        masterIds = [...new Set(
+          selection.customers
+            .map(customer => customer.contactId)
+            .filter(Boolean)
+            .map(String)
+        )].map(value => new mongoose.Types.ObjectId(value));
+
+        audienceIds = [...new Set(
+          selection.customers
+            .map(customer => customer.audienceContactId)
+            .filter(Boolean)
+            .map(String)
+        )].map(value => new mongoose.Types.ObjectId(value));
+
+      } catch (error) {
+        if (error instanceof ContactGroupError) {
+          throw new ApiError(
+            error.statusCode,
+            error.message
+          );
+        }
+
+        throw error;
+      }
+    }
+
+    const result = await mongoose.connection.transaction(
+      async session => {
+        const campaign = await EmailCampaign.findOneAndUpdate(
+          {
+            _id: id,
+            organization: org,
+            status: { $in: editableStatuses },
+          },
+          {
+            $set: { updatedBy: actor(req) },
+          },
+          {
+            session,
+            returnDocument: "after",
+          }
+        );
+
+        if (!campaign) {
+          throw new ApiError(
+            409,
+            "Campaign is unavailable for editing."
+          );
+        }
+
+        function eligibilityPipeline(
+          source: "shared" | "audience",
+          ids?: mongoose.Types.ObjectId[]
+        ): mongoose.PipelineStage[] {
+          return [
+            {
+              $match: {
+                organization: org,
+                isActive: true,
+                emailOptedIn: true,
+                email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                ...(ids ? { _id: { $in: ids } } : {}),
+                ...(source === "shared"
+                  ? {
+                      consentStatus: {
+                        $ne: "opted_out",
+                      },
+                    }
+                  : {}),
+              },
+            },
+            {
+              $project: {
+                name: 1,
+                email: {
+                  $toLower: {
+                    $trim: { input: "$email" },
+                  },
+                },
+              },
+            },
+            {
+              $lookup: {
+                from: EmailSuppression.collection.name,
+                let: { address: "$email" },
+                pipeline: [{
+                  $match: {
+                    organization: org,
+                    $expr: {
+                      $eq: ["$email", "$$address"],
+                    },
+                  },
+                }],
+                as: "suppression",
+              },
+            },
+            {
+              $match: {
+                "suppression.0": { $exists: false },
+              },
+            },
+            { $sort: { _id: 1 } },
+            {
+              $group: {
+                _id: "$email",
+                contactId: { $first: "$_id" },
+                name: { $first: "$name" },
+              },
+            },
+            { $limit: 10001 },
+          ];
+        }
+
+        // Sequential reads on the same transaction session.
+        const shared = await Contact.aggregate(
+          eligibilityPipeline("shared", masterIds)
+        ).session(session);
+
+        const audience = await EmailAudienceContact.aggregate(
+          eligibilityPipeline("audience", audienceIds)
+        ).session(session);
+
+        const selected = new Map<string, {
+          email: string;
+          name: string;
+          contact: mongoose.Types.ObjectId | null;
+          audienceContact: mongoose.Types.ObjectId | null;
+        }>();
+
+        for (const row of shared) {
+          const email = String(row._id);
+
+          selected.set(email, {
+            email,
+            name: row.name || "",
+            contact: row.contactId,
+            audienceContact: null,
+          });
+        }
+
+        for (const row of audience) {
+          const email = String(row._id);
+
+          if (!selected.has(email)) {
+            selected.set(email, {
+              email,
+              name: row.name || "",
+              contact: null,
+              audienceContact: row.contactId,
+            });
+          }
+        }
+
+        if (selected.size > 10000) {
+          throw new ApiError(
+            400,
+            "Maximum 10000 recipients per campaign. Select smaller contact groups."
+          );
+        }
+
+        const filter = {
+          organization: org,
+          campaign: id,
+        };
+
+        const current = await EmailCampaignRecipient
+          .countDocuments(filter).session(session);
+
+        const existing = await EmailCampaignRecipient
+          .countDocuments({
+            ...filter,
+            email: { $in: [...selected.keys()] },
+          }).session(session);
+
+        if (current + selected.size - existing > 10000) {
+          throw new ApiError(
+            400,
+            "Maximum 10000 campaign recipients."
+          );
+        }
+
+        let added = 0;
+
+        if (selected.size) {
+          const write = await EmailCampaignRecipient.bulkWrite(
+            [...selected.values()].map(recipient => ({
+              updateOne: {
+                filter: {
+                  ...filter,
+                  email: recipient.email,
+                },
+                update: {
+                  $setOnInsert: {
+                    ...filter,
+                    ...recipient,
+                    addedBy: actor(req),
+                  },
+                },
+                upsert: true,
+              },
+            })),
+            { session }
+          );
+
+          added = write.upsertedCount;
+        }
+
+        return {
+          eligible: selected.size,
+          added,
+          alreadyPresent: existing,
+          totalRecipients: current + added,
+        };
+      }
+    );
+
+    res.json({
+      success: true,
+      data: result,
+    });
+  })
+);
 
 // Current campaign recipients.
 scoped.get("/campaigns/:id/recipients", handle(async (req, res) => {

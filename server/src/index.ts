@@ -1,3 +1,4 @@
+import qrPreferenceRoutes from "./routes/qrPreferenceRoutes.js";
 import marketingProductCollectionRoutes from "./routes/marketingProductCollectionRoutes.js";
 import { startProductIntegrationSyncWorker } from "./services/productIntegrationSyncWorker.js";
 import productIntegrationRoutes from "./routes/productIntegrationRoutes.js";
@@ -51,6 +52,7 @@ import metaOnboardingRoutes from "./routes/metaOnboardingRoutes.js";
 import voiceAgentRoutes from "./routes/voiceAgentRoutes.js";
 import voiceCampaignRoutes from "./routes/voiceCampaignRoutes.js";
 import emailCampaignRoutes from "./routes/emailCampaignRoutes.js";
+import customerDirectoryRoutes from "./routes/customerDirectoryRoutes.js";
 import emailMarketingStrategyRoutes from "./routes/emailMarketingStrategyRoutes.js";
 import { startEmailMarketingStrategyWorker } from "./services/emailMarketingStrategyWorker.js";
 import voiceCallRoutes from "./routes/voiceCallRoutes.js";
@@ -162,6 +164,8 @@ app.use("/api/email-media", express.static(emailMediaRoot(), {
 }));
 
 app.use("/api/email-campaigns", emailCampaignRoutes);
+app.use("/api/customer-directory", customerDirectoryRoutes);
+app.use("/api/internal/qr-preferences", qrPreferenceRoutes);
 app.use("/api/email-marketing-strategies", emailMarketingStrategyRoutes);
 app.use("/api/product-integrations", productIntegrationRoutes);
 app.use("/api/product-collections", marketingProductCollectionRoutes);

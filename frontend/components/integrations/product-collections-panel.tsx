@@ -9,8 +9,8 @@ import {
 } from "lucide-react";
 
 const input = "w-full rounded-lg border bg-white px-3 py-2 text-sm";
-const button = "inline-flex items-center justify-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50";
-const primary = "inline-flex items-center justify-center gap-2 rounded-lg bg-[#4F46A5] px-4 py-2 text-sm text-white disabled:opacity-50";
+const button = "inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+const primary = "inline-flex items-center justify-center gap-2 rounded-lg bg-[#00A878] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50";
 
 const groups = [
   ["brands", "brand", "Brands"],
@@ -390,7 +390,7 @@ export default function ProductCollectionsPage() {
   }
 
   return (
-    <div className="space-y-5 p-4 md:p-6">
+    <div className="space-y-5 p-4 md:p-6 ss-admin-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">

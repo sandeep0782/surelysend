@@ -1,3 +1,5 @@
+import "./admin-ui.css";
+
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -33,7 +35,7 @@ export default function AdminLayout({
         <AppSidebar />
       </Suspense>
 
-      <SidebarInset className="min-w-0 bg-white">
+      <SidebarInset className="surely-admin-shell min-w-0 bg-white">
         <Suspense fallback={null}>
           <AdminHeader />
         </Suspense>

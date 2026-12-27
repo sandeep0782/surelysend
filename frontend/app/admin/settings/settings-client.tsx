@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { FileText, Plug, ChevronRight } from "lucide-react";
+
 import { Mail as EmailSettingsIcon } from "lucide-react";
 import OrganizationEmailSettings from "@/components/email/organization-email-settings";
 
@@ -770,13 +773,123 @@ export default function SettingsPage() {
   }
 
   const availableTabs = tabs.filter(tab =>
-    tab.id !== "email" || settingsRole === "super-admin"
+    !["notifications", "billing", "webhooks"].includes(tab.id) &&
+    (tab.id !== "email" || settingsRole === "super-admin")
   );
 
-  const currentTab = availableTabs.find((tab) => tab.id === activeTab)!;
+  const currentTab = availableTabs.find(tab => tab.id === activeTab);
+
+  function requiresOrganization(id: TabId) {
+    return ["connections", "whatsapp", "email"].includes(id) &&
+      settingsRole === "super-admin" &&
+      !selectedSettingsOrganization;
+  }
+
+  function renderSettingsCards(ids: TabId[]) {
+    const descriptions: Partial<Record<TabId, string>> = {
+      general: "Platform name, date and language preferences",
+      security: "Roles and organization access",
+      logs: "Platform activity and configuration history",
+      connections: "Connect and monitor WhatsApp sessions",
+      whatsapp: "Campaign settings and authorized testing",
+      email: "Sending accounts, SMTP and delivery limits",
+    };
+
+    return availableTabs
+      .filter(tab => ids.includes(tab.id))
+      .map(tab => {
+        const Icon = tab.icon;
+        const disabled = requiresOrganization(tab.id);
+
+        return (
+          <div
+            key={tab.id}
+            className="min-w-0 rounded-xl border bg-white transition hover:border-green-200"
+          >
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => setActiveTab(tab.id)}
+              className="flex w-full items-center gap-3 rounded-xl p-4 text-left hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-700">
+                <Icon className="size-5" />
+              </span>
+
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">
+                  {tab.id === "connections"
+                    ? "WhatsApp Connections"
+                    : tab.id === "whatsapp"
+                      ? "WhatsApp Settings"
+                      : tab.label}
+                </span>
+                <span className="mt-1 block text-xs text-gray-500">
+                  {descriptions[tab.id]}
+                </span>
+              </span>
+
+              <ChevronRight className="size-4 shrink-0 text-gray-400" />
+            </button>
+
+            {tab.id === "connections" && !disabled && (
+              <div className="space-y-2 border-t px-4 py-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-gray-500">Status</span>
+                  <span
+                    role="status"
+                    className={
+                      connectionStatus === "connected"
+                        ? "font-medium text-green-700"
+                        : connectionStatus === "disconnected"
+                          ? "font-medium text-red-600"
+                          : "text-gray-500"
+                    }
+                  >
+                    {connectionStatus === "connected"
+                      ? "Connected"
+                      : connectionStatus === "disconnected"
+                        ? "Disconnected"
+                        : connectionStatus === "pending"
+                          ? "Connecting"
+                          : connectionStatus === "loading"
+                            ? "Checking..."
+                            : "Unavailable"}
+                  </span>
+                </div>
+
+                {connectedPhone && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-gray-500">WhatsApp</span>
+                    <span className="font-mono">{connectedPhone}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-gray-500">
+                    {connectionLastChecked || "Not checked"}
+                  </span>
+
+                  <button
+                    type="button"
+                    disabled={connectionStatus === "loading"}
+                    onClick={() =>
+                      setConnectionRefreshKey(value => value + 1)
+                    }
+                    className="font-medium text-green-700 hover:underline disabled:opacity-50"
+                  >
+                    Refresh status
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      });
+  }
 
   return (
-    <div className="w-full min-w-0 space-y-7">
+    <div className="w-full min-w-0 space-y-7 ss-admin-page">
       <div>
         <div className="flex items-center gap-3">
           <Settings className="h-7 w-7 text-green-600" />
@@ -787,8 +900,39 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="space-y-6">
-        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+      <div className="space-y-7">
+
+        {settingsOrgLoading && (
+          <p className="text-sm text-gray-500">
+            Loading settings...
+          </p>
+        )}
+
+        {!settingsOrgLoading && !settingsRole && (
+          <p role="alert" className="rounded-lg border p-4 text-sm text-red-600">
+            Unable to load your settings permissions. Refresh the page.
+          </p>
+        )}
+
+        {settingsRole && (
+          <>
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-gray-900">
+                Platform
+              </h2>
+
+              <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {renderSettingsCards(["general", "security", "logs"])}
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-gray-900">
+                Communication
+              </h2>
+
+              {settingsRole === "super-admin" && (
+                <div className="rounded-xl border bg-white p-4">
           <div className="mb-3 flex items-center gap-2">
             <Building2 className="h-5 w-5 text-green-600" />
             <h2 className="font-semibold">Organization</h2>
@@ -840,166 +984,69 @@ export default function SettingsPage() {
             </p>
           )}
           <p className="mt-3 text-xs text-gray-500">
-            Platform-wide settings remain global. WhatsApp connections and email settings use the selected organization.
+            Select the organization whose communication settings you want to manage.
           </p>
         </div>
+              )}
 
-        {(settingsRole !== "super-admin" || selectedSettingsOrganization) && (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {availableTabs.map(tab => {
-              const Icon = tab.icon;
+              <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {renderSettingsCards([
+                  "connections",
+                  "whatsapp",
+                  "email",
+                ])}
+              </div>
+            </section>
 
-              const descriptions: Record<TabId, string> = {
-                general: "Platform preferences",
-                connections: "WhatsApp QR sessions",
-                whatsapp: "Messaging and campaigns",
-                email: "Organization email configuration",
-                webhooks: "API and integrations",
-                security: "Access and protection",
-                notifications: "Operational alerts",
-                billing: "Plans and subscriptions",
-                logs: "Configuration history",
-              };
+            {settingsRole === "super-admin" && (
+              <section className="space-y-3">
+                <h2 className="text-sm font-semibold text-gray-900">
+                  Marketing
+                </h2>
 
-              const features: Record<TabId, string[]> = {
-                general: ["Platform identity", "Timezone & defaults"],
-                connections: ["Live session monitoring", "Connection management"],
-                whatsapp: ["Campaign preferences", "Messaging controls"],
-                email: ["SMTP configuration", "Sender accounts and limits"],
-                webhooks: ["Webhook endpoints", "API configuration"],
-                security: ["Access settings", "Account protection"],
-                notifications: ["Alert preferences", "Notifications"],
-                billing: ["Subscription settings", "Billing information"],
-                logs: ["Configuration changes", "Activity history"],
-              };
-
-              return (
-                <div
-                  key={tab.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setActiveTab(tab.id)}
-                  onKeyDown={event => {
-                    if (event.target !== event.currentTarget) return;
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setActiveTab(tab.id);
-                    }
-                  }}
-                  className="group flex h-full min-h-[235px] cursor-pointer flex-col rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-green-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600"
-                >
-                  <div className="mb-3 flex items-start justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-700">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="text-xs font-medium text-gray-400 transition group-hover:text-green-700">
-                      ↗
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  <Link
+                    href="/admin/template-library"
+                    className="flex items-center gap-3 rounded-xl border bg-white p-4 transition hover:border-green-200 hover:bg-gray-50"
+                  >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-700">
+                      <FileText className="size-5" />
                     </span>
-                  </div>
-
-                  <h3 className="text-sm font-semibold text-gray-900">
-                    {tab.label}
-                  </h3>
-
-                  <p className="mt-1 text-xs text-gray-500">
-                    {descriptions[tab.id]}
-                  </p>
-
-                  {tab.id === "connections" ? (
-                    <div className="mt-3 space-y-1.5 rounded-xl bg-gray-50 p-2.5 text-[11px]">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-gray-500">Health</span>
-                        <span
-                          role="status"
-                          className={
-                            connectionStatus === "connected"
-                              ? "font-semibold text-green-700"
-                              : connectionStatus === "disconnected"
-                                ? "font-semibold text-red-600"
-                                : connectionStatus === "pending"
-                                  ? "font-semibold text-amber-700"
-                                  : "font-medium text-gray-500"
-                          }
-                        >
-                          {connectionStatus === "connected"
-                            ? "● Healthy"
-                            : connectionStatus === "disconnected"
-                              ? "● Disconnected"
-                              : connectionStatus === "pending"
-                                ? "◌ Connecting"
-                                : connectionStatus === "loading"
-                                  ? "Checking..."
-                                  : "Unavailable"}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="shrink-0 text-gray-500">
-                          WhatsApp
-                        </span>
-                        <span className="max-w-[130px] truncate font-mono text-gray-700">
-                          {connectedPhone || "—"}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="shrink-0 text-gray-500">
-                          Last refresh
-                        </span>
-                        <span className="truncate text-gray-600">
-                          {connectionLastChecked || "—"}
-                        </span>
-                      </div>
-
-                      <div className="flex justify-end pt-1">
-                        <button
-                          type="button"
-                          onClick={event => {
-                            event.stopPropagation();
-                            setConnectionRefreshKey(value => value + 1);
-                          }}
-                          disabled={connectionStatus === "loading"}
-                          className="rounded-lg border border-green-200 bg-white px-2.5 py-1 text-[11px] font-medium text-green-700 transition hover:bg-green-50 disabled:opacity-50"
-                        >
-                          {connectionStatus === "loading"
-                            ? "Checking..."
-                            : "↻ Refresh Status"}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-3 space-y-2 rounded-xl bg-gray-50 p-3">
-                      {features[tab.id].map(feature => (
-                        <div
-                          key={feature}
-                          className="flex items-center gap-2 text-[11px] text-gray-600"
-                        >
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-green-400" />
-                          <span>{feature}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="mt-auto flex items-center justify-between pt-3">
-                    <span className="text-xs font-semibold text-green-700 group-hover:underline">
-                      Open settings
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold">
+                        Template Library
+                      </span>
+                      <span className="mt-1 block text-xs text-gray-500">
+                        Manage reusable master email designs
+                      </span>
                     </span>
-                    <span className="text-sm text-green-700">→</span>
-                  </div>
+                    <ChevronRight className="size-4 text-gray-400" />
+                  </Link>
+
+                  <Link
+                    href="/admin/integrations"
+                    className="flex items-center gap-3 rounded-xl border bg-white p-4 transition hover:border-green-200 hover:bg-gray-50"
+                  >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-700">
+                      <Plug className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold">
+                        Product Integrations
+                      </span>
+                      <span className="mt-1 block text-xs text-gray-500">
+                        Website APIs and product synchronization
+                      </span>
+                    </span>
+                    <ChevronRight className="size-4 text-gray-400" />
+                  </Link>
                 </div>
-              );
-            })}
-          </div>
+              </section>
+            )}
+          </>
         )}
 
-        {settingsRole === "super-admin" && !selectedSettingsOrganization && (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-gray-500">
-            Select an organization above to view settings cards.
-          </p>
-        )}
-
-        {activeTab && (
+        {activeTab && currentTab && (
           <div
             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-6"
             role="presentation"
@@ -1028,30 +1075,6 @@ export default function SettingsPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={availableTabs.findIndex(tab => tab.id === activeTab) <= 0}
-                    onClick={() => {
-                      const index = availableTabs.findIndex(tab => tab.id === activeTab);
-                      if (index > 0) setActiveTab(availableTabs[index - 1].id);
-                    }}
-                    className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    disabled={availableTabs.findIndex(tab => tab.id === activeTab) >= availableTabs.length - 1}
-                    onClick={() => {
-                      const index = availableTabs.findIndex(tab => tab.id === activeTab);
-                      if (index >= 0 && index < availableTabs.length - 1) {
-                        setActiveTab(availableTabs[index + 1].id);
-                      }
-                    }}
-                    className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-40"
-                  >
-                    Next
-                  </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab(null)}
@@ -1064,11 +1087,6 @@ export default function SettingsPage() {
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
                 <main className="min-w-0 space-y-5">
-
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">{currentTab.label}</h2>
-            <Badge variant="outline">SurelySend</Badge>
-          </div>
 
           {activeTab === "general" && (
             <Section

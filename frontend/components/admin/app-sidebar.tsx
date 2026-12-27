@@ -10,7 +10,7 @@ import { ChevronDown as SidebarChevronDown } from "lucide-react";
 
 import { Mail as EmailCampaignNavIcon } from "lucide-react";
 
-import { Package, Plug } from "lucide-react";
+import { Package, Layers, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -21,7 +21,6 @@ import {
   ContactRound,
   Settings,
   ShieldCheck,
-  FileText,
   MessagesSquare,
   LifeBuoy,
   AudioLines,
@@ -57,17 +56,17 @@ const navigationGroups = [
         href: "/admin/inbox",
         icon: MessagesSquare,
       },
+      {
+        title: "Contacts",
+        href: "/admin/contacts",
+        icon: ContactRound,
+      },
     ],
   },
   {
     id: "marketing",
     title: "Marketing",
     items: [
-      {
-        title: "Marketing Strategies",
-        href: "/admin/marketing-strategies",
-        icon: EmailCampaignNavIcon,
-      },
       {
         title: "WhatsApp Campaigns",
         href: "/admin/campaigns",
@@ -79,9 +78,25 @@ const navigationGroups = [
         icon: EmailCampaignNavIcon,
       },
       {
-        title: "Template Library",
-        href: "/admin/template-library",
-        icon: FileText,
+        title: "Marketing Automation",
+        href: "/admin/marketing-strategies",
+        icon: CalendarClock,
+      },
+    ],
+  },
+  {
+    id: "products",
+    title: "Products",
+    items: [
+      {
+        title: "Product Catalog",
+        href: "/admin/product-catalog",
+        icon: Package,
+      },
+      {
+        title: "Collections",
+        href: "/admin/product-collections",
+        icon: Layers,
       },
     ],
   },
@@ -90,7 +105,7 @@ const navigationGroups = [
     title: "Voice AI",
     items: [
       {
-        title: "Voice AI Agents",
+        title: "Voice Agents",
         href: "/admin/voice-agents",
         icon: AudioLines,
       },
@@ -98,27 +113,6 @@ const navigationGroups = [
         title: "Voice Campaigns",
         href: "/admin/voice-campaigns",
         icon: PhoneCall,
-      },
-    ],
-  },
-  {
-    id: "master-data",
-    title: "Master Data",
-    items: [
-      {
-        title: "Master Contacts",
-        href: "/admin/contacts",
-        icon: ContactRound,
-      },
-      {
-        title: "Master Product Catalog",
-        href: "/admin/product-catalog",
-        icon: Package,
-      },
-      {
-        title: "Product Collections",
-        href: "/admin/product-collections",
-        icon: Package,
       },
     ],
   },
@@ -132,23 +126,40 @@ const navigationGroups = [
         icon: Building2,
       },
       {
-        title: "Integrations",
-        href: "/admin/integrations",
-        icon: Plug,
-      },
-      {
         title: "Settings",
         href: "/admin/settings",
         icon: Settings,
       },
       {
-        title: "Support Tickets",
+        title: "Support",
         href: "/admin/support/tickets",
         icon: LifeBuoy,
       },
     ],
   },
 ];
+
+function matchesNavigationPath(pathname: string, href: string) {
+  if (pathname === href || pathname.startsWith(href + "/")) {
+    return true;
+  }
+
+  if (href === "/admin/campaigns") {
+    return pathname === "/admin/templates" ||
+      pathname.startsWith("/admin/templates/");
+  }
+
+  if (href === "/admin/settings") {
+    return [
+      "/admin/template-library",
+      "/admin/integrations",
+    ].some(path =>
+      pathname === path || pathname.startsWith(path + "/")
+    );
+  }
+
+  return false;
+}
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -161,15 +172,7 @@ export function AppSidebar() {
   useSidebarEffect(() => {
     const activeGroup = navigationGroups.find(group =>
       group.items.some(item =>
-        pathname === item.href ||
-        pathname.startsWith(item.href + "/") ||
-        (
-          item.href === "/admin/campaigns" &&
-          (
-            pathname === "/admin/templates" ||
-            pathname.startsWith("/admin/templates/")
-          )
-        )
+        matchesNavigationPath(pathname, item.href)
       )
     );
 
@@ -212,17 +215,7 @@ export function AppSidebar() {
   }
 
   function isActive(href: string) {
-    return (
-      pathname === href ||
-      pathname.startsWith(`${href}/`) ||
-      (
-        href === "/admin/campaigns" &&
-        (
-          pathname === "/admin/templates" ||
-          pathname.startsWith("/admin/templates/")
-        )
-      )
-    );
+    return matchesNavigationPath(pathname, href);
   }
 
   function renderMenuItems(items: (typeof navigationGroups)[number]["items"]) {

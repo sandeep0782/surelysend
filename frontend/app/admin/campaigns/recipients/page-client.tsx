@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  CampaignAudienceTabs,
+  CampaignAudiencePicker,
+  type CampaignAudienceMode,
+} from "@/components/contacts/campaign-audience-picker";
+
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { campaignApi, type Campaign } from "@/lib/campaign-api";
@@ -76,6 +82,70 @@ function CampaignRecipientsContent({
 
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [campaignId, setCampaignId] = useState("");
+
+  const [audienceMode, setAudienceMode] =
+    useState<CampaignAudienceMode>("all");
+
+  async function addAudienceSelection(
+    selection: "all" | "groups",
+    groupIds: string[]
+  ) {
+    if (
+      organizationMode ||
+      !campaignId ||
+      addingContacts
+    ) return;
+
+    setAddingContacts(true);
+    setContactError("");
+    setContactMessage("");
+
+    try {
+      const response = await fetch(
+        "/api/proxy/campaigns/" +
+        encodeURIComponent(campaignId) +
+        "/recipients/audience-selection",
+        {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            selection,
+            groupIds,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to add recipients."
+        );
+      }
+
+      setContactMessage(
+        `${result.inserted} recipients added. ` +
+        `${result.duplicates} already present. ` +
+        `Total recipients: ${result.totalRecipients}.`
+      );
+
+      setSelectedContacts([]);
+
+      await loadRecipients(campaignId, 1);
+    } catch (error) {
+      setContactError(
+        error instanceof Error
+          ? error.message
+          : "Unable to add recipients."
+      );
+    } finally {
+      setAddingContacts(false);
+    }
+  }
+
   const [recipients, setRecipients] = useState<CampaignRecipient[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -555,7 +625,7 @@ function CampaignRecipientsContent({
   }
 
   return (
-    <div className="w-full space-y-6 p-6">
+    <div className="w-full space-y-6 p-6 ss-admin-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Campaign Recipients</h1>
 
@@ -617,8 +687,66 @@ function CampaignRecipientsContent({
       )}
 
 
+      {!organizationMode &&
+        selectedCampaign?.organization?._id && (
+        <div className="space-y-4">
+          <CampaignAudienceTabs
+            mode={audienceMode}
+            disabled={addingContacts}
+            onChange={mode => {
+              setAudienceMode(mode);
+              setSelectedContacts([]);
+              setContactMessage("");
+              setContactError("");
+              setConsentContact(null);
+            }}
+          />
+
+          {audienceMode !== "individual" && (
+            <>
+              <CampaignAudiencePicker
+                key={campaignId}
+                organizationId={
+                  selectedCampaign.organization._id
+                }
+                mode={audienceMode}
+                channel="whatsapp"
+                disabled={
+                  addingContacts ||
+                  !canManageRecipients ||
+                  !["draft", "completed", "failed"].includes(
+                    selectedCampaign.status
+                  )
+                }
+                onAdd={addAudienceSelection}
+              />
+
+              {contactMessage && (
+                <p role="status"
+                  className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-700">
+                  {contactMessage}
+                </p>
+              )}
+
+              {contactError && (
+                <p role="alert"
+                  className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+                  {contactError}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
       {/* Master Contacts Selection */}
-      <section className="space-y-4 rounded-lg border p-5">
+      <section className={
+        (!organizationMode &&
+          selectedCampaign?.organization?._id &&
+          audienceMode !== "individual"
+            ? "hidden " : "") +
+        "space-y-4 rounded-lg border p-5"
+      }>
         <h2 className="text-lg font-semibold">
           Select from Master Contacts
         </h2>

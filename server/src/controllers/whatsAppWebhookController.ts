@@ -1,3 +1,11 @@
+import {
+  processCommunicationOptOutReply,
+} from "../services/communicationPreferenceService.js";
+
+import {
+  detectCommunicationOptOut,
+} from "../services/communicationOptOutDetectionService.js";
+
 import Contact from "../models/Contact";
 import type { Request, Response } from "express";
 import { Types } from "mongoose";
@@ -244,7 +252,9 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
               : message.type === "interactive"
                 ? (content.interactive?.button_reply?.title ??
                   content.interactive?.list_reply?.title)
-                : undefined;
+                : message.type === "button"
+                  ? content.button?.text
+                  : undefined;
 
           const media = content[message.type || ""] as
             | Record<string, unknown>
@@ -294,48 +304,66 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
         }
       }
 
-      const text = message.text?.body?.trim().toUpperCase();
+      // Process only authenticated inbound customer messages.
+      // Delivery reports and outgoing messages do not enter this path.
+      const replyContent = message as Record<string, any>;
+
+      const customerReply =
+        message.type === "text"
+          ? message.text?.body
+          : message.type === "interactive"
+            ? (
+              replyContent.interactive?.button_reply?.title ??
+              replyContent.interactive?.list_reply?.title
+            )
+            : message.type === "button"
+              ? replyContent.button?.text
+              : undefined;
+
+      let whatsappOptedOut = false;
 
       if (
-        message.type === "text" &&
+        event.organization &&
+        message.id &&
         message.from &&
         /^[1-9]\d{7,14}$/.test(message.from) &&
-        STOP_KEYWORDS.has(text || "")
+        typeof customerReply === "string" &&
+        customerReply.trim()
       ) {
-        if (!event.organization) {
-          throw new Error("Webhook organization missing");
-        }
+        const decision = detectCommunicationOptOut(
+          customerReply,
+          "whatsapp"
+        );
 
-        await WhatsAppSuppression.updateOne(
-          {
-            organization: event.organization,
-            phoneNumber: message.from,
-          },
-          {
-            $setOnInsert: {
+        // Retain support for existing exact STOP keywords.
+        // Explicit multi-channel requests use the new detector.
+        const normalizedReply =
+          decision.action !== "unsubscribe" &&
+          STOP_KEYWORDS.has(customerReply.trim().toUpperCase())
+            ? "STOP"
+            : customerReply;
+
+        const result = await processCommunicationOptOutReply({
+          organizationId: String(event.organization),
+          channel: "whatsapp",
+          address: message.from,
+          messageId: message.id,
+          reply: normalizedReply,
+        });
+
+        if (result.action !== "none") {
+          whatsappOptedOut = Boolean(
+            await WhatsAppSuppression.exists({
               organization: event.organization,
               phoneNumber: message.from,
-              reason: "Customer requested opt-out",
-              source: "whatsapp_keyword",
-            },
-          },
-          { upsert: true },
-        );
+            })
+          );
+        }
+      }
 
-        await Contact.updateMany(
-          {
-            organization: event.organization,
-            phoneNumber: message.from,
-          },
-          {
-            $set: {
-              optedIn: false,
-              optInSource: "",
-              optedInAt: null,
-            },
-          },
-        );
-
+      // Preserve existing campaign-recipient revocation.
+      // Do not revoke master contact permission for other channels.
+      if (whatsappOptedOut) {
         await CampaignRecipient.updateMany(
           {
             organization: event.organization,
