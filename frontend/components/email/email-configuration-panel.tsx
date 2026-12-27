@@ -6,8 +6,13 @@ import {
   buildMarketingHtml,
   buildMarketingText,
 } from "./email-template-builder";
+import {
+  EmailTemplateGallery,
+  type LibraryTemplate,
+} from "./email-template-gallery";
+
 import type { EmailDesignBlock } from "@/lib/email-campaign-api";
-import { Plus, Pencil, Send as EmailTestIcon } from "lucide-react";
+import { Plus, Pencil, Eye, Monitor, Smartphone, Send as EmailTestIcon } from "lucide-react";
 
 import {
   Dialog, DialogContent, DialogTitle, DialogDescription,
@@ -113,7 +118,11 @@ export function EmailConfigurationPanel({
 
   const [form, setForm] = useState(initialForm);
   const [editing, setEditing] = useState<string | null>(null);
+  const [preview, setPreview] = useState<EmailTemplate | null>(null);
+  const [previewDevice, setPreviewDevice] =
+    useState<"desktop" | "mobile">("desktop");
   const [open, setOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -159,11 +168,49 @@ export function EmailConfigurationPanel({
     setForm(current => ({ ...current, [key]: value }));
   }
 
+  function selectLibraryTemplate(template: LibraryTemplate) {
+    setGalleryOpen(false);
+    setEditing(null);
+    setError("");
+
+    setForm({
+      ...initialForm,
+      name: template.name,
+      subject: template.subject,
+      templateType: template.templateType,
+      designBlocks: JSON.parse(
+        JSON.stringify(template.designBlocks)
+      ) as EmailDesignBlock[],
+    });
+
+    setOpen(true);
+  }
+
   function create() {
+    setGalleryOpen(false);
     setEditing(null);
     setForm(initialForm);
     setError("");
     setOpen(true);
+  }
+
+  async function openPreview(row: EmailTemplate) {
+    setBusy(true);
+    setError("");
+
+    try {
+      const item = await emailRequest<EmailTemplate>(
+        organizationId,
+        "/templates/" + row._id
+      );
+
+      setPreviewDevice("desktop");
+      setPreview(item);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function edit(row: EmailTemplate | EmailSender) {
@@ -486,6 +533,15 @@ export function EmailConfigurationPanel({
 
   return (
     <section className="space-y-4">
+      {isTemplate && (
+        <EmailTemplateGallery
+          open={galleryOpen}
+          onClose={() => setGalleryOpen(false)}
+          organizationId={organizationId}
+          onBlank={create}
+          onSelect={selectLibraryTemplate}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">
           {isTemplate ? "Email Templates" : "Email Senders"}
@@ -495,7 +551,10 @@ export function EmailConfigurationPanel({
           type="button"
           className={primary}
           disabled={busy}
-          onClick={create}
+          onClick={() => {
+            if (isTemplate) setGalleryOpen(true);
+            else create();
+          }}
         >
           <Plus size={16} />
           {isTemplate ? "Create Template" : "Add Sender"}
@@ -537,10 +596,10 @@ export function EmailConfigurationPanel({
               <tr>
                 {(
                   isTemplate
-                    ? ["Template", "Subject", "Status", "Action"]
+                    ? ["Template", "Type", "Subject", "Status", "Action"]
                     : ["Sender", "From Email", "Provider", "Verification", "Action"]
                 ).map(label => (
-                  <th key={label} className="whitespace-nowrap p-4">{label}</th>
+                  <th key={label} className="whitespace-nowrap px-3 py-2">{label}</th>
                 ))}
               </tr>
             </thead>
@@ -548,33 +607,53 @@ export function EmailConfigurationPanel({
             <tbody className="divide-y">
               {rows.map(row => (
                 <tr key={row._id}>
-                  <td className="p-4 font-medium">{row.name}</td>
+                  <td className="px-3 py-1.5 font-medium">{row.name}</td>
 
                   {"subject" in row ? (
                     <>
-                      <td className="p-4">{row.subject}</td>
-                      <td className="p-4">
+                      <td className="px-3 py-1.5 whitespace-nowrap">
+                        <span className="inline-flex rounded-md border bg-gray-50 px-2 py-0.5 text-xs font-medium text-gray-700">
+                          {row.templateType === "dynamic"
+                            ? "Dynamic"
+                            : "Custom"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-1.5">{row.subject}</td>
+                      <td className="px-3 py-1.5">
                         {row.isActive ? "Active" : "Inactive"}
                       </td>
                     </>
                   ) : (
                     <>
-                      <td className="p-4">{row.fromEmail}</td>
-                      <td className="p-4 uppercase">{row.provider}</td>
-                      <td className="p-4 capitalize">{row.verificationStatus}</td>
+                      <td className="px-3 py-1.5">{row.fromEmail}</td>
+                      <td className="px-3 py-1.5 uppercase">{row.provider}</td>
+                      <td className="px-3 py-1.5 capitalize">{row.verificationStatus}</td>
                     </>
                   )}
 
-                  <td className="p-4">
+                  <td className="px-3 py-1.5 whitespace-nowrap">
+                    {"subject" in row && (
+                      <button
+                        type="button"
+                        className="mr-1 inline-flex items-center justify-center rounded-md border bg-white p-1.5 hover:bg-gray-50 disabled:opacity-50"
+                        title="Preview template"
+                        aria-label={"Preview " + row.name}
+                        disabled={busy}
+                        onClick={() => void openPreview(row)}
+                      >
+                        <Eye size={14} />
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      className={secondary}
+                      className="inline-flex items-center justify-center rounded-md border bg-white p-1.5 hover:bg-gray-50 disabled:opacity-50"
                       title="Edit"
                       aria-label={"Edit " + row.name}
                       disabled={busy}
                       onClick={() => void edit(row)}
                     >
-                      <Pencil size={16} />
+                      <Pencil size={14} />
                     </button>
 
                     {"fromEmail" in row && row.provider === "smtp" && (
@@ -586,7 +665,7 @@ export function EmailConfigurationPanel({
                         aria-label={"Send test email for " + row.fromEmail}
                         onClick={() => void sendTestEmail(row)}
                       >
-                        <EmailTestIcon size={16} />
+                        <EmailTestIcon size={14} />
                       </button>
                     )}
                   </td>
@@ -615,6 +694,104 @@ export function EmailConfigurationPanel({
           />
         </div>
       </div>
+
+      {isTemplate && (
+        <Dialog
+          open={Boolean(preview)}
+          onOpenChange={value => {
+            if (!value) setPreview(null);
+          }}
+        >
+          <DialogContent className="max-h-[94dvh] overflow-y-auto sm:max-w-5xl">
+            <DialogTitle>
+              {preview?.name || "Template Preview"}
+            </DialogTitle>
+
+            <DialogDescription>
+              Read-only email template preview
+            </DialogDescription>
+
+            {preview && (
+              <div className="space-y-4">
+                <div className="rounded-lg border bg-gray-50 p-4">
+                  <p className="text-xs font-medium text-gray-500">
+                    Email Subject
+                  </p>
+                  <p className="mt-1 font-semibold">
+                    {preview.subject}
+                  </p>
+                  <p className="mt-2 text-xs text-gray-500">
+                    {preview.templateType === "dynamic"
+                      ? "Dynamic Template"
+                      : "Custom Template"}
+                    {" · "}
+                    {preview.isActive ? "Active" : "Inactive"}
+                  </p>
+                </div>
+
+                <div className="flex justify-center gap-2">
+                  <button
+                    type="button"
+                    className={previewDevice === "desktop"
+                      ? primary : secondary}
+                    onClick={() => setPreviewDevice("desktop")}
+                  >
+                    <Monitor size={16} /> Desktop
+                  </button>
+
+                  <button
+                    type="button"
+                    className={previewDevice === "mobile"
+                      ? primary : secondary}
+                    onClick={() => setPreviewDevice("mobile")}
+                  >
+                    <Smartphone size={16} /> Mobile
+                  </button>
+                </div>
+
+                {preview.designBlocks?.some(
+                  block => block.type === "dynamic_collection"
+                ) && (
+                  <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+                    Dynamic product collections are populated during
+                    campaign rendering. This preview shows the saved
+                    template layout.
+                  </p>
+                )}
+
+                <div className="overflow-hidden rounded-xl border bg-gray-100 p-3">
+                  <iframe
+                    title="Email template preview"
+                    sandbox=""
+                    referrerPolicy="no-referrer"
+                    className="mx-auto block h-[60vh] w-full rounded-lg border bg-white"
+                    style={{
+                      maxWidth: previewDevice === "mobile"
+                        ? 390 : 760
+                    }}
+                    srcDoc={
+                      preview.html ||
+                      (preview.designBlocks?.length
+                        ? buildMarketingHtml(preview.designBlocks)
+                        : generatedEmailHtml(preview.text || ""))
+                    }
+                  />
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    className={secondary}
+                    onClick={() => setPreview(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
 
       {isTemplate && (
       <Dialog open={open} onOpenChange={value => {

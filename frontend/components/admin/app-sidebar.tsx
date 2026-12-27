@@ -78,6 +78,11 @@ const navigationGroups = [
         href: "/admin/email-campaigns",
         icon: EmailCampaignNavIcon,
       },
+      {
+        title: "Template Library",
+        href: "/admin/template-library",
+        icon: FileText,
+      },
     ],
   },
   {

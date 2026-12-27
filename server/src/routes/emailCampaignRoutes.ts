@@ -1,3 +1,10 @@
+import {
+  listEmailTemplateLibrary,
+} from "../services/emailTemplateLibraryService.js";
+import {
+  EmailTemplateLibrary,
+} from "../models/EmailTemplateLibrary.js";
+
 import { validateDynamicCollections } from "../services/emailCatalogRenderService.js";
 
 import {
@@ -246,7 +253,81 @@ router.get("/admin/campaigns", handle(async (req, res) => {
   });
 }));
 
-router.use("/admin/:organizationId", scoped);
+
+// Centralized master template library management.
+// Protected by the existing Super Admin middleware.
+
+router.get("/admin/template-library", handle(async (_req, res) => {
+  const templates = await listEmailTemplateLibrary(true);
+
+  res.json({
+    success: true,
+    data: { templates },
+  });
+}));
+
+router.patch(
+  "/admin/template-library/:id/status",
+  handle(async (req, res) => {
+    const id = parse(idSchema, req.params.id);
+
+    const input = parse(
+      z.object({
+        isActive: z.boolean(),
+      }).strict(),
+      req.body
+    );
+
+    const template = await EmailTemplateLibrary.findByIdAndUpdate(
+      id,
+      { $set: { isActive: input.isActive } },
+      { returnDocument: "after", runValidators: true }
+    ).lean();
+
+    if (!template) {
+      throw new ApiError(404, "Library template not found.");
+    }
+
+    res.json({
+      success: true,
+      data: template,
+    });
+  })
+);
+
+router.post(
+  "/admin/template-library/:id/duplicate",
+  handle(async (req, res) => {
+    const id = parse(idSchema, req.params.id);
+
+    const source = await EmailTemplateLibrary.findById(id).lean();
+
+    if (!source) {
+      throw new ApiError(404, "Library template not found.");
+    }
+
+    const template = await EmailTemplateLibrary.create({
+      key: "custom-" + randomUUID(),
+      name: String(source.name).slice(0, 140) + " Copy",
+      category: source.category,
+      subject: source.subject,
+      description: source.description,
+      templateType: source.templateType,
+      layout: source.layout,
+      accentColor: source.accentColor,
+      designBlocks: source.designBlocks,
+      isActive: false,
+      isSystemTemplate: false,
+    });
+
+    res.status(201).json({
+      success: true,
+      data: template,
+    });
+  })
+);
+
+
 
 scoped.use(async (req, res, next) => {
   try {
@@ -1036,6 +1117,260 @@ scoped.patch("/senders/:id", handle(async (req, res) => {
     throw error;
   }
 }));
+
+// Shared ready-made email templates.
+scoped.get("/template-library", handle(async (_req, res) => {
+  const templates = await listEmailTemplateLibrary();
+
+  res.json({
+    success: true,
+    data: { templates },
+  });
+}));
+
+scoped.get("/template-library/:id", handle(async (req, res) => {
+  await listEmailTemplateLibrary();
+
+  const template = await EmailTemplateLibrary.findOne({
+    _id: parse(idSchema, req.params.id),
+    isActive: true,
+  }).lean();
+
+  if (!template) {
+    throw new ApiError(404, "Library template not found.");
+  }
+
+  res.json({
+    success: true,
+    data: template,
+  });
+}));
+
+
+const libraryMetadataSchema = z.object({
+  name: z.string().trim().min(2).max(150),
+  subject: z.string().trim().min(1).max(250).regex(/^[^\r\n]+$/),
+  category: z.enum([
+    "Products", "Promotions", "Brand", "Seasonal",
+  ]),
+  description: z.string().trim().max(2000),
+  accentColor: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+}).strict();
+
+scoped.patch(
+  "/template-library/:id/metadata",
+  handle(async (req, res) => {
+    const id = parse(idSchema, req.params.id);
+    const input = parse(libraryMetadataSchema, req.body);
+
+    const template = await EmailTemplateLibrary.findByIdAndUpdate(
+      id,
+      { $set: input },
+      { returnDocument: "after", runValidators: true }
+    ).lean();
+
+    if (!template) {
+      throw new ApiError(404, "Library template not found.");
+    }
+
+    res.json({
+      success: true,
+      data: template,
+    });
+  })
+);
+
+
+// Master designs are independent of organization catalog data.
+
+const masterDesignSchema = z.object({
+  name: z.string().trim().min(2).max(150),
+  subject: z.string().trim().min(1).max(250).regex(/^[^\r\n]+$/),
+  category: z.enum([
+    "Products", "Promotions", "Brand", "Seasonal",
+  ]),
+  description: z.string().trim().max(2000),
+  templateType: z.enum(["custom", "dynamic"]),
+  accentColor: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+  designBlocks: z.array(
+    z.object({
+      id: z.string().min(1).max(100),
+      type: z.enum([
+        "heading", "text", "image", "button",
+        "divider", "product", "advanced_card",
+        "dynamic_collection",
+      ]),
+      content: z.string().max(10000),
+      image: z.string().max(2000),
+      link: z.string().max(2000),
+      price: z.string().max(100),
+      mrp: z.string().max(100).optional(),
+      color: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+      columns: z.union([
+        z.literal(1), z.literal(2), z.literal(3),
+      ]).optional(),
+      hideProductButton: z.boolean().optional(),
+      advancedCard: z.object({
+        imagePosition: z.enum(["left", "right", "top", "bottom"]),
+        imageWidth: z.number().min(25).max(75),
+        alignment: z.enum(["left", "center", "right"]),
+        verticalAlignment: z.enum(["top", "middle", "bottom"]),
+        description: z.string().max(10000),
+        buttonText: z.string().max(150),
+        backgroundColor: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+        textColor: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+        headingColor: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+        buttonColor: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+        buttonTextColor: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+        borderColor: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+        borderWidth: z.number().min(0).max(5),
+        borderRadius: z.number().min(0).max(30),
+        padding: z.number().min(0).max(40),
+        gap: z.number().min(0).max(30),
+        headingSize: z.number().min(12).max(40),
+        textSize: z.number().min(10).max(24),
+        fontFamily: z.enum([
+          "Arial", "Georgia", "Verdana", "Tahoma",
+        ]),
+        headingBold: z.boolean(),
+        showPrice: z.boolean(),
+        showButton: z.boolean(),
+      }).strict().optional(),
+      dynamicCollection: z.object({
+        collectionId: z.literal(""),
+        productCount: z.number().int().min(1).max(24),
+        columns: z.union([
+          z.literal(1), z.literal(2), z.literal(3),
+        ]),
+        showPrice: z.boolean(),
+        showMrp: z.boolean(),
+        showDiscount: z.boolean(),
+        showButton: z.boolean(),
+      }).strict().optional(),
+    }).strict()
+  ).min(1).max(50),
+}).strict();
+
+function validateMasterDesign(body: unknown) {
+  const data = parse(masterDesignSchema, body);
+
+  const ids = new Set<string>();
+  let expandedCount = 0;
+  let dynamicCount = 0;
+
+  for (const block of data.designBlocks) {
+    if (ids.has(block.id)) {
+      throw new ApiError(400, "Duplicate design block ID.");
+    }
+
+    ids.add(block.id);
+
+    if (block.type === "dynamic_collection") {
+      if (!block.dynamicCollection) {
+        throw new ApiError(
+          400, "Dynamic collection settings are required."
+        );
+      }
+
+      dynamicCount++;
+      expandedCount += block.dynamicCollection.productCount;
+    } else {
+      expandedCount++;
+
+      if (block.dynamicCollection) {
+        throw new ApiError(
+          400, "Invalid dynamic collection settings."
+        );
+      }
+    }
+
+    if (
+      (block.type === "advanced_card") !==
+      Boolean(block.advancedCard)
+    ) {
+      throw new ApiError(400, "Invalid Advanced Card settings.");
+    }
+
+    // Shared master templates must not contain
+    // organization-owned images or destination links.
+    if (block.image || block.link) {
+      throw new ApiError(
+        400,
+        "Master templates must use empty image and link fields. Organizations supply their own images and links."
+      );
+    }
+  }
+
+  if (expandedCount > 50) {
+    throw new ApiError(
+      400, "Expanded template exceeds 50 blocks."
+    );
+  }
+
+  if (
+    (data.templateType === "dynamic" && !dynamicCount) ||
+    (data.templateType === "custom" && dynamicCount)
+  ) {
+    throw new ApiError(
+      400, "Template type must match its design blocks."
+    );
+  }
+
+  return data;
+}
+
+router.post(
+  "/admin/template-library",
+  handle(async (req, res) => {
+    const data = validateMasterDesign(req.body);
+
+    const template = await EmailTemplateLibrary.create({
+      ...data,
+      key: "custom-" + randomUUID(),
+      layout: "custom",
+      isActive: false,
+      isSystemTemplate: false,
+    });
+
+    res.status(201).json({
+      success: true,
+      data: template,
+    });
+  })
+);
+
+router.patch(
+  "/admin/template-library/:id/design",
+  handle(async (req, res) => {
+    const id = parse(idSchema, req.params.id);
+    const data = validateMasterDesign(req.body);
+
+    const template = await EmailTemplateLibrary.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          ...data,
+          isActive: false,
+        },
+      },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      }
+    ).lean();
+
+    if (!template) {
+      throw new ApiError(404, "Library template not found.");
+    }
+
+    res.json({
+      success: true,
+      data: template,
+    });
+  })
+);
+
+router.use("/admin/:organizationId", scoped);
 
 scoped.get("/templates", handle(async (req, res) => {
   const page = pageNumber(req);
