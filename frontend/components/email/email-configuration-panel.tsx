@@ -94,6 +94,8 @@ export function editableEmailHtml(html: string, text: string) {
   return html === generatedEmailHtml(text) ? "" : html;
 }
 
+import { EmailQuickCustomize } from "./email-quick-customize";
+
 export function EmailConfigurationPanel({
   organizationId,
   kind,
@@ -123,6 +125,7 @@ export function EmailConfigurationPanel({
     useState<"desktop" | "mobile">("desktop");
   const [open, setOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [advancedEditor, setAdvancedEditor] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -169,6 +172,7 @@ export function EmailConfigurationPanel({
   }
 
   function selectLibraryTemplate(template: LibraryTemplate) {
+    setAdvancedEditor(false);
     setGalleryOpen(false);
     setEditing(null);
     setError("");
@@ -187,6 +191,7 @@ export function EmailConfigurationPanel({
   }
 
   function create() {
+    setAdvancedEditor(true);
     setGalleryOpen(false);
     setEditing(null);
     setForm(initialForm);
@@ -223,6 +228,8 @@ export function EmailConfigurationPanel({
           organizationId,
           "/templates/" + row._id
         );
+
+        setAdvancedEditor(!item.designBlocks?.length);
 
         setForm({
           ...initialForm,
@@ -404,7 +411,43 @@ export function EmailConfigurationPanel({
                     </select>
                   </label>
 
-                  <EmailTemplateBuilder
+                  {form.designBlocks.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-gray-50 p-2">
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          className={!advancedEditor ? primary : secondary}
+                          onClick={() => setAdvancedEditor(false)}
+                        >
+                          Quick Customize
+                        </button>
+                        <button
+                          type="button"
+                          className={advancedEditor ? primary : secondary}
+                          onClick={() => setAdvancedEditor(true)}
+                        >
+                          Advanced Editor
+                        </button>
+                      </div>
+                      <span className="text-xs text-gray-500">
+                        Switch anytime without losing changes
+                      </span>
+                    </div>
+                  )}
+
+                  {!advancedEditor && form.designBlocks.length > 0 ? (
+                    <EmailQuickCustomize
+                      organizationId={organizationId}
+                      blocks={form.designBlocks}
+                      onChange={blocks => setForm(current => ({
+                        ...current,
+                        designBlocks: blocks,
+                        html: blocks.length ? "" : current.html,
+                        text: blocks.length ? "" : current.text,
+                      }))}
+                    />
+                  ) : (
+                    <EmailTemplateBuilder
                     organizationId={organizationId}
                     blocks={form.designBlocks}
                     dynamic={form.templateType === "dynamic"}
@@ -423,6 +466,7 @@ export function EmailConfigurationPanel({
                       }));
                     }}
                   />
+                  )}
 
                   {!form.designBlocks.length && (
                   <>
@@ -521,7 +565,7 @@ export function EmailConfigurationPanel({
                 className={primary}
                 disabled={busy}
               >
-                {busy ? "Saving..." : "Save"}
+                {busy ? "Saving..." : isTemplate ? "Save Template" : "Save"}
               </button>
             </div>
           </form>

@@ -139,7 +139,22 @@ export interface EmailAdvancedCard {
   showButton: boolean;
 }
 
+export interface EmailBlockAppearance {
+  backgroundColor?: string;
+  textColor?: string;
+  fontFamily?: "Arial" | "Georgia" | "Verdana" | "Tahoma";
+  fontSize?: number;
+  fontWeight?: "normal" | "bold";
+  letterSpacing?: number;
+  alignment?: "left" | "center" | "right";
+  paddingX?: number;
+  paddingY?: number;
+  imageWidth?: number;
+  cornerRadius?: number;
+}
+
 export interface EmailDesignBlock {
+  appearance?: EmailBlockAppearance;
   catalogDisplay?: {
     showPrice: boolean;
     showMrp: boolean;

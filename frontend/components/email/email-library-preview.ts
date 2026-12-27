@@ -1,139 +1,260 @@
 import type { EmailDesignBlock } from "@/lib/email-campaign-api";
+import { buildMarketingHtml } from "./email-template-builder";
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+const assetBase =
+  "https://surelysend.com/email-template-assets/v2/";
+
+const sampleProducts = [
+  { image: "sage-saree", name: "Sample: Sage Collection" },
+  { image: "plum-saree", name: "Sample: Plum Collection" },
+  { image: "emerald-embroidery", name: "Sample: Emerald Edit" },
+  { image: "accessories", name: "Sample: Accessories" },
+  { image: "linen-style", name: "Sample: Everyday Style" },
+  { image: "coral-textile", name: "Sample: Coral Collection" },
+];
+
+const sampleNames = [
+  "hero-arrivals",
+  "hero-premium",
+  "hero-lifestyle",
+  "hero-festive",
+  "sage-saree",
+  "linen-rail",
+  "festive-silk",
+  "plum-saree",
+  "accessories",
+  "linen-style",
+  "coral-textile",
+  "emerald-embroidery",
+  "seasonal-linen",
+];
+
+export const MASTER_SAMPLE_IMAGES = sampleNames.map(
+  name => assetBase + name + ".jpg"
+);
+
+export function isMasterSampleImage(value: string) {
+  return MASTER_SAMPLE_IMAGES.includes(value);
+}
+
+export function previewImageUrl(value: string) {
+  return isMasterSampleImage(value)
+    ? value.replace(
+        assetBase,
+        "/email-template-assets/v2/"
+      )
+    : value;
+}
+
+const previewLink = "https://preview.example.invalid/";
+
+export type PreviewProduct = {
+  _id: string;
+  title: string;
+  primaryImage?: string;
+  productUrl?: string;
+  sellingPrice: number;
+  mrp?: number | null;
+  currency?: string;
+  discountPercentage?: number;
+};
+
+export type CollectionPreviews = Record<
+  string, PreviewProduct[] | null
+>;
+
+function formatPrice(
+  value: number | null | undefined,
+  currency = "INR"
+) {
+  if (typeof value !== "number" ||
+      !Number.isFinite(value) || value < 0) {
+    return "";
+  }
+
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2,
+    }).format(value);
+  } catch {
+    return String(value);
+  }
 }
 
 export function buildLibraryPreview(
   blocks: EmailDesignBlock[],
-  brandName = "YOUR BRAND"
+  brandName = "YOUR BRAND",
+  collections?: CollectionPreviews
 ) {
-  const sections = blocks.map(block => {
-    const color = /^#[a-f0-9]{6}$/i.test(block.color)
-      ? block.color
-      : "#008B69";
+  const expanded: EmailDesignBlock[] = [];
 
-    const content = escapeHtml(
-      block.content.replace(
+  for (const original of blocks) {
+    const block = {
+      ...original,
+      content: original.content.replace(
         /\{\{brand_name\}\}/g,
-        brandName
-      )
-    );
-
-    const placeholder = (height: number, label: string) =>
-      `<div style="height:${height}px;background:${color}12;
-        border:1px solid ${color}30;border-radius:6px;
-        display:flex;align-items:center;justify-content:center;
-        color:${color};font-size:12px;letter-spacing:1px;">
-        ${label}
-      </div>`;
-
-    const button = (label: string) =>
-      `<div style="display:inline-block;background:${color};
-        color:white;padding:12px 25px;border-radius:4px;
-        font-size:14px;font-weight:600;">
-        ${label}
-      </div>`;
-
-    if (block.type === "image" && !block.image) {
-      return placeholder(180, "YOUR COLLECTION IMAGE");
-    }
-
-    if (block.type === "button" && !block.link) {
-      return `<div style="text-align:center;padding:8px;">
-        ${button(content || "Shop Now")}
-      </div>`;
-    }
+        () => brandName || "YOUR BRAND"
+      ),
+    };
 
     if (block.type === "dynamic_collection") {
       const config = block.dynamicCollection;
-      const columns = config?.columns || 3;
-      const count = Math.min(config?.productCount || 6, 6);
 
-      return `<div style="display:grid;
-        grid-template-columns:repeat(${columns},minmax(0,1fr));
-        gap:12px;">
-        ${Array.from({ length: count }, (_, index) => `
-          <div style="border:1px solid #eeeeee;
-            padding:8px;text-align:center;border-radius:6px;">
-            ${placeholder(115, "PRODUCT " + (index + 1))}
-            <div style="font-size:13px;margin:10px 0 5px;">
-              Product Name
-            </div>
-            ${config?.showPrice !== false
-              ? '<div style="font-size:13px;font-weight:bold;">₹ —</div>'
-              : ""}
-            ${config?.showButton !== false
-              ? `<div style="margin-top:10px;">${button("Shop")}</div>`
-              : ""}
-          </div>
-        `).join("")}
-      </div>`;
+      const count = Math.max(
+        1,
+        Math.min(config?.productCount || 6, 24)
+      );
+
+      if (collections && config?.collectionId) {
+        const products = collections[block.id];
+
+        if (!products?.length) {
+          expanded.push({
+            id: block.id + "-collection-status",
+            type: "text",
+            content:
+              products === undefined
+                ? "Loading collection preview..."
+                : products === null
+                  ? "Unable to load collection preview."
+                  : "No products found in this collection.",
+            image: "",
+            link: "",
+            price: "",
+            color: block.color,
+          });
+
+          continue;
+        }
+
+        for (const product of products.slice(0, count)) {
+          const showPrice = config.showPrice !== false;
+
+          expanded.push({
+            id: block.id + "-catalog-" + product._id,
+            type: "product",
+            content: product.title,
+            image: product.primaryImage || "",
+            link: config.showButton === false
+              ? "" : product.productUrl || "",
+            price: showPrice
+              ? formatPrice(product.sellingPrice, product.currency)
+              : "",
+            mrp: showPrice &&
+              config.showMrp !== false &&
+              typeof product.mrp === "number" &&
+              product.mrp > product.sellingPrice
+                ? formatPrice(product.mrp, product.currency)
+                : "",
+            color: block.color,
+            columns: config.columns || 3,
+            hideProductButton: config.showButton === false ||
+              !product.productUrl,
+            appearance: block.appearance,
+          });
+        }
+
+        continue;
+      }
+
+      expanded.push({
+        id: block.id + "-preview-label",
+        type: "text",
+        content: "Sample product preview",
+        image: "",
+        link: "",
+        price: "",
+        color: block.color,
+        appearance: {
+          textColor: "#777777",
+          backgroundColor: "#FFFFFF",
+          fontFamily: "Arial",
+          fontSize: 12,
+          paddingY: 8,
+          alignment: "center",
+        },
+      });
+
+      for (let index = 0; index < count; index++) {
+        const product =
+          sampleProducts[index % sampleProducts.length];
+
+        expanded.push({
+          id: block.id + "-preview-" + index,
+          type: "product",
+          content: product.name,
+          image: assetBase + product.image + ".jpg",
+          link: config?.showButton === false
+            ? "" : previewLink,
+          price: config?.showPrice === false
+            ? "" : "₹ —",
+          mrp: "",
+          color: block.color,
+          columns: config?.columns || 3,
+          hideProductButton: config?.showButton === false,
+          appearance: block.appearance,
+        });
+      }
+
+      continue;
     }
 
-    if (block.type === "advanced_card" && block.advancedCard) {
-      const card = block.advancedCard;
-
-      return `<div style="padding:18px;background:${color}08;
-        border-radius:8px;">
-        ${placeholder(145, "YOUR PRODUCT IMAGE")}
-        <h2 style="color:${color};font-size:24px;">
-          ${content}
-        </h2>
-        <p style="color:#555555;font-size:15px;line-height:1.6;">
-          ${escapeHtml(card.description)}
-        </p>
-        ${card.showButton
-          ? button(escapeHtml(card.buttonText || "Shop Now"))
-          : ""}
-      </div>`;
+    if (
+      block.type === "image" ||
+      block.type === "product" ||
+      block.type === "advanced_card"
+    ) {
+      if (!collections && !block.image && !block.catalogProductId) {
+        block.image = assetBase + "hero-lifestyle.jpg";
+      }
     }
 
-    if (block.type === "product" && !block.image) {
-      return `<div style="text-align:center;">
-        ${placeholder(160, "YOUR PRODUCT IMAGE")}
-        <h3>${content || "Product Name"}</h3>
-        ${button("Shop Now")}
-      </div>`;
+    if (
+      !block.link &&
+      (
+        block.type === "button" ||
+        (
+          block.type === "product" &&
+          !block.hideProductButton
+        ) ||
+        (
+          block.type === "advanced_card" &&
+          block.advancedCard?.showButton
+        )
+      )
+    ) {
+      block.link = previewLink;
     }
 
-    if (block.type === "heading") {
-      return `<h2 style="margin:8px 0;color:${color};
-        font-size:26px;line-height:1.25;">
-        ${content}
-      </h2>`;
-    }
+    expanded.push(block);
+  }
 
-    if (block.type === "text") {
-      return `<p style="color:#555555;font-size:15px;
-        line-height:1.65;white-space:pre-wrap;">${content}</p>`;
-    }
+  // Preview-only changes must never be stored or sent.
+  let html = buildMarketingHtml(expanded);
 
-    if (block.type === "divider") {
-      return '<hr style="border:0;border-top:1px solid #eeeeee;">';
-    }
+  for (const url of MASTER_SAMPLE_IMAGES) {
+    html = html.replaceAll(
+      'src="' + url + '"',
+      'src="' + previewImageUrl(url) + '"'
+    );
+  }
 
-    return "";
-  });
+  // Prevent navigation from gallery and editor previews.
+  html = html.replace(/\s+href="[^"]*"/gi, "");
 
   return `<!doctype html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width,initial-scale=1">
-    </head>
-    <body style="margin:0;padding:20px;background:#f4f5f6;
-      font-family:Arial,sans-serif;">
-      <main style="max-width:600px;margin:auto;background:white;
-        padding:25px;box-sizing:border-box;">
-        ${sections.map(section =>
-          `<div style="margin-bottom:16px;">${section}</div>`
-        ).join("")}
-      </main>
-    </body>
-    </html>`;
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    html,body { margin:0; padding:0; background:#f4f5f6; }
+    img { max-width:100%; }
+    a { pointer-events:none; cursor:default; }
+  </style>
+</head>
+<body>${html}</body>
+</html>`;
 }

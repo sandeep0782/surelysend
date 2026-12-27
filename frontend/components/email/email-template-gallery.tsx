@@ -165,7 +165,7 @@ export function EmailTemplateGallery({
             </div>
 
             <p className="text-xs text-gray-500">
-              Add your own images, links and branding in the editor.
+              Replace the sample photographs, personalize the branding and add your website links.
               Dynamic products require a product collection.
             </p>
           </div>
@@ -249,7 +249,7 @@ export function EmailTemplateGallery({
                   className="overflow-hidden rounded-xl border bg-white transition-shadow hover:shadow-md"
                 >
                   <div
-                    className="relative h-[230px] overflow-hidden bg-gray-100"
+                    className="relative h-[340px] overflow-hidden bg-[#F2F2EF]"
                     style={{
                       borderTop: `4px solid ${template.accentColor}`,
                     }}
@@ -260,9 +260,9 @@ export function EmailTemplateGallery({
                       referrerPolicy="no-referrer"
                       loading="lazy"
                       srcDoc={previewHtml(template)}
-                      className="pointer-events-none absolute left-1/2 top-2 h-[650px] w-[600px] origin-top border-0 bg-white"
+                      className="pointer-events-none absolute left-1/2 top-3 h-[900px] w-[600px] origin-top border-0 bg-white"
                       style={{
-                        transform: "translateX(-50%) scale(0.35)",
+                        transform: "translateX(-50%) scale(0.40)",
                       }}
                     />
 

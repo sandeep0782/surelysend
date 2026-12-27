@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  isMasterSampleImage,
+  MASTER_SAMPLE_IMAGES,
+  previewImageUrl,
+} from "@/components/email/email-library-preview";
+
 import { useEffect, useState } from "react";
 import {
   Plus, Eye, Pencil, Copy, Search, RefreshCw,
@@ -224,7 +230,7 @@ export default function EmailTemplateLibraryPanel() {
         ...form,
         designBlocks: form.designBlocks.map(block => ({
           ...block,
-          image: "",
+          image: isMasterSampleImage(block.image) ? block.image : "",
           link: "",
         })),
       };
@@ -594,6 +600,38 @@ export default function EmailTemplateLibraryPanel() {
                         content: e.target.value,
                       })}
                     />
+                  )}
+
+                  {["image", "product", "advanced_card"].includes(block.type) && (
+                    <div className="space-y-2">
+                      {block.image && (
+                        <img
+                          src={previewImageUrl(block.image)}
+                          alt={block.content || "Sample photograph"}
+                          className="max-h-44 w-full rounded-lg border bg-gray-50 object-contain"
+                        />
+                      )}
+
+                      <label className="block space-y-1 text-xs">
+                        Sample photograph
+                        <select
+                          className={input}
+                          value={block.image}
+                          onChange={e => updateBlock(block.id, {
+                            image: e.target.value,
+                          })}
+                        >
+                          <option value="">No photograph</option>
+                          {MASTER_SAMPLE_IMAGES.map(url => (
+                            <option key={url} value={url}>
+                              {url.split("/").pop()
+                                ?.replace(".jpg", "")
+                                .replaceAll("-", " ")}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
                   )}
 
                   {block.type !== "divider" && (

@@ -25,7 +25,22 @@ export interface EmailAdvancedCard {
   showButton: boolean;
 }
 
+export interface EmailBlockAppearance {
+  backgroundColor?: string;
+  textColor?: string;
+  fontFamily?: "Arial" | "Georgia" | "Verdana" | "Tahoma";
+  fontSize?: number;
+  fontWeight?: "normal" | "bold";
+  letterSpacing?: number;
+  alignment?: "left" | "center" | "right";
+  paddingX?: number;
+  paddingY?: number;
+  imageWidth?: number;
+  cornerRadius?: number;
+}
+
 export interface EmailDesignBlock {
+  appearance?: EmailBlockAppearance;
   catalogDisplay?: {
     showPrice: boolean;
     showMrp: boolean;
@@ -229,8 +244,193 @@ function safeUrl(value: string) {
   }
 }
 
+
+function professionalColor(
+  value: string | undefined,
+  fallback: string
+) {
+  return typeof value === "string" &&
+    /^#[0-9a-f]{6}$/i.test(value)
+    ? value : fallback;
+}
+
+function professionalNumber(
+  value: number | undefined,
+  minimum: number,
+  maximum: number,
+  fallback: number
+) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(minimum, Math.min(maximum, value))
+    : fallback;
+}
+
+function professionalRowStyle(
+  block: EmailDesignBlock,
+  grouped = false
+) {
+  if (!block.appearance) {
+    return grouped ? "padding:10px;" : "padding:16px 20px;";
+  }
+
+  const a = block.appearance;
+
+  const x = professionalNumber(
+    a.paddingX, 0, 48, grouped ? 10 : 20
+  );
+
+  const y = professionalNumber(
+    a.paddingY, 0, 48, grouped ? 10 : 16
+  );
+
+  const background = professionalColor(
+    a.backgroundColor, "#ffffff"
+  );
+
+  return `padding:${y}px ${x}px;background-color:${background};`;
+}
+
+function renderProfessionalBlock(
+  block: EmailDesignBlock
+): string | undefined {
+  const a = block.appearance;
+
+  if (!a) return undefined;
+
+  const accent = professionalColor(
+    block.color, "#008b69"
+  );
+
+  const foreground = professionalColor(
+    a.textColor,
+    block.type === "button"
+      ? "#ffffff"
+      : block.type === "heading"
+        ? accent : "#333333"
+  );
+
+  const font = a.fontFamily &&
+    ["Arial", "Georgia", "Verdana", "Tahoma"].includes(a.fontFamily)
+      ? a.fontFamily : "Arial";
+
+  const alignment = a.alignment &&
+    ["left", "center", "right"].includes(a.alignment)
+      ? a.alignment : "center";
+
+  const fontSize = professionalNumber(
+    a.fontSize, 10, 48,
+    block.type === "heading" ? 32 : 16
+  );
+
+  const spacing = professionalNumber(
+    a.letterSpacing, 0, 5, 0
+  );
+
+  const weight = a.fontWeight === "normal"
+    ? "normal"
+    : a.fontWeight === "bold" || block.type === "heading"
+      ? "bold" : "normal";
+
+  const radius = professionalNumber(
+    a.cornerRadius, 0, 24, 0
+  );
+
+  const content = escapeHtml(block.content)
+    .replace(/\n/g, "<br>");
+
+  const image = escapeHtml(safeUrl(block.image));
+  const link = escapeHtml(safeUrl(block.link));
+
+  const textStyle =
+    `font-family:${font},sans-serif;` +
+    `font-size:${fontSize}px;color:${foreground};` +
+    `font-weight:${weight};letter-spacing:${spacing}px;` +
+    `text-align:${alignment};line-height:1.45;`;
+
+  const widthPercent = professionalNumber(
+    a.imageWidth, 10, 100, 100
+  );
+
+  const columns = block.type === "product"
+    ? block.columns || 1 : 1;
+
+  const paddingX = professionalNumber(
+    a.paddingX, 0, 48, 20
+  );
+
+  const availableWidth = Math.max(
+    80, Math.floor(600 / columns) - paddingX * 2
+  );
+
+  const pixelWidth = Math.max(
+    1, Math.round(availableWidth * widthPercent / 100)
+  );
+
+  const picture = image
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="${alignment}">` +
+      `<img src="${image}" alt="${escapeHtml(block.content)}" width="${pixelWidth}" style="display:block;width:100%;max-width:${pixelWidth}px;height:auto;border:0;border-radius:${radius}px;">` +
+      `</td></tr></table>`
+    : "";
+
+  const button = (
+    label: string,
+    buttonTextColor = "#ffffff"
+  ) => link
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" align="${alignment}"><tr>` +
+      `<td bgcolor="${accent}" style="background-color:${accent};border-radius:${radius}px;">` +
+      `<a href="${link}" style="display:inline-block;padding:13px 24px;color:${buttonTextColor};font-family:${font},sans-serif;font-size:14px;font-weight:bold;text-decoration:none;letter-spacing:${spacing}px;">${label}</a>` +
+      `</td></tr></table>`
+    : "";
+
+  switch (block.type) {
+    case "heading":
+      return `<h2 style="margin:0;${textStyle}">${content}</h2>`;
+
+    case "text":
+      return `<p style="margin:0;${textStyle}">${content}</p>`;
+
+    case "image":
+      return link && picture
+        ? `<a href="${link}" style="text-decoration:none;">${picture}</a>`
+        : picture;
+
+    case "button":
+      return button(content || "Shop Now", foreground);
+
+    case "divider":
+      return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="height:1px;font-size:0;line-height:0;background-color:${accent};">&nbsp;</td></tr></table>`;
+
+    case "product": {
+      const price = block.price || block.mrp
+        ? `<p style="margin:8px 0;font-family:${font},sans-serif;font-size:16px;font-weight:bold;text-align:${alignment};color:${foreground};">` +
+          (block.mrp
+            ? `<span style="font-size:12px;color:#888888;text-decoration:line-through;margin-right:6px;">${escapeHtml(block.mrp)}</span>`
+            : "") +
+          escapeHtml(block.price) +
+          `</p>`
+        : "";
+
+      return picture +
+        `<h3 style="margin:12px 0 4px;${textStyle}">${content}</h3>` +
+        price +
+        (block.hideProductButton ? "" : button("Shop Now"));
+    }
+
+    // Advanced Cards retain their existing renderer.
+    // Dynamic collections retain their existing resolution process.
+    default:
+      return undefined;
+  }
+}
+
 export function buildMarketingHtml(blocks: EmailDesignBlock[]) {
   const renderBlock = (block: EmailDesignBlock) => {
+    const professional = renderProfessionalBlock(block);
+
+    if (professional !== undefined) {
+      return professional;
+    }
+
     const content = escapeHtml(block.content).replace(/\n/g, "<br>");
     const image = escapeHtml(safeUrl(block.image));
     const link = escapeHtml(safeUrl(block.link));
@@ -291,7 +491,7 @@ export function buildMarketingHtml(blocks: EmailDesignBlock[]) {
 
     if (block.type !== "product" || columns === 1) {
       rows.push(
-        `<tr><td align="center" style="padding:16px 20px;">${renderBlock(block)}</td></tr>`
+        `<tr><td align="center" style="${professionalRowStyle(block)}">${renderBlock(block)}</td></tr>`
       );
       i++;
       continue;
@@ -315,7 +515,7 @@ export function buildMarketingHtml(blocks: EmailDesignBlock[]) {
     const cards = group.map(product =>
       `<div class="email-product-column" style="display:inline-block;vertical-align:top;width:100%;max-width:${pixelWidth}px;">` +
       `<table role="presentation" width="100%" cellspacing="0" cellpadding="0">` +
-      `<tr><td align="center" valign="top" style="padding:10px;">` +
+      `<tr><td align="center" valign="top" style="${professionalRowStyle(product, true)}">` +
       renderBlock(product) +
       `</td></tr></table></div>`
     ).join("");

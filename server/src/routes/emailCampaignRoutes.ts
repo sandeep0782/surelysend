@@ -1,3 +1,4 @@
+import { isMasterSampleImage } from "../data/emailTemplatePresetsV2.js";
 import {
   listEmailTemplateLibrary,
 } from "../services/emailTemplateLibraryService.js";
@@ -958,9 +959,28 @@ const senderInputSchema = z.object({
   provider: z.enum(["smtp", "api"]),
 }).strict();
 
+const emailBlockAppearanceSchema = z.object({
+  backgroundColor: z.string()
+    .regex(/^#[a-fA-F0-9]{6}$/).optional(),
+  textColor: z.string()
+    .regex(/^#[a-fA-F0-9]{6}$/).optional(),
+  fontFamily: z.enum([
+    "Arial", "Georgia", "Verdana", "Tahoma",
+  ]).optional(),
+  fontSize: z.number().int().min(10).max(48).optional(),
+  fontWeight: z.enum(["normal", "bold"]).optional(),
+  letterSpacing: z.number().min(0).max(5).optional(),
+  alignment: z.enum(["left", "center", "right"]).optional(),
+  paddingX: z.number().int().min(0).max(48).optional(),
+  paddingY: z.number().int().min(0).max(48).optional(),
+  imageWidth: z.number().int().min(10).max(100).optional(),
+  cornerRadius: z.number().int().min(0).max(24).optional(),
+}).strict();
+
 const templateInputSchema = z.object({
   templateType: z.enum(["custom", "dynamic"]).default("custom"),
   designBlocks: z.array(z.object({
+    appearance: emailBlockAppearanceSchema.optional(),
     catalogDisplay: z.object({
       showPrice: z.boolean(),
       showMrp: z.boolean(),
@@ -1194,6 +1214,7 @@ const masterDesignSchema = z.object({
   accentColor: z.string().regex(/^#[a-fA-F0-9]{6}$/),
   designBlocks: z.array(
     z.object({
+      appearance: emailBlockAppearanceSchema.optional(),
       id: z.string().min(1).max(100),
       type: z.enum([
         "heading", "text", "image", "button",
@@ -1293,10 +1314,13 @@ function validateMasterDesign(body: unknown) {
 
     // Shared master templates must not contain
     // organization-owned images or destination links.
-    if (block.image || block.link) {
+    if (
+      (block.image && !isMasterSampleImage(block.image)) ||
+      block.link
+    ) {
       throw new ApiError(
         400,
-        "Master templates must use empty image and link fields. Organizations supply their own images and links."
+        "Master templates may only use approved sample images. Organizations supply their own images and destination links."
       );
     }
   }

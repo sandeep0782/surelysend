@@ -200,6 +200,7 @@ async function expandDynamicCollections(
         columns: config.columns,
         color: block.color,
         hideProductButton: !config.showButton,
+        appearance: block.appearance,
         catalogProductId: productId,
         catalogCollectionId: config.collectionId,
         catalogDisplay: {
