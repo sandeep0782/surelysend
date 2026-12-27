@@ -6,7 +6,7 @@ import {
   ContactGroupError,
 } from "../services/contactGroupService.js";
 
-import Campaign from "../models/Campaign";
+import Campaign, { type CampaignStatus } from "../models/Campaign";
 import CampaignRun from "../models/CampaignRun";
 import CampaignRecipient from "../models/CampaignRecipient";
 import Contact from "../models/Contact";
@@ -165,10 +165,13 @@ export async function addCampaignAudienceSelection(
   res: Response
 ) {
   try {
-    if (req.authUser?.role !== "super-admin") {
+    const actor = req.authUser;
+    const superAdmin = actor?.role === "super-admin";
+    if (!actor || (!superAdmin && (!actor.organizationId ||
+      !["organization-admin", "campaign-manager"].includes(actor.role)))) {
       return res.status(403).json({
         success: false,
-        message: "Super Admin access required.",
+        message: "Campaign management permission required.",
       });
     }
 
@@ -205,9 +208,11 @@ export async function addCampaignAudienceSelection(
       });
     }
 
+    const allowedStatuses: CampaignStatus[] = superAdmin ? ["draft", "completed", "failed"] : ["draft"];
     const campaign = await Campaign.findOne({
       _id: id,
-      status: { $in: ["draft", "completed", "failed"] },
+      status: { $in: allowedStatuses },
+      ...(superAdmin ? {} : { organization: actor.organizationId }),
     }).select("organization").lean();
 
     if (!campaign) {
@@ -242,7 +247,7 @@ export async function addCampaignAudienceSelection(
             _id: id,
             organization,
             status: {
-              $in: ["draft", "completed", "failed"],
+              $in: allowedStatuses,
             },
           },
           { $set: { updatedAt: new Date() } },

@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceUser } from "@/components/organization/workspace-context";
 
 import { useState } from "react";
 import { ArrowLeft, Cloud, QrCode } from "lucide-react";
@@ -7,7 +8,9 @@ import QrConnectionPanel from "@/components/whatsapp/qr-connection-panel";
 type Method = "api" | "qr";
 
 export default function WhatsAppConnectionsPage() {
+  const tenant = useWorkspaceUser();
   const [method, setMethod] = useState<Method | null>(null);
+  if (tenant?.role !== "organization-admin") return <div className="space-y-2"><h1 className="text-2xl font-semibold">WhatsApp Connections</h1><p className="text-sm text-gray-500">Connection management is available to your organization administrator.</p></div>;
 
   return (
     <div className="space-y-6">
@@ -60,7 +63,7 @@ export default function WhatsAppConnectionsPage() {
             <div className="rounded-xl border bg-white p-6">
               <h2 className="font-semibold">Meta Cloud API</h2>
               <p className="mt-2 text-sm text-gray-500">
-                Organization API onboarding will be connected here.
+                Contact SurelySend support to configure a Meta Cloud API connection.
               </p>
             </div>
           )}

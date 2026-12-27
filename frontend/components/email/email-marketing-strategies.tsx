@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceUser } from "@/components/organization/workspace-context";
 import CampaignPagination from "@/components/admin/campaign-pagination";
 
 
@@ -115,6 +116,8 @@ function payload(form: Form) {
 }
 
 export default function EmailMarketingStrategies() {
+  const tenant = useWorkspaceUser();
+  const canWrite = !tenant || tenant.role !== "viewer";
   const [organizations, setOrganizations] = useState<Item[]>([]);
   const [organizationId, setOrganizationId] = useState("");
   const [strategies, setStrategies] = useState<Item[]>([]);
@@ -168,6 +171,7 @@ export default function EmailMarketingStrategies() {
   useEffect(() => {
     let active = true;
 
+    if (tenant) { setOrganizations([tenant.organization]); setOrganizationId(tenant.organization._id); return; }
     request("/organizations").then(result => {
       if (!active) return;
 
@@ -189,7 +193,7 @@ export default function EmailMarketingStrategies() {
     });
 
     return () => {active = false;};
-  }, []);
+  }, [tenant]);
 
   useEffect(() => {
     if (!organizationId) return;
@@ -332,6 +336,7 @@ export default function EmailMarketingStrategies() {
   }, [editorOpen, organizationId, base, form, busy]);
 
   function openEditor(row?: Item) {
+    if (!canWrite) return;
     setError("");
     setNotice("");
     setDates([]);
@@ -417,6 +422,7 @@ export default function EmailMarketingStrategies() {
   }
 
   function action(row: Item, operation: string) {
+    if (!canWrite) return;
     const live = row.executionMode === "live";
 
     if (
@@ -496,7 +502,7 @@ export default function EmailMarketingStrategies() {
         </button>
 <button
           className="ss-campaign-create"
-          disabled={!organizationId || busy || loading}
+          disabled={!canWrite || !organizationId || busy || loading}
           onClick={() => openEditor()}
         >
           <Plus size={16} /> Create Strategy
@@ -505,7 +511,7 @@ export default function EmailMarketingStrategies() {
       </div>
 
       <div className="ss-campaign-toolbar flex flex-wrap items-center gap-3">
-        <select
+        {!tenant && <select
           className={field + " h-10 w-auto min-w-[200px] max-w-sm"}
           value={organizationId}
           disabled={busy || editorOpen}
@@ -523,7 +529,7 @@ export default function EmailMarketingStrategies() {
               {row.name}
             </option>
           ))}
-        </select>
+        </select>}
 
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -649,17 +655,17 @@ export default function EmailMarketingStrategies() {
                     <div className="flex flex-wrap items-center gap-2">
               {["draft", "paused"].includes(row.status) && (
                 <>
-                  <button className={btn} disabled={busy}
+                  <button className={btn} disabled={!canWrite || busy}
                     onClick={() => openEditor(row)}>
                     <Pencil size={14}/> Edit
                   </button>
 
-                  <button className={primary} disabled={busy}
+                  <button className={primary} disabled={!canWrite || busy}
                     onClick={() => action(row, "activate")}>
                     <Play size={14}/> Activate
                   </button>
 
-                  <button className={btn} disabled={busy}
+                  <button className={btn} disabled={!canWrite || busy}
                     onClick={() => action(row, "archive")}>
                     <Archive size={14}/> Archive
                   </button>
@@ -668,12 +674,12 @@ export default function EmailMarketingStrategies() {
 
               {row.status === "active" && (
                 <>
-                  <button className={primary} disabled={busy}
+                  <button className={primary} disabled={!canWrite || busy}
                     onClick={() => action(row, "run")}>
                     <Play size={14}/> Run Now
                   </button>
 
-                  <button className={btn} disabled={busy}
+                  <button className={btn} disabled={!canWrite || busy}
                     onClick={() => action(row, "pause")}>
                     <Pause size={14}/> Pause
                   </button>
@@ -828,7 +834,7 @@ export default function EmailMarketingStrategies() {
                     </p>
 
                     <div className="flex flex-wrap items-center gap-3">
-                      <a href="/admin/email-campaigns"
+                      <a href={tenant ? "/dashboard/email-campaigns" : "/admin/email-campaigns"}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="font-medium underline">
@@ -1282,7 +1288,7 @@ export default function EmailMarketingStrategies() {
             )}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <a href="/admin/email-campaigns" className={btn}>
+              <a href={tenant ? "/dashboard/email-campaigns" : "/admin/email-campaigns"} className={btn}>
                 View Email Campaigns
               </a>
 

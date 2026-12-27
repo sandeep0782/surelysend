@@ -414,24 +414,7 @@ export default function CampaignsPage({
   return (
     <div className="w-full min-w-0 space-y-5">
 
-      {organizationMode ? (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              WhatsApp Campaigns
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">
-              Manage campaigns, trigger runs and monitor delivery.
-            </p>
-          </div>
-          {campaignActions}
-        </div>
-      ) : (
-        <WhatsAppCampaignTabs
-          active="campaigns"
-          actions={campaignActions}
-        />
-      )}
+      <WhatsAppCampaignTabs organizationMode={organizationMode} active="campaigns" actions={campaignActions} />
 
       {/* Errors */}
       {error && (
@@ -526,11 +509,11 @@ export default function CampaignsPage({
 
                     <td className="min-w-[190px] p-4">
                       <div className="flex flex-nowrap items-center gap-2">
-                          {!organizationMode && (
+                          {(
                             <Link
-                              href={
-                                "/admin/campaigns/recipients?campaignId=" +
-                                encodeURIComponent(campaign._id)
+                              href={organizationMode
+                                ? "/dashboard/campaigns/" + encodeURIComponent(campaign._id) + "/recipients"
+                                : "/admin/campaigns/recipients?campaignId=" + encodeURIComponent(campaign._id)
                               }
                               title="Manage Recipients"
                               aria-label="Manage Recipients"
@@ -650,17 +633,6 @@ export default function CampaignsPage({
                           </Button>
                         )}
 
-                        {organizationMode && canManageOrganizationCampaigns && campaign.status === "draft" && (
-                          <Link
-                            href={`/dashboard/campaigns/${encodeURIComponent(campaign._id)}/contacts`}
-                            title="Add Contacts"
-                            aria-label="Add Contacts"
-                            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-emerald-200 px-2.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
-                          >
-                            <Users className="h-4 w-4" />
-                            Add Contacts
-                          </Link>
-                        )}
 
                         {(!organizationMode || canManageOrganizationCampaigns) &&
                           campaign.status === "draft" && (

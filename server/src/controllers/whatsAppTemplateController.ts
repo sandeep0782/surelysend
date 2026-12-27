@@ -28,7 +28,7 @@ export async function listApprovedTemplates(req: Request, res: Response) {
     }
 
     if (
-      !["super-admin", "organization-admin", "campaign-manager"].includes(
+      !["super-admin", "organization-admin", "campaign-manager", "viewer"].includes(
         authUser.role,
       )
     ) {

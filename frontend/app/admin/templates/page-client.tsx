@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceUser } from "@/components/organization/workspace-context";
 
 import WhatsAppCampaignTabs from "../campaigns/whatsapp-campaign-tabs";
 
@@ -12,6 +13,7 @@ import {
 import { RefreshCw, Search } from "lucide-react";
 
 export default function TemplatesPage() {
+  const tenant = useWorkspaceUser();
   const [accounts, setAccounts] = useState<WhatsAppAccount[]>([]);
   const [accountId, setAccountId] = useState("");
   const [templates, setTemplates] = useState<ApprovedWhatsAppTemplate[]>([]);
@@ -25,7 +27,11 @@ export default function TemplatesPage() {
     setError("");
 
     try {
-      const result = await whatsAppAccountApi.list();
+      const result = tenant ? await fetch("/api/proxy/organization-inbox/accounts",{credentials:"same-origin",cache:"no-store"}).then(async response=>{
+        const data=await response.json();
+        if(!response.ok) throw new Error(data.message || "Unable to load accounts.");
+        return data as {accounts:WhatsAppAccount[]};
+      }) : await whatsAppAccountApi.list();
       const connected = result.accounts.filter(
         (account) => account.status === "connected" && account.isActive
       );
@@ -40,7 +46,7 @@ export default function TemplatesPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tenant]);
 
   useEffect(() => {
     void loadAccounts();
@@ -83,6 +89,7 @@ export default function TemplatesPage() {
   return (
     <div className="space-y-5 ss-admin-page">
       <WhatsAppCampaignTabs
+  organizationMode={!!tenant}
   active="templates"
   actions={
 <button

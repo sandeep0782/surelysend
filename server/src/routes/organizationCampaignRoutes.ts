@@ -1,3 +1,4 @@
+import { addCampaignAudienceSelection } from "../controllers/campaignFromContactsController";
 import { getOrganizationCampaignExecutionPreview } from "../controllers/organizationCampaignExecutionPreviewController";
 import { Router } from "express";
 import { authenticateUser } from "../middleware/authMiddleware";
@@ -330,6 +331,7 @@ router.post("/:id/trigger", authorizeOrganizationTrigger, triggerCampaign);
 router.post("/:id/control/:action", controlQrCampaign);
 router.get("/:id/recipients", listOrganizationCampaignRecipients);
 router.post("/:id/recipients", authorizeRecipientCreation, addCampaignRecipients);
+router.post("/:id/recipients/audience-selection", authorizeRecipientCreation, addCampaignAudienceSelection);
 router.post(
   "/:id/recipients/import",
   authorizeRecipientCreation,

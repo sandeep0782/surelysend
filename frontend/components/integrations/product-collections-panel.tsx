@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceUser } from "@/components/organization/workspace-context";
 
 
 
@@ -164,6 +165,8 @@ function Pager({ page, pages, change, disabled }: any) {
 }
 
 export default function ProductCollectionsPage() {
+  const tenant = useWorkspaceUser();
+  const canWrite = !tenant || tenant.role !== "viewer";
   const [organizations, setOrganizations] = useState<any[]>([]);
   const [org, setOrg] = useState("");
   const [collections, setCollections] = useState<any[]>([]);
@@ -194,6 +197,7 @@ export default function ProductCollectionsPage() {
   const base = "/product-collections/admin/" + org;
 
   useEffect(() => {
+    if (tenant) { setOrganizations([tenant.organization]); setOrg(tenant.organization._id); return; }
     api("/organizations").then(data => {
       const rows = Array.isArray(data)
         ? data : data.organizations || data.items || data.data || [];
@@ -205,7 +209,7 @@ export default function ProductCollectionsPage() {
       setOrganizations(active);
       setOrg(active[0]?._id || "");
     }).catch(e => setError(e.message));
-  }, []);
+  }, [tenant]);
 
   useEffect(() => {
     if (!org) return;
@@ -283,6 +287,7 @@ export default function ProductCollectionsPage() {
   }
 
   function edit(item?: any) {
+    if (!canWrite) return;
     const defaults = blankForm();
 
     if (item) {
@@ -372,6 +377,7 @@ export default function ProductCollectionsPage() {
   }
 
   async function archive(item: any) {
+    if (!canWrite) return;
     if (!window.confirm("Archive " + item.name + "?")) return;
 
     setBusy(true);
@@ -402,7 +408,7 @@ export default function ProductCollectionsPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <select className={input + " !w-auto"}
+          {!tenant && <select className={input + " !w-auto"}
             value={org}
             disabled={busy || open || !!preview}
             onChange={e => {
@@ -416,14 +422,14 @@ export default function ProductCollectionsPage() {
                 {item.name}
               </option>
             ))}
-          </select>
+          </select>}
 
           <button className={button} disabled={busy}
             onClick={() => setRefresh(v => v + 1)}>
             <RefreshCw size={15} /> Refresh
           </button>
 
-          <button className={primary} disabled={!org || busy}
+          <button className={primary} disabled={!canWrite || !org || busy}
             onClick={() => edit()}>
             <Plus size={16} /> Create Collection
           </button>
@@ -498,13 +504,13 @@ export default function ProductCollectionsPage() {
                 <Eye size={14} /> Preview
               </button>
 
-              <button className={button} disabled={busy}
+              <button className={button} disabled={!canWrite || busy}
                 onClick={() => edit(item)}>
                 <Pencil size={14} /> Edit
               </button>
 
               {item.status !== "archived" && (
-                <button className={button} disabled={busy}
+                <button className={button} disabled={!canWrite || busy}
                   onClick={() => archive(item)}>
                   <Archive size={14} /> Archive
                 </button>

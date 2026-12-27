@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceUser } from "@/components/organization/workspace-context";
 
 import { useEffect, useState } from "react";
 import {
@@ -258,6 +259,7 @@ export default function ProductIntegrationPanel({
 }: {
   mode: "integrations" | "catalog";
 }) {
+  const tenant = useWorkspaceUser();
   const [organizations, setOrganizations] =
     useState<Organization[]>([]);
 
@@ -301,6 +303,7 @@ export default function ProductIntegrationPanel({
   useEffect(() => {
     let cancelled = false;
 
+    if (tenant) { setOrganizationId(tenant.organization._id); return; }
     request<any>("/organizations")
       .then(result => {
         const items = Array.isArray(result)
@@ -329,7 +332,7 @@ export default function ProductIntegrationPanel({
       });
 
     return () => { cancelled = true; };
-  }, []);
+  }, [tenant]);
 
   async function refreshIntegrations() {
     if (!organizationId) return;
@@ -663,7 +666,7 @@ export default function ProductIntegrationPanel({
       </div>
 
       <div className="grid gap-4 rounded-xl border bg-white p-4 md:grid-cols-2">
-        <Field label="Organization">
+        {!tenant && <Field label="Organization">
           <select
             className={inputClass}
             value={organizationId}
@@ -677,7 +680,7 @@ export default function ProductIntegrationPanel({
               </option>
             ))}
           </select>
-        </Field>
+        </Field>}
 
         {mode === "catalog" && (
           <Field label="Website integration">

@@ -74,7 +74,7 @@ router.get("/accounts", async (req: Request, res: Response) => {
 
 router.get("/conversations", listInboxConversations);
 router.get("/conversations/:contactWaId/messages", getInboxMessages);
-router.patch("/conversations/:contactWaId/read", markInboxConversationRead);
+router.patch("/conversations/:contactWaId/read", requireInboxSender, markInboxConversationRead);
 router.post("/conversations/:contactWaId/reply", requireInboxSender, replyToInboxConversation);
 router.post("/conversations/:contactWaId/send-template", requireInboxSender, sendInboxTemplate);
 

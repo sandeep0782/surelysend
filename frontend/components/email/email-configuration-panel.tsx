@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceUser } from "@/components/organization/workspace-context";
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -103,6 +104,8 @@ export function EmailConfigurationPanel({
   organizationId: string;
   kind: "templates" | "senders";
 }) {
+  const tenant = useWorkspaceUser();
+  const canWrite = !tenant || (tenant.role !== "viewer" && kind === "templates");
   const isTemplate = kind === "templates";
 
   const initialForm = {
@@ -594,7 +597,7 @@ export function EmailConfigurationPanel({
         <button
           type="button"
           className={primary}
-          disabled={busy}
+          disabled={!canWrite || busy}
           onClick={() => {
             if (isTemplate) setGalleryOpen(true);
             else create();
@@ -694,7 +697,7 @@ export function EmailConfigurationPanel({
                       className="inline-flex items-center justify-center rounded-md border bg-white p-1.5 hover:bg-gray-50 disabled:opacity-50"
                       title="Edit"
                       aria-label={"Edit " + row.name}
-                      disabled={busy}
+                      disabled={!canWrite || busy}
                       onClick={() => void edit(row)}
                     >
                       <Pencil size={14} />
@@ -704,7 +707,7 @@ export function EmailConfigurationPanel({
                       <button
                         type="button"
                         className={secondary + " ml-2"}
-                        disabled={busy}
+                        disabled={!canWrite || busy}
                         title="Send test email"
                         aria-label={"Send test email for " + row.fromEmail}
                         onClick={() => void sendTestEmail(row)}

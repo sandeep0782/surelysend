@@ -1,3 +1,5 @@
+import { logActivity } from "../services/activityLogService.js";
+import { Organization } from "../models/Organization.js";
 import type { NextFunction, Request, Response } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { User, type UserRole } from "../models/User";
@@ -62,11 +64,40 @@ export async function authenticateUser(
       return;
     }
 
+    if (user.role !== "super-admin" && (!user.organization ||
+      !await Organization.exists({ _id: user.organization, status: "active" }))) {
+      res.status(403).json({ success: false, message: "Active organization access required." });
+      return;
+    }
+
     req.authUser = {
       id: user.id,
       role: user.role,
       organizationId: user.organization?.toString() ?? null,
     };
+
+    const legacyModules: Record<string, string> = {
+      "/api/organization-campaigns": "whatsapp-campaigns",
+      "/api/contacts": "contacts",
+      "/api/organization-inbox": "inbox",
+      "/api/voice-agents": "voice-agents",
+      "/api/voice-campaigns": "voice-campaigns",
+      "/api/whatsapp-qr-connections": "whatsapp-connections",
+      "/api/support/tickets": "support",
+    };
+    const module = legacyModules[req.baseUrl];
+    if (user.role !== "super-admin" && module && ["POST","PATCH","PUT","DELETE"].includes(req.method)) {
+      const actorId = user.id;
+      const organizationId = String(user.organization);
+      const method = req.method.toLowerCase();
+      res.once("finish", () => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          void logActivity({ actorId, action: "organization."+module+"."+method,
+            resourceType: module, resourceId: organizationId,
+            description: "Organization workspace action", changes: { organizationId } });
+        }
+      });
+    }
 
     next();
   } catch {

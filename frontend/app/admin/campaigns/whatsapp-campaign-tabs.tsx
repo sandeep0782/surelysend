@@ -2,10 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 export default function WhatsAppCampaignTabs({
+  organizationMode = false,
   active,
   actions,
   children,
 }: {
+  organizationMode?: boolean;
   active: "campaigns" | "templates";
   actions?: ReactNode;
   children?: ReactNode;
@@ -14,12 +16,12 @@ export default function WhatsAppCampaignTabs({
     {
       id: "campaigns",
       label: "Campaigns",
-      href: "/admin/campaigns",
+      href: organizationMode ? "/dashboard/campaigns" : "/admin/campaigns",
     },
     {
       id: "templates",
       label: "Templates",
-      href: "/admin/templates",
+      href: organizationMode ? "/dashboard/campaigns/templates" : "/admin/templates",
     },
   ] as const;
 

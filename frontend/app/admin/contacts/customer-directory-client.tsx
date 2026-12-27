@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceUser } from "@/components/organization/workspace-context";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -259,6 +260,8 @@ function Directory({ org, organizations }: {
   org: string;
   organizations: Organization[];
 }) {
+  const tenant = useWorkspaceUser();
+  const canWrite = !tenant || tenant.role !== "viewer";
   function organizationFor(row: { organizationId?: string }) {
     return row.organizationId || org;
   }
@@ -498,7 +501,7 @@ function Directory({ org, organizations }: {
 
   const rows = customers.data?.items || [];
   const selectable = rows.filter(customer => !customer.reviewRequired);
-  const locked = busy || syncing;
+  const locked = busy || syncing || !canWrite;
 
   const selectedGroup = groups.find(group =>
     group._id === destination
@@ -826,7 +829,7 @@ function Directory({ org, organizations }: {
                         <div className="flex flex-wrap gap-2">
                           {group.status === "active" ? (
                             <>
-                              <button className={button} disabled={locked}
+                              <button className={button} disabled={busy || syncing}
                                 onClick={() => {
                                   setTab("customers");
                                   setGroupFilter(group._id);
@@ -1011,6 +1014,7 @@ function PreferencePanel({ org, revision, organizations, onSaved }: {
   revision: number;
   onSaved: () => void;
 }) {
+  const tenant = useWorkspaceUser();
   const [view, setView] = useState<"list" | "reviews">("list");
   const [manualOrg, setManualOrg] = useState(
     org || (organizations.length === 1 ? organizations[0]._id : "")
@@ -1107,7 +1111,7 @@ function PreferencePanel({ org, revision, organizations, onSaved }: {
           </button>
         </div>
 
-        <button className={primary} onClick={() => {
+        <button className={primary} disabled={tenant?.role === "viewer"} onClick={() => {
           setError("");
           setAddress("");
           setOpen(true);
@@ -1294,6 +1298,7 @@ function PreferencePanel({ org, revision, organizations, onSaved }: {
 
 
 export default function CustomerDirectoryClient() {
+  const tenant = useWorkspaceUser();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [org, setOrg] = useState("");
   const [error, setError] = useState("");
@@ -1302,6 +1307,7 @@ export default function CustomerDirectoryClient() {
   useEffect(() => {
     let cancelled = false;
 
+    if (tenant) { setOrganizations([tenant.organization]); setOrg(tenant.organization._id); setLoading(false); return; }
     organizationApi.list().then(data => {
       if (cancelled) return;
 
@@ -1315,7 +1321,7 @@ export default function CustomerDirectoryClient() {
     });
 
     return () => { cancelled = true; };
-  }, []);
+  }, [tenant]);
 
   return (
     <div className="w-full space-y-5 ss-admin-page">
@@ -1340,12 +1346,12 @@ export default function CustomerDirectoryClient() {
             </select>
           )}
 
-          <Link href="/admin/contacts/manage" className={primary}>
-            <Plus size={16} /> Add / Import Contacts
+          <Link href={tenant ? "/dashboard/contacts/manage" : "/admin/contacts/manage"} className={primary}>
+            <Plus size={16} /> {tenant?.role === "viewer" ? "View source contacts" : "Add / Import Contacts"}
           </Link>
 
-          <Link href="/admin/contacts/manage/email" className={button}>
-            Email-only Contacts
+          <Link href={tenant ? "/dashboard/email-campaigns?tab=contacts" : "/admin/contacts/manage/email"} className={button}>
+            {tenant?.role === "viewer" ? "Email Campaigns" : "Email-only Contacts"}
           </Link>
         </div>
       </div>

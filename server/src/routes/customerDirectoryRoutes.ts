@@ -1,3 +1,4 @@
+import { tenantRouteAccess } from "../middleware/tenantRouteAccess.js";
 import { listGlobalCustomerDirectory } from "../services/globalCustomerDirectoryService.js";
 
 import {
@@ -15,7 +16,6 @@ import { z } from "zod";
 
 import {
   authenticateUser,
-  requireSuperAdmin,
 } from "../middleware/authMiddleware.js";
 
 import {
@@ -62,7 +62,7 @@ const membersSchema = z.object({
   identityIds: z.array(idSchema).min(1).max(500),
 }).strict();
 
-router.use(authenticateUser, requireSuperAdmin);
+router.use(authenticateUser, tenantRouteAccess("directory"));
 
 router.use((req, res, next) => {
   res.setHeader("Cache-Control", "no-store");

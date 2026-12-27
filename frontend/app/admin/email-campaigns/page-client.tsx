@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceUser } from "@/components/organization/workspace-context";
 import CampaignPagination from "@/components/admin/campaign-pagination";
 
 
@@ -100,6 +101,7 @@ type ManagedEmailCampaign = EmailCampaign & {
 };
 
 export default function PageClient() {
+  const tenant = useWorkspaceUser();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -107,6 +109,7 @@ export default function PageClient() {
   useEffect(() => {
     let cancelled = false;
 
+    if (tenant) { setOrganizations([tenant.organization]); setLoading(false); return; }
     organizationApi.list()
       .then(items => {
         if (!cancelled) setOrganizations(items);
@@ -119,7 +122,7 @@ export default function PageClient() {
       });
 
     return () => { cancelled = true; };
-  }, []);
+  }, [tenant]);
 
   return (
     <div className="space-y-6">
@@ -144,12 +147,15 @@ function Workspace({
   organizations: Organization[];
   organizationsLoading: boolean;
 }) {
+  const tenant = useWorkspaceUser();
+  const canWrite = !tenant || tenant.role !== "viewer";
   const [organizationId, setOrganizationId] = useState("");
   const [assetOrganizationId, setAssetOrganizationId] = useState("");
 
   const assetScope = assetOrganizationId ||
     (organizations.length === 1 ? organizations[0]._id : "");
   const [tab, setTab] = useState<"campaigns" | "contacts" | "templates" | "suppression">("campaigns");
+  useEffect(() => { if (tenant && canWrite && new URLSearchParams(window.location.search).get("tab") === "contacts") setTab("contacts"); }, [tenant, canWrite]);
   const [data, setData] = useState<(PageData & { campaigns: ManagedEmailCampaign[] }) | null>(null);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
@@ -419,7 +425,7 @@ function Workspace({
     const controller = new AbortController();
     setLoading(true);
 
-    fetch("/api/proxy/email-campaigns/admin/campaigns?page=" + page, {
+    fetch("/api/proxy/email-campaigns/admin/" + (tenant ? tenant.organization._id + "/" : "") + "campaigns?page=" + page, {
       credentials: "same-origin",
       cache: "no-store",
       headers: { Accept: "application/json" },
@@ -437,7 +443,10 @@ function Workspace({
         campaigns: ManagedEmailCampaign[];
       };
     }).then(result => {
-      if (!controller.signal.aborted) setData(result);
+      if (!controller.signal.aborted) setData(tenant ? {
+        ...result, campaigns: result.campaigns.map(campaign => ({ ...campaign,
+          organizationId: tenant.organization._id, organizationName: tenant.organization.name }))
+      } : result);
     }).catch(err => {
       if (!controller.signal.aborted) setError(errorText(err));
     }).finally(() => {
@@ -445,7 +454,7 @@ function Workspace({
     });
 
     return () => controller.abort();
-  }, [page, version]);
+  }, [page, version, tenant]);
 
   useEffect(() => {
     if (!data?.campaigns.some(item => ["scheduled", "queued", "running"].includes(item.status))) return;
@@ -618,7 +627,7 @@ function Workspace({
         {tab === "campaigns" && (
           <div className="flex flex-wrap items-center gap-2">
             <button className="ss-campaign-refresh" onClick={() => setVersion(v => v + 1)}><RefreshCw size={16} /> Refresh</button>
-              <button className="ss-campaign-create" disabled={saving} onClick={openCreate}><Plus size={16} /> Create Campaign</button>
+              <button className="ss-campaign-create" disabled={!canWrite || saving} onClick={openCreate}><Plus size={16} /> Create Campaign</button>
           </div>
         )}
       </div>
@@ -674,7 +683,7 @@ function Workspace({
             {([
               ["contacts", "Email Contacts"],
               ["suppression", "Suppressed Emails"],
-            ] as const).map(([id, label]) => (
+            ] as const).filter(() => canWrite).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -697,7 +706,7 @@ function Workspace({
             ))}
 
             <a
-              href="/admin/settings"
+              href={tenant ? "/dashboard/settings" : "/admin/settings"}
               className="block rounded-lg border-t px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
             >
               Sending Settings
@@ -706,7 +715,7 @@ function Workspace({
         </details>
       </div>
 
-      {tab !== "campaigns" && (
+      {!tenant && tab !== "campaigns" && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {organizations.length === 1 && !organizationsLoading ? (
             <div className="flex items-center gap-2">
@@ -803,13 +812,13 @@ function Workspace({
                         <div className="flex gap-2">
                           <button className={secondary}
                             title="Manage recipients" aria-label="Manage recipients"
-                            disabled={saving || !editable.includes(campaign.status)}
+                            disabled={!canWrite || saving || !editable.includes(campaign.status)}
                             onClick={() => setRecipientCampaign(campaign)}>
                             <Users size={16} />
                           </button>
                           <button className={secondary}
                             title="Edit campaign" aria-label="Edit campaign"
-                            disabled={saving || !editable.includes(campaign.status)}
+                            disabled={!canWrite || saving || !editable.includes(campaign.status)}
                             onClick={() => void openEdit(campaign)}>
                             <Pencil size={16} />
                           </button>
@@ -819,7 +828,7 @@ function Workspace({
                             title={campaign.status === "draft" ? "Trigger campaign" : "Retrigger campaign"}
                             aria-label={campaign.status === "draft" ? "Trigger campaign" : "Retrigger campaign"}
                             disabled={
-                              saving ||
+                              !canWrite || saving ||
                               !editable.includes(campaign.status) ||
                               !campaign.totalRecipients
                             }
@@ -846,7 +855,7 @@ function Workspace({
                                 <button
                                   type="button"
                                   className={secondary}
-                                  disabled={saving}
+                                  disabled={!canWrite || saving}
                                   onClick={() => void controlCampaign(
                                     campaign,
                                     campaign.status === "paused" ? "resume" : "pause"
@@ -858,7 +867,7 @@ function Workspace({
                                 <button
                                   type="button"
                                   className={secondary + " text-red-600"}
-                                  disabled={saving}
+                                  disabled={!canWrite || saving}
                                   onClick={() => void controlCampaign(campaign, "cancel")}
                                 >
                                   Cancel
@@ -872,7 +881,7 @@ function Workspace({
                               className={secondary}
                               title="Cancel schedule"
                               aria-label="Cancel schedule"
-                              disabled={saving}
+                              disabled={!canWrite || saving}
                               onClick={() => void cancelSchedule(campaign)}
                             >
                               <EmailCancelScheduleIcon size={16} />
@@ -884,7 +893,7 @@ function Workspace({
                               title="Schedule campaign"
                               aria-label="Schedule campaign"
                               disabled={
-                                saving ||
+                                !canWrite || saving ||
                                 !editable.includes(campaign.status) ||
                                 !campaign.totalRecipients
                               }

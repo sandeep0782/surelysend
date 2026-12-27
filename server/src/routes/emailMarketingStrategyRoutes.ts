@@ -1,3 +1,4 @@
+import { tenantRouteAccess } from "../middleware/tenantRouteAccess.js";
 import { generateMarketingCampaign } from "../services/emailMarketingStrategyService.js";
 import { Router, type Request, type Response } from "express";
 import { Types } from "mongoose";
@@ -5,7 +6,6 @@ import { z } from "zod";
 
 import {
   authenticateUser,
-  requireSuperAdmin,
 } from "../middleware/authMiddleware.js";
 
 import { Organization } from "../models/Organization.js";
@@ -339,7 +339,7 @@ function checkSchedule(
   }
 }
 
-router.use(authenticateUser, requireSuperAdmin);
+router.use(authenticateUser, tenantRouteAccess("automation"));
 
 router.use((req, res, next) => {
   res.setHeader("Cache-Control", "no-store");

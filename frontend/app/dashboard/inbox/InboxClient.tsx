@@ -193,7 +193,7 @@ export default function WhatsAppInboxPage() {
     void loadMessages(accountId, selectedContact);
 
     // Only mark as read after opening the conversation.
-    inboxApi.markRead(accountId, selectedContact)
+    if (canSend) inboxApi.markRead(accountId, selectedContact)
       .then(() => loadConversations(accountId, true))
       .catch((err) => setError(getError(err)));
 
@@ -205,6 +205,7 @@ export default function WhatsAppInboxPage() {
   }, [
     accountId,
     selectedContact,
+    canSend,
     loadMessages,
     loadConversations,
   ]);

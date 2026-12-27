@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
+import { WorkspaceProvider, type WorkspaceUser } from "./workspace-context";
+
 const allowedRoles = [
   "organization-admin",
   "campaign-manager",
@@ -16,7 +18,7 @@ export default function OrganizationAuthGuard({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [authorized, setAuthorized] = useState(false);
+  const [user, setUser] = useState<WorkspaceUser | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,7 +51,7 @@ export default function OrganizationAuthGuard({
         }
 
         if (!controller.signal.aborted) {
-          setAuthorized(true);
+          setUser(user);
         }
       } catch {
         if (!controller.signal.aborted) {
@@ -63,7 +65,7 @@ export default function OrganizationAuthGuard({
     return () => controller.abort();
   }, [router]);
 
-  if (!authorized) {
+  if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center gap-2">
         <Loader2 className="h-5 w-5 animate-spin" />
@@ -74,5 +76,5 @@ export default function OrganizationAuthGuard({
     );
   }
 
-  return <>{children}</>;
+  return <WorkspaceProvider user={user}>{children}</WorkspaceProvider>;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ResponsiveContainer, LineChart, Line,
   CartesianGrid, XAxis, YAxis, Tooltip, Legend,
@@ -41,6 +42,8 @@ type DashboardData = {
 };
 
 export default function OrganizationDashboard() {
+  const [summary, setSummary] = useState<Record<string, number> | null>(null);
+  const [summaryError, setSummaryError] = useState("");
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -49,6 +52,11 @@ export default function OrganizationDashboard() {
   async function loadDashboard() {
     setLoading(true);
     setError("");
+    setSummaryError("");
+    void fetch("/api/proxy/organization-workspace/summary",{credentials:"same-origin",cache:"no-store"}).then(async r=>{
+      const result=await r.json(); if(!r.ok||!result.success)throw new Error("Unable to load workspace totals.");
+      setSummary(result.data);
+    }).catch(e=>setSummaryError(e.message));
 
     try {
       const response = await fetch(
@@ -101,9 +109,9 @@ export default function OrganizationDashboard() {
     <div className="space-y-7">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">Overview</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Your WhatsApp marketing performance overview
+            Your organization’s campaign, product and WhatsApp performance overview
           </p>
         </div>
 
@@ -123,6 +131,15 @@ export default function OrganizationDashboard() {
         </div>
       )}
 
+      {summaryError && <p role="alert" className="text-sm text-red-600">{summaryError}</p>}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[
+          ["Email Campaigns","emailCampaigns","email-campaigns"],["Marketing Strategies","strategies","marketing-strategies"],
+          ["Product Catalog","products","product-catalog"],["Collections","collections","product-collections"],
+          ["Voice Agents","voiceAgents","voice-agents"],["Voice Campaigns","voiceCampaigns","voice-campaigns"],
+        ].map(([label,key,path])=><Link key={key} href={"/dashboard/"+path} className="rounded-lg border p-4 hover:border-emerald-400"><p className="text-sm text-gray-500">{label}</p><p className="mt-2 text-2xl font-semibold">{summary?.[key]?.toLocaleString("en-IN") ?? "—"}</p></Link>)}
+      </div>
+      <h2 className="font-semibold">WhatsApp Performance</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(({ label, value, icon: Icon }) => (
           <div key={label} className="rounded-xl border bg-white p-4 shadow-sm">
@@ -198,9 +215,9 @@ export default function OrganizationDashboard() {
                 <th className="px-5 py-3">Campaign</th>
                 <th className="px-5 py-3">Status</th>
                 <th className="px-5 py-3">Type</th>
-                <th className="px-5 py-3 text-right">Sent</th>
-                <th className="px-5 py-3 text-right">Delivered</th>
-                <th className="px-5 py-3 text-right">Failed</th>
+                <th className="px-5 py-3 text-right tabular-nums" style={{ textAlign: "right" }}>Sent</th>
+                <th className="px-5 py-3 text-right tabular-nums" style={{ textAlign: "right" }}>Delivered</th>
+                <th className="px-5 py-3 text-right tabular-nums" style={{ textAlign: "right" }}>Failed</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -211,9 +228,9 @@ export default function OrganizationDashboard() {
                   <td className="px-5 py-4">
                     {campaign.senderType === "qr-session" ? "QR" : "Cloud API"}
                   </td>
-                  <td className="px-5 py-4 text-right">{campaign.sentCount}</td>
-                  <td className="px-5 py-4 text-right">{campaign.deliveredCount}</td>
-                  <td className="px-5 py-4 text-right">{campaign.failedCount}</td>
+                  <td className="px-5 py-4 text-right tabular-nums" style={{ textAlign: "right" }}>{campaign.sentCount}</td>
+                  <td className="px-5 py-4 text-right tabular-nums" style={{ textAlign: "right" }}>{campaign.deliveredCount}</td>
+                  <td className="px-5 py-4 text-right tabular-nums" style={{ textAlign: "right" }}>{campaign.failedCount}</td>
                 </tr>
               ))}
             </tbody>

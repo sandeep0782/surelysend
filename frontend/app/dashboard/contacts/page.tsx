@@ -1,4 +1,3 @@
+import CustomerDirectoryClient from "@/app/admin/contacts/customer-directory-client";
 export const instant = false;
-
-import ContactsClient from "./page-client";
-export default function ContactsPage() { return <ContactsClient />; }
+export default function Page() { return <CustomerDirectoryClient />; }

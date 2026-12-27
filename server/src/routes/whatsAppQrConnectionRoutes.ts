@@ -84,6 +84,11 @@ router.post("/:id/send-image", (req, res, next) => {
 }, sendQrImageMessage);
 
 router.get("/:id/status", getQrConnectionStatus);
-router.get("/:id/qr", getQrConnectionCode);
+router.get("/:id/qr", (req,res,next) => {
+  if (!["super-admin","organization-admin"].includes(req.authUser?.role || "")) {
+    res.status(403).json({success:false,message:"Organization Admin access required."}); return;
+  }
+  next();
+}, getQrConnectionCode);
 
 export default router;

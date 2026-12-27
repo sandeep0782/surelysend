@@ -1,3 +1,4 @@
+import { tenantRouteAccess } from "../middleware/tenantRouteAccess.js";
 
 import { MarketingProduct } from "../models/MarketingProduct.js";
 import {
@@ -9,7 +10,6 @@ import { z } from "zod";
 
 import {
   authenticateUser,
-  requireSuperAdmin,
 } from "../middleware/authMiddleware.js";
 
 import { Organization } from "../models/Organization.js";
@@ -28,7 +28,7 @@ import {
 
 const router = Router();
 
-router.use(authenticateUser, requireSuperAdmin);
+router.use(authenticateUser, tenantRouteAccess("integrations"));
 
 router.use((req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
@@ -238,7 +238,11 @@ router.get("/admin/:organizationId", wrap(async (req, res) => {
     .limit(100)
     .lean();
 
-  ok(res, items.map(publicIntegration));
+  ok(res, req.authUser?.role === "super-admin"
+    ? items.map(publicIntegration)
+    : items.map(item => ({ _id: item._id, name: item.name, status: item.status,
+        connectionStatus: item.connectionStatus, syncStatus: item.syncStatus,
+        lastSyncedAt: item.lastSyncedAt })));
 }));
 
 router.post("/admin/:organizationId", wrap(async (req, res) => {

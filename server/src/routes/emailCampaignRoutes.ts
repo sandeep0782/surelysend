@@ -1,3 +1,4 @@
+import { tenantRouteAccess } from "../middleware/tenantRouteAccess.js";
 import {
   resolveContactGroupCandidates,
   ContactGroupError,
@@ -56,7 +57,6 @@ import { z } from "zod";
 
 import {
   authenticateUser,
-  requireSuperAdmin,
 } from "../middleware/authMiddleware.js";
 
 import { Organization } from "../models/Organization.js";
@@ -153,7 +153,7 @@ function campaignId(req: Request) {
   return new Types.ObjectId(parse(idSchema, req.params.id));
 }
 
-router.use(authenticateUser, requireSuperAdmin);
+router.use(authenticateUser, tenantRouteAccess("email"));
 
 router.use((_req, res, next) => {
   res.setHeader("Cache-Control", "no-store");

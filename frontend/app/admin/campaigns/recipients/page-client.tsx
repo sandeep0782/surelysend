@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceUser } from "@/components/organization/workspace-context";
 
 import {
   CampaignAudienceTabs,
@@ -25,6 +26,7 @@ function CampaignRecipientsContent({
   organizationMode?: boolean;
   fixedCampaignId?: string;
 }) {
+  const tenant = useWorkspaceUser();
   const [organizationCanWrite, setOrganizationCanWrite] = useState(false);
 
   useEffect(() => {
@@ -91,7 +93,7 @@ function CampaignRecipientsContent({
     groupIds: string[]
   ) {
     if (
-      organizationMode ||
+      (organizationMode && !organizationCanWrite) ||
       !campaignId ||
       addingContacts
     ) return;
@@ -102,7 +104,7 @@ function CampaignRecipientsContent({
 
     try {
       const response = await fetch(
-        "/api/proxy/campaigns/" +
+        (organizationMode ? "/api/proxy/organization-campaigns/" : "/api/proxy/campaigns/") +
         encodeURIComponent(campaignId) +
         "/recipients/audience-selection",
         {
@@ -176,17 +178,12 @@ function CampaignRecipientsContent({
     }
 
     const loadCampaigns = organizationMode
-      ? fetch("/api/proxy/organization-campaigns", {
-          credentials: "include",
-          cache: "no-store",
-        }).then(async (response) => {
+      ? fetch("/api/proxy/organization-campaigns/" + encodeURIComponent(requestedCampaignId), {
+          credentials: "include", cache: "no-store",
+        }).then(async response => {
           const result = await response.json();
-
-          if (!response.ok) {
-            throw new Error(result.message || "Unable to load campaigns");
-          }
-
-          return result as { campaigns: Campaign[] };
+          if (!response.ok || !result.campaign) throw new Error(result.message || "Unable to load campaign");
+          return { campaigns: [result.campaign as Campaign] };
         })
       : campaignApi.list();
 
@@ -687,8 +684,8 @@ function CampaignRecipientsContent({
       )}
 
 
-      {!organizationMode &&
-        selectedCampaign?.organization?._id && (
+      {(!organizationMode || organizationCanWrite) &&
+        (tenant?.organization._id || selectedCampaign?.organization?._id) && selectedCampaign && (
         <div className="space-y-4">
           <CampaignAudienceTabs
             mode={audienceMode}
@@ -707,7 +704,7 @@ function CampaignRecipientsContent({
               <CampaignAudiencePicker
                 key={campaignId}
                 organizationId={
-                  selectedCampaign.organization._id
+                  tenant?.organization._id || selectedCampaign.organization?._id || ""
                 }
                 mode={audienceMode}
                 channel="whatsapp"
@@ -741,8 +738,8 @@ function CampaignRecipientsContent({
 
       {/* Master Contacts Selection */}
       <section className={
-        (!organizationMode &&
-          selectedCampaign?.organization?._id &&
+        ((!organizationMode || organizationCanWrite) &&
+          (tenant?.organization._id || selectedCampaign?.organization?._id) &&
           audienceMode !== "individual"
             ? "hidden " : "") +
         "space-y-4 rounded-lg border p-5"

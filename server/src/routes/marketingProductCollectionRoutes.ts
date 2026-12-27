@@ -1,9 +1,9 @@
+import { tenantRouteAccess } from "../middleware/tenantRouteAccess.js";
 import { Router, Request, Response } from "express";
 import { z } from "zod";
 
 import {
   authenticateUser,
-  requireSuperAdmin,
 } from "../middleware/authMiddleware.js";
 
 import { Organization } from "../models/Organization.js";
@@ -18,7 +18,7 @@ import {
 
 const router = Router();
 
-router.use(authenticateUser, requireSuperAdmin);
+router.use(authenticateUser, tenantRouteAccess("collections"));
 
 router.use((req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
