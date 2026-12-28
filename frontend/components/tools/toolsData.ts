@@ -103,7 +103,7 @@ export const tools: ToolItem[] = [
     category: "Ecommerce",
     href: "/tools/amazon-seller-calculator",
     icon: "package",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Flipkart Seller Calculator",
@@ -111,7 +111,7 @@ export const tools: ToolItem[] = [
     category: "Ecommerce",
     href: "/tools/flipkart-seller-calculator",
     icon: "store",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Meesho Seller Calculator",
@@ -119,7 +119,7 @@ export const tools: ToolItem[] = [
     category: "Ecommerce",
     href: "/tools/meesho-seller-calculator",
     icon: "shopping-bag",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "EMI Calculator",
@@ -244,7 +244,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/pdf-compressor",
     icon: "minimize",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "PDF to JPG Converter",
@@ -252,7 +252,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/pdf-to-jpg",
     icon: "file-image",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "JPG to PDF Converter",
@@ -260,7 +260,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/jpg-to-pdf",
     icon: "file-text",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "PDF Page Organizer",
@@ -268,7 +268,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/pdf-page-organizer",
     icon: "files",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "PDF Watermark Tool",
@@ -276,7 +276,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/pdf-watermark",
     icon: "stamp",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "PDF Page Number Tool",
@@ -284,7 +284,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/pdf-page-numbers",
     icon: "list-ordered",
-    status: "coming-soon",
+    status: "live",
   },
 
   // ============================================================
@@ -297,7 +297,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/png-to-jpg-converter",
     icon: "image",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "WebP Converter",
@@ -305,7 +305,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/webp-converter",
     icon: "images",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Image Cropper",
@@ -313,7 +313,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/image-cropper",
     icon: "crop",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Image to Base64 Converter",
@@ -321,7 +321,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/image-to-base64",
     icon: "code",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Image Watermark Tool",
@@ -329,7 +329,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/image-watermark",
     icon: "stamp",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Passport Photo Maker",
@@ -337,7 +337,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/passport-photo-maker",
     icon: "contact",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Image Metadata Viewer",
@@ -345,7 +345,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/image-metadata-viewer",
     icon: "info",
-    status: "coming-soon",
+    status: "live",
   },
 
   // ============================================================
@@ -358,7 +358,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/word-counter",
     icon: "file-text",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Case Converter",
@@ -366,7 +366,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/case-converter",
     icon: "case-upper",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Remove Duplicate Lines",
@@ -374,7 +374,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/remove-duplicate-lines",
     icon: "list-filter",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Text Compare Tool",
@@ -382,7 +382,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/text-compare",
     icon: "git-compare",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Character Counter",
@@ -390,7 +390,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/character-counter",
     icon: "type",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Lorem Ipsum Generator",
@@ -398,7 +398,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/lorem-ipsum-generator",
     icon: "align-left",
-    status: "coming-soon",
+    status: "live",
   },
 
   // ============================================================
@@ -411,7 +411,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/json-formatter",
     icon: "braces",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Base64 Encoder / Decoder",
@@ -419,7 +419,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/base64-encoder-decoder",
     icon: "binary",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "URL Encoder / Decoder",
@@ -427,7 +427,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/url-encoder-decoder",
     icon: "link",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "UUID Generator",
@@ -435,7 +435,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/uuid-generator",
     icon: "fingerprint",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Password Generator",
@@ -443,7 +443,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/password-generator",
     icon: "key-round",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "JWT Decoder",
@@ -451,7 +451,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/jwt-decoder",
     icon: "shield",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Regex Tester",
@@ -459,7 +459,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/regex-tester",
     icon: "regex",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Unix Timestamp Converter",
@@ -467,7 +467,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/unix-timestamp-converter",
     icon: "clock",
-    status: "coming-soon",
+    status: "live",
   },
 
   // ============================================================
@@ -480,7 +480,7 @@ export const tools: ToolItem[] = [
     category: "Finance",
     href: "/tools/roi-calculator",
     icon: "trending-up",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Working Capital Calculator",
@@ -488,7 +488,7 @@ export const tools: ToolItem[] = [
     category: "Finance",
     href: "/tools/working-capital-calculator",
     icon: "wallet",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Inventory Turnover Calculator",
@@ -496,7 +496,7 @@ export const tools: ToolItem[] = [
     category: "Finance",
     href: "/tools/inventory-turnover-calculator",
     icon: "package",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Cash Flow Calculator",
@@ -504,7 +504,7 @@ export const tools: ToolItem[] = [
     category: "Finance",
     href: "/tools/cash-flow-calculator",
     icon: "banknote",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Salary Increment Calculator",
@@ -512,7 +512,7 @@ export const tools: ToolItem[] = [
     category: "Finance",
     href: "/tools/salary-increment-calculator",
     icon: "badge-percent",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "CAGR Calculator",
@@ -520,7 +520,7 @@ export const tools: ToolItem[] = [
     category: "Finance",
     href: "/tools/cagr-calculator",
     icon: "chart-no-axes-combined",
-    status: "coming-soon",
+    status: "live",
   },
 
   // ============================================================
@@ -533,7 +533,7 @@ export const tools: ToolItem[] = [
     category: "SEO",
     href: "/tools/meta-tag-generator",
     icon: "tags",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "UTM Link Builder",
@@ -541,7 +541,7 @@ export const tools: ToolItem[] = [
     category: "SEO",
     href: "/tools/utm-link-builder",
     icon: "link",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Robots.txt Generator",
@@ -549,7 +549,7 @@ export const tools: ToolItem[] = [
     category: "SEO",
     href: "/tools/robots-txt-generator",
     icon: "bot",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "XML Sitemap Generator",
@@ -557,7 +557,7 @@ export const tools: ToolItem[] = [
     category: "SEO",
     href: "/tools/xml-sitemap-generator",
     icon: "network",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Open Graph Preview",
@@ -565,7 +565,7 @@ export const tools: ToolItem[] = [
     category: "SEO",
     href: "/tools/open-graph-preview",
     icon: "share-2",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Keyword Density Checker",
@@ -573,7 +573,7 @@ export const tools: ToolItem[] = [
     category: "SEO",
     href: "/tools/keyword-density-checker",
     icon: "search",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "WhatsApp Link Generator",
@@ -581,7 +581,7 @@ export const tools: ToolItem[] = [
     category: "Marketing",
     href: "/tools/whatsapp-link-generator",
     icon: "message-circle",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "QR Code Generator",
@@ -589,7 +589,7 @@ export const tools: ToolItem[] = [
     category: "Marketing",
     href: "/tools/qr-code-generator",
     icon: "qr-code",
-    status: "coming-soon",
+    status: "live",
   },
 
   // ADDITIONAL SIMPLE TOOLS (PENDING)
@@ -599,7 +599,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/slug-generator",
     icon: "link",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Whitespace Remover",
@@ -607,7 +607,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/whitespace-remover",
     icon: "align-left",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Text Sorter",
@@ -615,7 +615,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/text-sorter",
     icon: "arrow-down-a-z",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Find and Replace",
@@ -623,7 +623,7 @@ export const tools: ToolItem[] = [
     category: "Text",
     href: "/tools/find-and-replace",
     icon: "replace",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "HTML Encoder / Decoder",
@@ -631,7 +631,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/html-encoder-decoder",
     icon: "code-xml",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "JSON to CSV Converter",
@@ -639,7 +639,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/json-to-csv",
     icon: "file-spreadsheet",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "CSV to JSON Converter",
@@ -647,7 +647,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/csv-to-json",
     icon: "braces",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Color Converter",
@@ -655,7 +655,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/color-converter",
     icon: "palette",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Unit Converter",
@@ -663,7 +663,7 @@ export const tools: ToolItem[] = [
     category: "Everyday",
     href: "/tools/unit-converter",
     icon: "ruler",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Time Duration Calculator",
@@ -671,7 +671,7 @@ export const tools: ToolItem[] = [
     category: "Everyday",
     href: "/tools/time-duration-calculator",
     icon: "clock",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Random Number Generator",
@@ -679,7 +679,7 @@ export const tools: ToolItem[] = [
     category: "Everyday",
     href: "/tools/random-number-generator",
     icon: "dices",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Simple Interest Calculator",
@@ -687,7 +687,7 @@ export const tools: ToolItem[] = [
     category: "Finance",
     href: "/tools/simple-interest-calculator",
     icon: "calculator",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Tip Calculator",
@@ -695,7 +695,7 @@ export const tools: ToolItem[] = [
     category: "Finance",
     href: "/tools/tip-calculator",
     icon: "receipt",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Meta Description Length Checker",
@@ -703,7 +703,7 @@ export const tools: ToolItem[] = [
     category: "SEO",
     href: "/tools/meta-length-checker",
     icon: "text-search",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "WhatsApp Message Formatter",
@@ -711,7 +711,7 @@ export const tools: ToolItem[] = [
     category: "Marketing",
     href: "/tools/whatsapp-message-formatter",
     icon: "message-square-text",
-    status: "coming-soon",
+    status: "live",
   },
 
   // ADDITIONAL PENDING TOOLS
@@ -721,7 +721,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/html-to-pdf",
     icon: "file-code",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "PDF Rotate Tool",
@@ -729,7 +729,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/pdf-rotate",
     icon: "rotate-cw",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "PDF Metadata Viewer",
@@ -737,7 +737,7 @@ export const tools: ToolItem[] = [
     category: "Documents",
     href: "/tools/pdf-metadata-viewer",
     icon: "file-search",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Image Color Picker",
@@ -745,7 +745,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/image-color-picker",
     icon: "pipette",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Image Background Color Changer",
@@ -753,7 +753,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/image-background-color-changer",
     icon: "paint-bucket",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Image to Grayscale Converter",
@@ -761,7 +761,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/image-to-grayscale",
     icon: "image",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Image Flipper & Rotator",
@@ -769,7 +769,7 @@ export const tools: ToolItem[] = [
     category: "Images",
     href: "/tools/image-flipper-rotator",
     icon: "rotate-cw",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "CSS Gradient Generator",
@@ -777,7 +777,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/css-gradient-generator",
     icon: "palette",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "CSS Box Shadow Generator",
@@ -785,7 +785,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/css-box-shadow-generator",
     icon: "layers",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Markdown Previewer",
@@ -793,7 +793,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/markdown-previewer",
     icon: "file-text",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "HTML Previewer",
@@ -801,7 +801,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/html-previewer",
     icon: "code",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "JSON Minifier",
@@ -809,7 +809,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/json-minifier",
     icon: "braces",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "CSV Viewer",
@@ -817,7 +817,7 @@ export const tools: ToolItem[] = [
     category: "Developer",
     href: "/tools/csv-viewer",
     icon: "table",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Percentage Difference Calculator",
@@ -825,7 +825,7 @@ export const tools: ToolItem[] = [
     category: "Everyday",
     href: "/tools/percentage-difference-calculator",
     icon: "percent",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Countdown Calculator",
@@ -833,7 +833,7 @@ export const tools: ToolItem[] = [
     category: "Everyday",
     href: "/tools/countdown-calculator",
     icon: "timer",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Business Days Calculator",
@@ -841,7 +841,7 @@ export const tools: ToolItem[] = [
     category: "Everyday",
     href: "/tools/business-days-calculator",
     icon: "calendar-check",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "WhatsApp Message Length Checker",
@@ -849,7 +849,7 @@ export const tools: ToolItem[] = [
     category: "Marketing",
     href: "/tools/whatsapp-message-length-checker",
     icon: "message-circle",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "WhatsApp QR Code Generator",
@@ -857,7 +857,7 @@ export const tools: ToolItem[] = [
     category: "Marketing",
     href: "/tools/whatsapp-qr-code-generator",
     icon: "qr-code",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Email Signature Generator",
@@ -865,7 +865,7 @@ export const tools: ToolItem[] = [
     category: "Marketing",
     href: "/tools/email-signature-generator",
     icon: "mail",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Profit & Loss Statement Generator",
@@ -873,7 +873,7 @@ export const tools: ToolItem[] = [
     category: "Business",
     href: "/tools/profit-loss-statement-generator",
     icon: "chart-column",
-    status: "coming-soon",
+    status: "live",
   },
   {
     name: "Flipkart Shipping Label Cropper",
@@ -889,7 +889,7 @@ export const tools: ToolItem[] = [
     category: "Ecommerce",
     href: "/tools/snapdeal-label-cropper",
     icon: "scan-line",
-    status: "coming-soon",
+    status: "live",
   },
 ];
 

@@ -1,10 +1,62 @@
 "use client";
 
+import SurelySendFooter from "@/components/layout/SurelySendFooter";
+import { DirectoryGuide } from "@/components/public/PublicEditorial";
+import { sortToolsByPriority } from "./tool-priority";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlignLeft,
+  ArrowDownAZ,
+  BadgePercent,
+  Banknote,
+  Binary,
+  Bot,
+  Braces,
+  CalendarCheck,
+  CaseUpper,
+  Clock,
+  Code,
+  CodeXml,
+  Contact,
+  Crop,
+  Dices,
+  FileCode,
+  FileImage,
+  FileSearch,
+  FileSpreadsheet,
+  Fingerprint,
+  GitCompare,
+  Image as ImageIcon,
+  Info,
+  KeyRound,
+  Layers,
+  Link as LinkIcon,
+  ListFilter,
+  ListOrdered,
+  Mail,
+  MessageCircle,
+  MessageSquareText,
+  Minimize,
+  Network,
+  PaintBucket,
+  Palette,
+  Pipette,
+  QrCode,
+  Regex,
+  Replace,
+  RotateCw,
+  Ruler,
+  Share2,
+  Shield,
+  Stamp,
+  Table,
+  TextSearch,
+  Timer,
+  Type as TypeIcon,
+
   Search,
   ArrowRight,
   Calculator,
@@ -38,6 +90,56 @@ import {
 import { categories, tools, type ToolCategory } from "./toolsData";
 
 export const iconMap: Record<string, LucideIcon> = {
+  "align-left": AlignLeft,
+  "arrow-down-a-z": ArrowDownAZ,
+  "badge-percent": BadgePercent,
+  "banknote": Banknote,
+  "binary": Binary,
+  "bot": Bot,
+  "braces": Braces,
+  "calculator": Calculator,
+  "calendar-check": CalendarCheck,
+  "case-upper": CaseUpper,
+  "clock": Clock,
+  "code": Code,
+  "code-xml": CodeXml,
+  "contact": Contact,
+  "crop": Crop,
+  "dices": Dices,
+  "file-code": FileCode,
+  "file-image": FileImage,
+  "file-search": FileSearch,
+  "file-spreadsheet": FileSpreadsheet,
+  "fingerprint": Fingerprint,
+  "git-compare": GitCompare,
+  "image": ImageIcon,
+  "info": Info,
+  "key-round": KeyRound,
+  "layers": Layers,
+  "link": LinkIcon,
+  "list-filter": ListFilter,
+  "list-ordered": ListOrdered,
+  "mail": Mail,
+  "message-circle": MessageCircle,
+  "message-square-text": MessageSquareText,
+  "minimize": Minimize,
+  "network": Network,
+  "paint-bucket": PaintBucket,
+  "palette": Palette,
+  "pipette": Pipette,
+  "qr-code": QrCode,
+  "regex": Regex,
+  "replace": Replace,
+  "rotate-cw": RotateCw,
+  "ruler": Ruler,
+  "share-2": Share2,
+  "shield": Shield,
+  "stamp": Stamp,
+  "table": Table,
+  "text-search": TextSearch,
+  "timer": Timer,
+  "type": TypeIcon,
+
   receipt: Receipt,
   "receipt-text": ReceiptText,
   "file-text": FileText,
@@ -75,9 +177,9 @@ export default function ToolsDirectory() {
   const filteredTools = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return tools.filter((tool) => {
+    return sortToolsByPriority(tools.filter((tool) => {
       const matchesCategory =
-        category === "All Tools" || tool.category === category;
+        tool.status === "live" && (category === "All Tools" || tool.category === category);
 
       const matchesSearch =
         !query ||
@@ -86,7 +188,7 @@ export default function ToolsDirectory() {
           .includes(query);
 
       return matchesCategory && matchesSearch;
-    });
+    }));
   }, [search, category]);
 
   const liveCount = tools.filter((tool) => tool.status === "live").length;
@@ -96,6 +198,7 @@ export default function ToolsDirectory() {
       {/* HEADER - Same as SurelySend homepage */}
       <SurelySendHeader />
 
+      <main>
       {/* HERO */}
 
       <section className="bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-5 py-14 text-center">
@@ -128,7 +231,7 @@ export default function ToolsDirectory() {
           </div>
 
           <p className="mt-4 text-xs text-slate-500">
-            {tools.length} planned tools · {liveCount} available now
+            {liveCount} free tools available now
           </p>
         </div>
       </section>
@@ -137,10 +240,11 @@ export default function ToolsDirectory() {
 
       <section className="mx-auto max-w-7xl px-5 py-8">
         <div className="mb-8 flex flex-wrap gap-2">
-          {categories.map((item) => (
+          {categories.filter(item => item === "All Tools" || tools.some(tool => tool.status === "live" && tool.category === item)).map((item) => (
             <button
               key={item}
               type="button"
+              aria-pressed={category === item}
               onClick={() => setCategory(item)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                 category === item
@@ -244,37 +348,9 @@ export default function ToolsDirectory() {
         )}
       </section>
 
-      {/* SEO CONTENT */}
-
-      <section className="mx-auto max-w-7xl px-5 py-14">
-        <div className="rounded-3xl border border-slate-200 bg-white p-7 sm:p-10">
-          <h2 className="text-2xl font-bold">
-            Free Online Calculators for India
-          </h2>
-
-          <p className="mt-4 leading-7 text-slate-600">
-            Make your daily work easier with our free online tools. Work out GST, check your profits and compare costs. You can also plan your savings, check loan costs and edit files.
-          </p>
-
-          <h3 className="mt-8 text-xl font-bold">Why Use Our Free Tools?</h3>
-
-          <p className="mt-3 leading-7 text-slate-600">
-            Get quick results without using complex spreadsheets. Pick a tool and enter your details. See your results right away. You do not need to sign up.
-          </p>
-
-          <p className="mt-5 text-sm text-slate-500">
-            Our tools give estimates. Check the latest official tax and finance rules before you use the results.
-          </p>
-        </div>
-      </section>
-
-      {/* FOOTER */}
-
-      <footer className="border-t border-slate-200 bg-white py-7 text-center text-sm text-slate-500">
-        <p>
-          © 2026 SurelySend Tools. Free Online Calculators.
-        </p>
-      </footer>
+      <DirectoryGuide />
+      </main>
+      <SurelySendFooter />
     </div>
   );
 }

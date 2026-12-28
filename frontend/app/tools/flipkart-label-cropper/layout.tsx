@@ -1,3 +1,4 @@
+import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -56,7 +57,7 @@ export default function ToolLayout({ children }: { children: ReactNode }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
-      {children}
+      {children}<SurelySendFooter />
     </>
   );
 }

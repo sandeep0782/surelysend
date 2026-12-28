@@ -1,5 +1,6 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import { Calculator, RotateCcw, Wallet, Info } from "lucide-react";
@@ -191,6 +192,9 @@ export default function CtcToInHandCalculator() {
             </div>
           </section>
         </div>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <LiveToolGuide slug="ctc-to-inhand-calculator" />
       </div>
     </main>
   );

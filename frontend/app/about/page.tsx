@@ -19,15 +19,15 @@ import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import SurelySendFooter from "@/components/layout/SurelySendFooter";
 
 export const metadata: Metadata = {
-  title: "About SurelySend - WhatsApp Marketing Platform",
+  title: "About SurelySend | Customer Engagement & Business Tools",
   description:
-    "Learn about SurelySend, a business messaging platform for WhatsApp campaigns, contact management, conversations, and free online business tools.",
+    "Learn about SurelySend’s WhatsApp, email marketing and AI voice capabilities, planned Instagram integration and free online tools.",
   alternates: {
     canonical: "https://surelysend.com/about",
   },
   openGraph: {
-    title: "About SurelySend - WhatsApp Marketing Platform",
-    description: "Discover SurelySend's approach to simpler business messaging, campaign management, and useful online tools.",
+    title: "About SurelySend | Customer Engagement & Business Tools",
+    description: "Discover SurelySend’s approach to multi-channel customer engagement, AI voice calling and useful business tools.",
     url: "https://surelysend.com/about",
     siteName: "SurelySend",
     type: "website",
@@ -44,8 +44,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "About SurelySend - WhatsApp Marketing Platform",
-    description: "Discover SurelySend's approach to simpler business messaging, campaign management, and useful online tools.",
+    title: "About SurelySend | Customer Engagement & Business Tools",
+    description: "Discover SurelySend’s approach to multi-channel customer engagement, AI voice calling and useful business tools.",
     images: [
       {
         url: "https://surelysend.com/surelysend-social.png",
@@ -60,13 +60,13 @@ const capabilities = [
     icon: MessageSquareText,
     title: "Business Messaging",
     description:
-      "Chat with your customers on WhatsApp. Keep your messages in one place.",
+      "Manage WhatsApp messaging and conversations through configured business connections.",
   },
   {
     icon: Send,
     title: "Manage Campaigns",
     description:
-      "Create, send and manage WhatsApp campaigns for your business.",
+      "Prepare WhatsApp and email campaigns, and configure AI voice campaigns for your business.",
   },
   {
     icon: ContactRound,
@@ -78,13 +78,13 @@ const capabilities = [
     icon: BarChart3,
     title: "Campaign Reports",
     description:
-      "Check your campaign results and see available message delivery updates.",
+      "Review the delivery and engagement data available for messages and emails, and voice call outcomes.",
   },
   {
     icon: Workflow,
     title: "Save Time",
     description:
-      "Keep your daily messaging tasks in one place. Spend less time on manual work.",
+      "Use template designs, contact management and configurable voice agents to organise communication tasks.",
   },
   {
     icon: Wrench,
@@ -111,7 +111,7 @@ const principles = [
     number: "03",
     title: "Build responsibly",
     description:
-      "Encourage users to get consent before sending messages. Promote safe access and proper use of our tools.",
+      "Encourage permission-based communication, responsible AI use, appropriate access controls and accurate reporting.",
   },
 ];
 
@@ -147,14 +147,14 @@ export default function AboutPage() {
               </p>
 
               <h1 className="text-4xl font-bold leading-[1.13] tracking-tight sm:text-5xl lg:text-[56px]">
-                Better customer chats.
+                Practical tools for everyday work.
                 <span className="block text-emerald-400">
-                  Less work for your business.
+                  Responsible business communication.
                 </span>
               </h1>
 
               <p className="mt-6 max-w-2xl text-base leading-8 text-white/65">
-                SurelySend helps you reach customers on WhatsApp. Manage campaigns and use free online tools in one place.
+                SurelySend combines free public calculators and utilities with a free signed-in customer engagement workspace for WhatsApp, email marketing and AI voice calling. There is no SurelySend subscription or platform fee; only actual applicable third-party service costs are payable.
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
@@ -191,7 +191,7 @@ export default function AboutPage() {
 
           <div className="space-y-5 text-[15px] leading-8 text-slate-600">
             <p>
-              SurelySend helps businesses manage their WhatsApp messages. You can save contacts, send campaigns and keep track of your messages in one place.
+              SurelySend supports WhatsApp campaigns and conversations, email campaigns and template designs, and AI voice agent and telephone campaign workflows. Businesses can maintain contacts and review channel-specific reports. Live delivery and calling depend on account settings and provider access. Instagram integration is planned, not currently available.
             </p>
 
             <p>
@@ -302,7 +302,7 @@ export default function AboutPage() {
                 </h2>
 
                 <p className="mt-2 text-sm leading-7 text-slate-600">
-                  Get the right consent from people before sending messages. Follow all applicable WhatsApp and Meta rules, as well as privacy and marketing requirements.
+                  Obtain the appropriate permission before sending promotional messages or placing calls. Respect opt-outs, identify the business honestly and review applicable platform, privacy and commercial communication requirements.
                 </p>
               </div>
             </div>
@@ -317,6 +317,18 @@ export default function AboutPage() {
           </div>
         </section>
 
+        <section className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-950">How we approach our tools and guides</h2>
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 p-6"><h3 className="text-lg font-bold">Inputs and assumptions</h3><p className="mt-3 leading-7 text-slate-600">A seller profit estimate depends on the real costs of the order, not just its selling price. A finance calculator depends on the rate, time period and compounding assumptions. We explain these inputs alongside the result so visitors can compare them with their own records.</p></div>
+            <div className="rounded-xl border border-slate-200 p-6"><h3 className="text-lg font-bold">Practical checks and limitations</h3><p className="mt-3 leading-7 text-slate-600">A generated document or shipping label needs to be inspected before use. Worked examples are illustrative, not official rate cards, actual customer results or guarantees of acceptance. The relevant authority, lender or marketplace is the source for current rules.</p></div>
+            <div className="rounded-xl border border-slate-200 p-6"><h3 className="text-lg font-bold">Independent resources</h3><p className="mt-3 leading-7 text-slate-600">The public tools and guides are provided by SurelySend. References to third-party marketplaces and communication platforms describe compatible workflows; they do not imply endorsement or partnership.</p></div>
+            <div className="rounded-xl border border-slate-200 p-6"><h3 className="text-lg font-bold">Corrections and support</h3><p className="mt-3 leading-7 text-slate-600">If a formula, example or file output looks incorrect, <Link href="/contact" className="font-semibold text-emerald-700 underline">contact us</Link> with the tool URL, a non-confidential example and the expected result. Explore our <Link href="/guides" className="font-semibold text-emerald-700 underline">practical guides</Link> to see how multiple tools fit into a workflow.</p></div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 pb-10 sm:px-8"><div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-6"><h2 className="text-xl font-bold text-slate-950">Explore our customer engagement solutions</h2><p className="mt-2 leading-7 text-slate-700">Compare the role of WhatsApp, email and AI voice in a business workflow, and learn what to check before starting a campaign.</p><Link href="/solutions" className="mt-4 inline-flex font-semibold text-emerald-700 underline underline-offset-4">View business solutions</Link></div></section>
+        <section className="mx-auto max-w-6xl px-5 pb-10 sm:px-8"><div className="rounded-2xl border border-slate-200 p-6"><h2 className="text-xl font-bold text-slate-950">Why SurelySend is free</h2><p className="mt-2 leading-7 text-slate-700">We want businesses to use our software without a recurring platform charge. Some connected services charge for delivery, calls or AI usage. You pay only the actual applicable third-party costs, without an additional SurelySend platform fee or markup. <Link href="/pricing" className="font-semibold text-emerald-700 underline underline-offset-4">Learn how pricing works</Link>.</p></div></section>
         {/* Final CTA */}
         <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
           <div className="flex flex-col gap-7 rounded-2xl bg-[#061c17] px-7 py-9 text-white sm:px-10 lg:flex-row lg:items-center lg:justify-between">

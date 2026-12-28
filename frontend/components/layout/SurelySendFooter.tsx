@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BadgeCheck,
   Calculator,
   Headset,
   LockKeyhole,
@@ -13,8 +12,12 @@ const columns = [
   {
     title: "Platform",
     links: [
-      { label: "WhatsApp Marketing", href: "/" },
-      { label: "Features", href: "/#features" },
+      { label: "Business Solutions", href: "/solutions" },
+      { label: "Pricing & Provider Costs", href: "/pricing" },
+      { label: "WhatsApp Marketing", href: "/solutions/whatsapp-marketing" },
+      { label: "Email Marketing", href: "/solutions/email-marketing" },
+      { label: "AI Voice Calling", href: "/solutions/ai-voice-calling" },
+      { label: "Why SurelySend", href: "/#why-surelysend" },
       { label: "How It Works", href: "/#how-it-works" },
       { label: "Get Started", href: "/login" },
     ],
@@ -31,6 +34,7 @@ const columns = [
   {
     title: "Support",
     links: [
+      { label: "Business & Tool Guides", href: "/guides" },
       { label: "Contact Us", href: "/contact" },
       { label: "About Us", href: "/about" },
       { label: "Disclaimer", href: "/disclaimer" },
@@ -55,7 +59,7 @@ const toolLinks = [
 
 export default function SurelySendFooter() {
   return (
-    <footer className="border-t border-emerald-500/20 bg-[#090c0b] text-white">
+    <footer className="border-t border-emerald-500/20 bg-[#090c0b] text-white print:hidden">
       <div className="mx-auto max-w-[1510px] px-5 sm:px-8 lg:px-12">
 
         {/* Top CTA — MYSMME-inspired */}
@@ -80,7 +84,7 @@ export default function SurelySendFooter() {
             </h2>
 
             <p className="mt-3 max-w-xl text-sm leading-6 text-white/60">
-              Manage WhatsApp campaigns, engage customers, and explore
+              Manage WhatsApp and email campaigns, explore AI voice calling, and discover
               free online tools to simplify everyday business tasks.
             </p>
           </div>
@@ -120,19 +124,18 @@ export default function SurelySendFooter() {
             </Link>
 
             <p className="mt-6 max-w-xs text-[13px] leading-7 text-white/60">
-              SurelySend brings WhatsApp marketing, campaign management,
-              and useful online business tools together in one platform.
+              SurelySend brings WhatsApp, email campaigns, AI voice calling and free online tools together. The SurelySend platform is free; only actual applicable third-party service costs are payable.
             </p>
 
             <p className="mt-5 text-xs text-white/70">
-              Ready to connect with customers?
+              Questions or calculation feedback?
             </p>
 
             <Link
-              href="/login"
+              href="/contact"
               className="mt-2 inline-flex items-center gap-2 text-[13px] font-semibold text-emerald-400 transition hover:text-emerald-300"
             >
-              Start with SurelySend
+              Contact support
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -228,7 +231,7 @@ export default function SurelySendFooter() {
           </div>
 
           <span className="text-[11px] text-white/55">
-            WhatsApp Marketing & Business Tools
+            Customer Engagement, AI Voice & Business Tools
           </span>
         </div>
 

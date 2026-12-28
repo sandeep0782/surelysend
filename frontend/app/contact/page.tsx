@@ -17,13 +17,13 @@ import ContactForm from "@/components/contact/ContactForm";
 export const metadata: Metadata = {
   title: "Contact SurelySend - Support & Business Enquiries",
   description:
-    "Contact SurelySend for WhatsApp marketing support, business inquiries, partnerships, technical assistance, and privacy requests.",
+    "Contact SurelySend about WhatsApp marketing, email campaigns, AI voice calling, planned Instagram integration, free tools or privacy requests.",
   alternates: {
     canonical: "https://surelysend.com/contact",
   },
   openGraph: {
     title: "Contact SurelySend - Support & Business Enquiries",
-    description: "Contact SurelySend for WhatsApp marketing support, business inquiries, partnerships, technical assistance, and privacy requests.",
+    description: "Contact SurelySend about WhatsApp marketing, email campaigns, AI voice calling, planned Instagram integration, free tools or privacy requests.",
     url: "https://surelysend.com/contact",
     siteName: "SurelySend",
     type: "website",
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Contact SurelySend - Support & Business Enquiries",
-    description: "Contact SurelySend for WhatsApp marketing support, business inquiries, partnerships, technical assistance, and privacy requests.",
+    description: "Contact SurelySend about WhatsApp marketing, email campaigns, AI voice calling, planned Instagram integration, free tools or privacy requests.",
     images: [
       {
         url: "https://surelysend.com/surelysend-social.png",
@@ -83,7 +83,7 @@ export default function ContactPage() {
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
-              Have a question about SurelySend, WhatsApp marketing,
+              Have a question about SurelySend, WhatsApp, email marketing, AI voice calling,
               our free tools, or a potential partnership?
               We'd be glad to hear from you.
             </p>
@@ -219,6 +219,11 @@ export default function ContactPage() {
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+          <section className="mx-auto mb-6 max-w-5xl rounded-xl border border-emerald-100 bg-emerald-50 p-5 leading-7 text-slate-700">
+            <h2 className="text-lg font-bold text-slate-900">Help us reproduce a problem</h2>
+            <p className="mt-2">For a calculator, send the tool URL, non-confidential inputs, the result shown and the result you expected. For a document tool, include file type, approximate size, browser and a description of the error rather than the original confidential file. For campaign issues, describe the channel, status and feature without sending customer contact lists, OTPs, credentials or private call transcripts. For cost queries, review the <Link href="/pricing" className="font-semibold text-emerald-700 underline">pricing page</Link> and identify the relevant provider or charge.</p>
+            <p className="mt-2">The form opens your email application; you must send the message there. If no email application is configured, write directly to <a href="mailto:info@surelysend.com" className="font-semibold text-emerald-700 underline">info@surelysend.com</a>.</p>
+          </section>
           <ToolSeoContent pageName="SurelySend Support" data={finalToolContent["contact"]} />
         </div>
       </main>

@@ -8,13 +8,13 @@ import SurelySendFooter from "@/components/layout/SurelySendFooter";
 export const metadata: Metadata = {
   title: "Website & Online Tools Disclaimer | SurelySend",
   description:
-    "Read the SurelySend disclaimer covering WhatsApp marketing, free online calculators, third-party services, accuracy, and liability.",
+    "Read the SurelySend disclaimer covering messaging, email marketing, AI voice calling, calculators and third-party service limitations.",
   alternates: {
     canonical: "https://surelysend.com/disclaimer",
   },
   openGraph: {
     title: "Website & Online Tools Disclaimer | SurelySend",
-    description: "Read the SurelySend disclaimer covering WhatsApp marketing, free online calculators, third-party services, accuracy, and liability.",
+    description: "Read the SurelySend disclaimer covering messaging, email marketing, AI voice calling, calculators and third-party service limitations.",
     url: "https://surelysend.com/disclaimer",
     siteName: "SurelySend",
     type: "website",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Website & Online Tools Disclaimer | SurelySend",
-    description: "Read the SurelySend disclaimer covering WhatsApp marketing, free online calculators, third-party services, accuracy, and liability.",
+    description: "Read the SurelySend disclaimer covering messaging, email marketing, AI voice calling, calculators and third-party service limitations.",
     images: [
       {
         url: "https://surelysend.com/surelysend-social.png",
@@ -53,10 +53,10 @@ const sections = [
   },
   {
     id: "whatsapp-messaging",
-    title: "WhatsApp Messaging Services",
+    title: "Customer Communication Services",
     paragraphs: [
-      "Our tools help you send business messages, manage contacts and run WhatsApp campaigns. These tools may rely on other platforms, such as WhatsApp and Meta.",
-      "You must get the required consent from the people you message. You must follow all laws and messaging rules that apply. Other service providers may change or limit their services without our involvement.",
+      "Our tools help manage WhatsApp, email and AI voice campaign workflows. They may rely on third-party messaging, email, AI and telephone services. Availability, delivery and live calling depend on the connected providers and account settings. SurelySend charges no platform fee, but connected providers may charge for their services. Actual applicable third-party costs may be payable.",
+      "You must have the appropriate permission to contact recipients and follow applicable channel requirements. Provider reports may be delayed or incomplete. AI-generated responses, transcripts and conversation outcomes may contain errors; review them before relying on them.",
     ],
   },
   {
@@ -65,6 +65,7 @@ const sections = [
     paragraphs: [
       "Our free tools help with daily tasks and offer general guidance. Results depend on the data you enter, the assumptions we use and how each tool works.",
       "All calculator results are estimates. They are not expert advice on money, tax, law or other matters. Check the results yourself when accuracy matters.",
+      "Worked examples use illustrative inputs, not current marketplace fee schedules, guaranteed investment returns or loan offers. Check applicable official rules and your actual agreements. For generated files, verify page count, dimensions, legibility and content before submission, printing or dispatch.",
     ],
   },
   {
@@ -123,7 +124,7 @@ export default function DisclaimerPage() {
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
-              Read this before you use our WhatsApp tools, free calculators or other services.
+              Read this before using our communication platform, AI voice features, free calculators or other services.
             </p>
           </header>
 

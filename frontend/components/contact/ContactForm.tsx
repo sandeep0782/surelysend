@@ -18,7 +18,7 @@ export default function ContactForm() {
       `Subject: ${subject}`,
       "",
       message,
-    ].join("\\n");
+    ].join("\n");
 
     const mailto = `mailto:info@surelysend.com?subject=${encodeURIComponent(
       `[SurelySend] ${subject}`
@@ -82,7 +82,12 @@ export default function ContactForm() {
         >
           <option>General Inquiry</option>
           <option>WhatsApp Marketing</option>
+          <option>Email Marketing</option>
+          <option>AI Voice Calling</option>
+          <option>Instagram Integration (planned)</option>
           <option>Technical Support</option>
+          <option>Tool Calculation or Output Error</option>
+          <option>Content Correction or Accessibility</option>
           <option>Business Partnership</option>
           <option>Privacy Request</option>
           <option>Other</option>

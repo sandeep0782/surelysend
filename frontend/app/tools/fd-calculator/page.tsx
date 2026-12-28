@@ -1,9 +1,8 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
-import ToolSeoContent from "@/components/tools/tool-seo-content";
-import { financeToolContentBatch2 } from "@/lib/tool-seo-data";
 import { Calculator, RotateCcw, TrendingUp } from "lucide-react";
 
 type Frequency = 1 | 2 | 4 | 12;
@@ -296,7 +295,7 @@ export default function FDCalculatorPage() {
         </p>
       </div>
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
-        <ToolSeoContent pageName="FD Calculator" data={financeToolContentBatch2["fd-calculator"]} />
+        <LiveToolGuide slug="fd-calculator" />
       </div>
     </main>
   );

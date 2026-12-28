@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "SIP Calculator India - Mutual Fund SIP Returns | SurelySend",
-  description: "Estimate potential SIP investment growth using monthly contribution, investment period and expected annual return.",
+  title: "SIP Calculator India – Step-up SIP & Goal Planner | SurelySend",
+  description: "Estimate monthly SIP growth, compare step-up investments, plan an inflation-adjusted goal and download monthly projections in INR.",
   alternates: {
     canonical: "https://surelysend.com/tools/sip-calculator",
   },
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "SIP Calculator India - Mutual Fund SIP Returns | SurelySend",
-    description: "Estimate potential SIP investment growth using monthly contribution, investment period and expected annual return.",
+    title: "SIP Calculator India – Step-up SIP & Goal Planner | SurelySend",
+    description: "Estimate monthly SIP growth, compare step-up investments, plan an inflation-adjusted goal and download monthly projections in INR.",
     url: "https://surelysend.com/tools/sip-calculator",
     siteName: "SurelySend",
     type: "website",
@@ -30,8 +30,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SIP Calculator India - Mutual Fund SIP Returns | SurelySend",
-    description: "Estimate potential SIP investment growth using monthly contribution, investment period and expected annual return.",
+    title: "SIP Calculator India – Step-up SIP & Goal Planner | SurelySend",
+    description: "Estimate monthly SIP growth, compare step-up investments, plan an inflation-adjusted goal and download monthly projections in INR.",
     images: [
       {
         url: "https://surelysend.com/surelysend-social.png",

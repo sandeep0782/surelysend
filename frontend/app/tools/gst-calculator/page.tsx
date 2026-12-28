@@ -1,11 +1,9 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
-import ToolSeoContent from "@/components/tools/tool-seo-content";
-import { gstCalculatorContent } from "@/lib/tool-seo-data";
-
-const GST_RATES = [0, 5, 12, 18, 28];
+const GST_RATES = [0, 5, 12, 18, 28, 40];
 
 export default function GSTCalculator() {
   const [amount, setAmount] = useState("1000");
@@ -82,6 +80,11 @@ export default function GSTCalculator() {
                 </button>
               ))}
             </div>
+            <label htmlFor="verified-gst-rate" className="mt-3 block text-sm font-medium">GST rate (%) — editable</label>
+            <input id="verified-gst-rate" type="number" min="0" max="100" step="any"
+              value={gstRate} onChange={(e) => setGstRate(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+              className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-emerald-500" />
+            <p className="mt-1 text-xs text-slate-500">Enter the verified applicable rate. Presets are examples, including historical rates; not a product tariff.</p>
           </div>
 
           <div>
@@ -155,7 +158,7 @@ export default function GSTCalculator() {
         </button>
       </div>
 
-      <ToolSeoContent pageName="GST Calculator" data={gstCalculatorContent} />
+      <LiveToolGuide slug="gst-calculator" />
 
       </main>
     </>

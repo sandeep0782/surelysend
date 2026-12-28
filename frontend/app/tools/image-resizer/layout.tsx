@@ -1,3 +1,4 @@
+import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -46,5 +47,5 @@ export default function ToolLayout({
 }: {
   children: ReactNode;
 }) {
-  return children;
+  return <>{children}<SurelySendFooter /></>;
 }

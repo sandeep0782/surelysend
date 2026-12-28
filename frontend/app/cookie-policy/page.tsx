@@ -235,7 +235,7 @@ export default function CookiePolicyPage() {
                 </p>
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  Ad services such as Google AdSense may also use cookies or similar tools. Their use depends on service settings and applicable consent rules. These providers have their own privacy and cookie policies.
+                  If advertising is enabled, Google AdSense and its advertising partners may use cookies, web beacons, IP addresses or similar identifiers to deliver and measure ads and, where permitted, personalise them. Third-party providers have their own privacy and cookie policies.
                 </p>
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
@@ -247,7 +247,7 @@ export default function CookiePolicyPage() {
                     className="font-medium text-emerald-700 underline underline-offset-4 hover:text-emerald-900"
                   >
                     Google's cookie information
-                  </a>.
+                  </a> and{" "}<a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-700 underline">My Ad Center</a>.
                 </p>
               </section>
 
@@ -262,7 +262,7 @@ export default function CookiePolicyPage() {
                 </p>
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  Blocking essential cookies may affect your login or other site features. Browser settings may not stop all forms of data collection.
+                  Blocking essential cookies may affect your login or other site features. Browser settings may not stop all forms of data collection. If an advertising consent interface is available for your visit, use it to review or change applicable consent choices. You can also manage Google ad preferences in My Ad Center.
                 </p>
               </section>
 

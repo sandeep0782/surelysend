@@ -1,9 +1,10 @@
+import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "HRA Calculator India - House Rent Allowance | SurelySend",
-  description: "Estimate eligible HRA exemption using salary, house rent allowance, rent paid and applicable conditions.",
+  title: "HRA Calculator India – 2026 Rules & Earlier HRA Exemption | SurelySend",
+  description: "Estimate HRA exemption from basic salary, eligible DA, rent, tax regime and the 2026 eight-city or earlier four-city rule.",
   alternates: {
     canonical: "https://surelysend.com/tools/hra-calculator",
   },
@@ -12,8 +13,8 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "HRA Calculator India - House Rent Allowance | SurelySend",
-    description: "Estimate eligible HRA exemption using salary, house rent allowance, rent paid and applicable conditions.",
+    title: "HRA Calculator India – 2026 Rules & Earlier HRA Exemption | SurelySend",
+    description: "Estimate HRA exemption from basic salary, eligible DA, rent, tax regime and the 2026 eight-city or earlier four-city rule.",
     url: "https://surelysend.com/tools/hra-calculator",
     siteName: "SurelySend",
     type: "website",
@@ -30,8 +31,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "HRA Calculator India - House Rent Allowance | SurelySend",
-    description: "Estimate eligible HRA exemption using salary, house rent allowance, rent paid and applicable conditions.",
+    title: "HRA Calculator India – 2026 Rules & Earlier HRA Exemption | SurelySend",
+    description: "Estimate HRA exemption from basic salary, eligible DA, rent, tax regime and the 2026 eight-city or earlier four-city rule.",
     images: [
       {
         url: "https://surelysend.com/surelysend-social.png",
@@ -46,5 +47,5 @@ export default function ToolLayout({
 }: {
   children: ReactNode;
 }) {
-  return children;
+  return <>{children}<SurelySendFooter /></>;
 }

@@ -8,13 +8,13 @@ import SurelySendFooter from "@/components/layout/SurelySendFooter";
 export const metadata: Metadata = {
   title: "Terms & Conditions | SurelySend",
   description:
-    "Read SurelySend's Terms and Conditions for WhatsApp marketing, user accounts, campaigns, free online tools, acceptable use, and service limitations.",
+    "Read SurelySend's Terms and Conditions for WhatsApp, email marketing, AI voice campaigns, accounts, free tools and service limitations.",
   alternates: {
     canonical: "https://surelysend.com/terms-and-conditions",
   },
   openGraph: {
     title: "Terms & Conditions | SurelySend",
-    description: "Read SurelySend's Terms and Conditions for WhatsApp marketing, user accounts, campaigns, free online tools, acceptable use, and service limitations.",
+    description: "Read SurelySend's Terms and Conditions for WhatsApp, email marketing, AI voice campaigns, accounts, free tools and service limitations.",
     url: "https://surelysend.com/terms-and-conditions",
     siteName: "SurelySend",
     type: "website",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Terms & Conditions | SurelySend",
-    description: "Read SurelySend's Terms and Conditions for WhatsApp marketing, user accounts, campaigns, free online tools, acceptable use, and service limitations.",
+    description: "Read SurelySend's Terms and Conditions for WhatsApp, email marketing, AI voice campaigns, accounts, free tools and service limitations.",
     images: [
       {
         url: "https://surelysend.com/surelysend-social.png",
@@ -55,8 +55,17 @@ const sections = [
     id: "services",
     title: "Our Services",
     paragraphs: [
-      "SurelySend helps firms manage WhatsApp messages, contacts and campaigns. We also offer free online tools and calculators.",
+      "SurelySend helps firms manage WhatsApp, email and AI voice campaign workflows, contacts and reports. Live use depends on authorised provider setup and account permissions. We also offer free online tools and calculators.",
       "We may change our features, limits, service access and how our tools work as we develop the site. Some tools may rely on other service providers.",
+    ],
+  },
+  {
+    id: "pricing-and-third-party-costs",
+    title: "Free Platform & Third-Party Costs",
+    paragraphs: [
+      "SurelySend does not charge a subscription, platform or campaign management fee for using its own software features and public tools. Where a connected third-party service requires payment, users are responsible for the actual applicable third-party service cost.",
+      "When SurelySend collects a payment for a third-party service, the amount is limited to the actual applicable third-party charge, with no additional SurelySend markup. Third-party cost levels and availability depend on the relevant provider, service and usage. Some usage may be covered by a provider’s free allowance.",
+      "Review applicable provider terms and charges before enabling live usage. A free SurelySend account does not imply unlimited free third-party messages, email delivery, AI processing or phone calls. Refer to the Pricing page for the distinction between platform and provider charges.",
     ],
   },
   {
@@ -69,10 +78,19 @@ const sections = [
   },
   {
     id: "messaging",
-    title: "WhatsApp Messaging & Consent",
+    title: "Customer Communication & Consent",
     paragraphs: [
-      "You must get the required consent from people before you send them messages. Follow all laws that apply, including rules on privacy, marketing and spam.",
+      "You must have the appropriate permission before sending messages or emails or placing calls. Follow applicable privacy, marketing, anti-spam and commercial communication requirements.",
       "You must follow the WhatsApp and Meta rules that apply to you. These cover message templates, opt-outs, allowed content and business messages. We cannot promise that messages will reach their target. We cannot promise template approval or continued access to third-party messaging services.",
+    ],
+  },
+  {
+    id: "email-and-voice",
+    title: "Email Marketing and AI Voice Campaigns",
+    paragraphs: [
+      "Use authorised senders and recipient lists, accurate sender identification and appropriate opt-out handling. Do not send unsolicited promotional communications or bypass provider restrictions.",
+      "For automated calls, use a clear purpose and accurate business identity. Follow applicable permissions, calling restrictions and recording or transcription disclosure requirements. Do not use voice agents to impersonate real people, mislead recipients or request confidential credentials.",
+      "AI-generated responses and conversation summaries may contain errors. Review agent instructions and test with authorised participants before enabling live calls. Use human review when important decisions depend on an AI output.",
     ],
   },
   {
@@ -97,6 +115,7 @@ const sections = [
     paragraphs: [
       "Our free tools and calculators offer general information and help with daily tasks. Results may depend on the data you enter, the assumptions used and how each tool works.",
       "You should check key results yourself. These tools do not replace expert advice on money, tax, law or other matters.",
+      "Only process files you are authorised to use. Keep the originals and inspect exports for missing pages, altered dimensions, unreadable text, incorrect values or damaged barcodes before relying on them. The public tools are independent utilities and do not imply endorsement by third-party platforms.",
     ],
   },
   {
@@ -189,7 +208,7 @@ export default function TermsAndConditionsPage() {
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
-              Read these terms before you use SurelySend, our WhatsApp tools or our free online tools.
+              Read these terms before using SurelySend’s WhatsApp, email marketing, AI voice or public online tools.
             </p>
           </header>
 

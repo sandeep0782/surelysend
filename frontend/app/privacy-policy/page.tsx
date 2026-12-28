@@ -8,13 +8,13 @@ import SurelySendFooter from "@/components/layout/SurelySendFooter";
 export const metadata: Metadata = {
   title: "Privacy Policy & Data Protection | SurelySend",
   description:
-    "Learn how SurelySend handles personal information, WhatsApp messaging data, contacts, campaigns, cookies, analytics, and privacy rights.",
+    "Learn how SurelySend approaches contact, WhatsApp, email and AI voice campaign data, public tools, cookies and privacy requests.",
   alternates: {
     canonical: "https://surelysend.com/privacy-policy",
   },
   openGraph: {
     title: "Privacy Policy & Data Protection | SurelySend",
-    description: "Learn how SurelySend handles personal information, WhatsApp messaging data, contacts, campaigns, cookies, analytics, and privacy rights.",
+    description: "Learn how SurelySend approaches contact, WhatsApp, email and AI voice campaign data, public tools, cookies and privacy requests.",
     url: "https://surelysend.com/privacy-policy",
     siteName: "SurelySend",
     type: "website",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Privacy Policy & Data Protection | SurelySend",
-    description: "Learn how SurelySend handles personal information, WhatsApp messaging data, contacts, campaigns, cookies, analytics, and privacy rights.",
+    description: "Learn how SurelySend approaches contact, WhatsApp, email and AI voice campaign data, public tools, cookies and privacy requests.",
     images: [
       {
         url: "https://surelysend.com/surelysend-social.png",
@@ -48,7 +48,7 @@ const sections = [
     title: "Introduction",
     paragraphs: [
       "SurelySend respects your privacy when you visit our website or use our services. This policy explains what information we may collect, how we may use it and what choices you have.",
-      "This policy covers surelysend.com, our business messaging features, campaign tools and free online tools, unless a separate privacy notice applies.",
+      "This policy covers surelysend.com, our WhatsApp, email and AI voice campaign features and free online tools, unless a separate privacy notice applies.",
     ],
   },
   {
@@ -64,8 +64,16 @@ const sections = [
     id: "how-we-use-information",
     title: "How We Use Information",
     paragraphs: [
-      "We may use information to provide and maintain our services, verify users and keep the platform safe. We may also use it to manage business messages, process campaigns and provide customer support.",
+      "We may use information to provide and maintain our services, verify users and keep the platform safe. We may also use it to manage messages, email campaigns, voice calls, conversation analysis, reports and customer support.",
       "We may use relevant information to find and fix errors, improve performance, prevent misuse and meet legal duties. When analytics tools are enabled, we may also use it to understand how people use our website.",
+    ],
+  },
+  {
+    id: "public-tools",
+    title: "Public Calculators and File Utilities",
+    paragraphs: [
+      "Many public tools perform calculations or process selected PDF and image files in your browser. This does not prevent ordinary website requests or technical data collection by the site or enabled services.",
+      "The contact form prepares an email in your email application instead of automatically submitting a support ticket. If you send that email, its content and reply address are used to respond. Avoid sending passwords, private documents or other people's personal information in an initial support request.",
     ],
   },
   {
@@ -75,6 +83,23 @@ const sections = [
       "SurelySend offers tools that support business messaging through WhatsApp integrations. Businesses must have the right authorization and recipient consent before they upload contacts or send messages.",
       "We may process messaging data to support message delivery, chat history, campaign reports, opt-out requests and related features. Applicable WhatsApp and Meta policies may also govern the use of these tools.",
       "Businesses should avoid uploading sensitive personal information unless it is needed, authorized and protected by suitable safeguards.",
+    ],
+  },
+  {
+    id: "email-campaigns",
+    title: "Email Campaign Data",
+    paragraphs: [
+      "When an organisation configures and uses email marketing, information may include sender details, recipient addresses, templates, campaign content, run records and delivery or engagement events returned by connected email services. Reports may reflect opens, clicks, replies or bounces where supported.",
+      "Organisations must ensure they have appropriate authority to use recipient information and honour applicable opt-out requests. Avoid including sensitive information in email templates or campaign lists unless necessary and properly authorised.",
+    ],
+  },
+  {
+    id: "voice-campaigns",
+    title: "AI Voice and Telephone Campaign Data",
+    paragraphs: [
+      "When voice features are used, information may include phone numbers, agent configuration, call status, time and duration, conversation content, speech or audio processed by a connected provider, transcripts, and generated summaries or outcomes where enabled.",
+      "Depending on configuration, connected AI and telephony services may process conversation information to deliver the call or analyse it. Users should disclose the automated nature of calls and any applicable recording or transcription practices, obtain necessary permissions and avoid collecting unnecessary sensitive information.",
+      "AI-generated summaries and outcomes can be incomplete or inaccurate. Review them against authorised source records before making decisions about a person. Planned Instagram integration is not described as an active data-processing channel; relevant notices should be updated before it is introduced.",
     ],
   },
   {
@@ -91,14 +116,15 @@ const sections = [
     paragraphs: [
       "When enabled, analytics tools may help us see how people use our website. They may also help us find ways to improve our content and site performance.",
       "SurelySend may show ads through providers such as Google AdSense. These services may use cookies or similar identifiers to show ads, measure results and tailor ads to users. Their use depends on applicable consent rules and provider settings.",
-      "Third-party ad providers may process information under their own privacy policies.",
+      "If Google advertising is enabled, Google and other advertising partners may use cookies, web beacons, IP addresses and other identifiers to serve and measure ads. Google may use advertising cookies to personalise ads based on visits to this and other sites, subject to consent and applicable settings.",
+      "You can manage personalised advertising through Google's ad settings. Where required, an appropriate consent mechanism must be used before relevant advertising storage or processing. Third-party providers handle information under their own policies.",
     ],
   },
   {
     id: "sharing",
     title: "Information Sharing",
     paragraphs: [
-      "We may share information with service providers when reasonably necessary to run our platform. These may include web hosting, messaging, technical services, analytics and support providers.",
+      "We may share information with service providers when reasonably necessary to run our platform. These may include web hosting, messaging, email delivery, telephony, AI processing, technical services, analytics and support providers.",
       "We may also share information when required by applicable law or lawful requests. We may share it when reasonably necessary to protect rights, security and the proper operation of our services.",
       "We do not treat business contact details as publicly available simply because someone uploads them to our platform.",
     ],
@@ -258,6 +284,12 @@ export default function PrivacyPolicyPage() {
                         ))}
                       </div>
 
+                      {section.id === "analytics-advertising" && (
+                        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-slate-600">
+                          <li><a className="font-medium text-emerald-700 underline" href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses information from sites or apps that use its services</a></li>
+                          <li><a className="font-medium text-emerald-700 underline" href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer">Google personalised advertising settings</a></li>
+                        </ul>
+                      )}
                       {section.id === "cookies" && (
                         <Link
                           href="/cookie-policy"

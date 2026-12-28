@@ -1,9 +1,8 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useEffect, useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
-import ToolSeoContent from "@/components/tools/tool-seo-content";
-import { financeToolContentBatch2 } from "@/lib/tool-seo-data";
 import { Plus, Trash2, Printer, RotateCcw, FileText } from "lucide-react";
 
 type InvoiceItem = {
@@ -15,7 +14,7 @@ type InvoiceItem = {
   gstRate: number;
 };
 
-const GST_RATES = [0, 5, 12, 18, 28];
+const GST_RATES = [0, 5, 12, 18, 28, 40];
 
 const initialItems: InvoiceItem[] = [
   {
@@ -433,23 +432,9 @@ export default function GSTInvoiceGenerator() {
 
                       <div>
                         <label className={labelClass}>GST Rate</label>
-                        <select
-                          className={inputClass}
-                          value={item.gstRate}
-                          onChange={(e) =>
-                            updateItem(
-                              item.id,
-                              "gstRate",
-                              Number(e.target.value),
-                            )
-                          }
-                        >
-                          {GST_RATES.map((rate) => (
-                            <option key={rate} value={rate}>
-                              {rate}%
-                            </option>
-                          ))}
-                        </select>
+                        <input type="number" min="0" max="100" step="any" list="gst-rate-presets" aria-label="Verified GST rate (%)"
+                          className={inputClass} value={item.gstRate}
+                          onChange={(e) => updateItem(item.id, "gstRate", Math.min(100, Math.max(0, Number(e.target.value) || 0)))} />
                       </div>
 
                       <div className="sm:col-span-2 flex justify-between border-t border-slate-100 pt-3 text-sm">
@@ -642,8 +627,9 @@ export default function GSTInvoiceGenerator() {
         }
       `}</style>
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
-        <ToolSeoContent pageName="GST Invoice Generator" data={financeToolContentBatch2["gst-invoice-generator"]} />
+        <LiveToolGuide slug="gst-invoice-generator" />
       </div>
+      <datalist id="gst-rate-presets">{GST_RATES.map(rate => <option key={rate} value={rate} />)}</datalist>
     </main>
   );
 }

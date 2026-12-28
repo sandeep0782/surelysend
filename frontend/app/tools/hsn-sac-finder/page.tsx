@@ -1,5 +1,6 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
@@ -132,6 +133,9 @@ export default function HSNSACFinder() {
           <p><strong>HSN</strong> is used to classify goods. <strong>SAC</strong> is used to classify services. The appropriate detailed code depends on the specific product or service; the same broad heading may cover multiple classifications.</p>
           <p className="mt-3">For official verification, see the <a className="font-semibold text-emerald-700 underline" href="https://www.gst.gov.in/" target="_blank" rel="noreferrer">GST Portal</a> and <a className="font-semibold text-emerald-700 underline" href="https://cbic-gst.gov.in/" target="_blank" rel="noreferrer">CBIC GST resources</a>.</p>
         </section>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <LiveToolGuide slug="hsn-sac-finder" />
       </div>
     </main>
   );

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "WhatsApp Marketing & Automation Software | SurelySend",
+  title: "Free WhatsApp, Email & AI Voice Platform | SurelySend",
   description:
-    "Manage WhatsApp marketing campaigns, customer contacts, approved message templates and delivery reports with SurelySend.",
+    "Free customer engagement platform for WhatsApp, email and AI voice campaigns. Pay only applicable third-party service costs. Explore free online business tools.",
   alternates: {
     canonical: "https://surelysend.com/",
   },
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "WhatsApp Marketing & Automation Software | SurelySend",
-    description: "Connect with customers, manage WhatsApp campaigns and track message delivery in one platform.",
+    title: "Free WhatsApp, Email & AI Voice Platform | SurelySend",
+    description: "Use SurelySend for WhatsApp, email and AI voice campaigns without a platform subscription. Applicable third-party service charges still apply.",
     url: "https://surelysend.com/",
     siteName: "SurelySend",
     type: "website",
@@ -30,8 +30,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "WhatsApp Marketing & Automation Software | SurelySend",
-    description: "Manage WhatsApp campaigns, contacts, templates and delivery reports.",
+    title: "Free WhatsApp, Email & AI Voice Platform | SurelySend",
+    description: "Free WhatsApp, email and AI voice campaign software. Pay only applicable third-party costs.",
     images: [
       {
         url: "https://surelysend.com/surelysend-social.png",
@@ -45,6 +45,8 @@ import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import Link from "next/link";
 import HomeTools from "@/components/tools/HomeTools";
+import { HomeUseCases, HomeQuestions, GuidePreview } from "@/components/public/PublicEditorial";
+import { ChannelOverview } from "@/components/public/ChannelOverview";
 
 const features = [
   {
@@ -57,19 +59,19 @@ const features = [
     icon: "▤",
     title: "Message Templates",
     description:
-      "Use approved WhatsApp templates to send clear messages to your customers.",
+      "Prepare approved WhatsApp templates and email designs with relevant content for each audience.",
   },
   {
     icon: "↗",
     title: "Manage Campaigns",
     description:
-      "Create and send WhatsApp campaigns. Manage them from one dashboard.",
+      "Create WhatsApp, email and AI voice campaigns with channel-specific sender or agent settings.",
   },
   {
     icon: "◷",
     title: "Delivery Tracking",
     description:
-      "See which messages were sent, read or delivered. Check which ones failed using WhatsApp updates.",
+      "Review channel-specific reports, delivery events and call outcomes where available.",
   },
   {
     icon: "♧",
@@ -88,19 +90,19 @@ const features = [
 const steps = [
   {
     number: "01",
-    title: "Connect WhatsApp",
-    description: "Set up your WhatsApp Business Cloud API account.",
+    title: "Configure your channel",
+    description: "Link an authorised WhatsApp sender, configure an email sender or connect a voice provider and AI agent. Live use requires the relevant setup.",
   },
   {
     number: "02",
     title: "Add your contacts",
     description:
-      "Add contacts who agreed to get your messages. Choose an approved template.",
+      "Select contacts with appropriate permission for the intended channel and purpose. Review the message, email design or agent conversation.",
   },
   {
     number: "03",
     title: "Launch & track",
-    description: "Send your campaign and check its delivery status.",
+    description: "Test with authorised recipients, check execution mode, then launch and review delivery or call reports. Respect opt-outs and investigate failures before retrying.",
   },
 ];
 
@@ -113,7 +115,7 @@ const structuredData = {
       name: "SurelySend",
       url: "https://surelysend.com/",
       description:
-        "WhatsApp marketing and campaign management platform for businesses.",
+        "Free multi-channel customer engagement software for WhatsApp, email and AI voice calling, with applicable third-party service costs paid separately.",
     },
     {
       "@type": "WebSite",
@@ -121,7 +123,7 @@ const structuredData = {
       name: "SurelySend",
       url: "https://surelysend.com/",
       description:
-        "WhatsApp campaign management platform and free online business, finance and productivity tools.",
+        "Free customer engagement and AI voice platform, responsible communication workflows and free online tools; applicable third-party service costs may apply.",
       publisher: {
         "@id": "https://surelysend.com/#organization",
       },
@@ -153,37 +155,38 @@ export default function Home() {
             <div>
               <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold tracking-wide text-emerald-700 shadow-sm">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                WHATSAPP BUSINESS MESSAGING PLATFORM
+                FREE CUSTOMER ENGAGEMENT PLATFORM
               </div>
 
-              <h1 className="max-w-2xl text-5xl font-extrabold leading-[1.12] tracking-tight text-slate-950 sm:text-6xl">
-                Send WhatsApp Messages.
-                <span className="block text-emerald-500">Simply.</span>
+              <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.12] tracking-tight text-slate-950 sm:text-5xl">
+                Customer engagement, marketing
+                <span className="block text-emerald-600">& AI automation — free.</span>
               </h1>
 
               <p className="mt-7 max-w-xl text-lg leading-8 text-slate-600">
-                Reach your customers on WhatsApp. Add contacts, send campaigns and track your messages. Do it all in one place.
+                Manage WhatsApp and email campaigns, configure AI voice agents and review campaign reports without a SurelySend subscription or platform fee. Explore 104 free calculators and business utilities. Pay only the actual applicable third-party service costs. Instagram integration is planned.
               </p>
 
               <div className="mt-9 flex flex-wrap gap-4">
                 <Link
-                  href="/login"
+                  href="/solutions"
                   className="inline-flex items-center justify-center rounded-full bg-emerald-500 px-8 py-4 text-sm font-bold text-white shadow-xl shadow-emerald-500/20 transition hover:bg-emerald-600"
                 >
-                  Get Started <span className="ml-3">→</span>
+                  Explore business solutions <span className="ml-3">→</span>
                 </Link>
-                <a
-                  href="#how-it-works"
+                <Link
+                  href="/tools"
                   className="inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-8 py-4 text-sm font-bold text-slate-800 transition hover:border-emerald-300 hover:text-emerald-600"
                 >
-                  See How It Works
-                </a>
+                  Explore free tools
+                </Link>
               </div>
 
-              <div className="mt-10 flex flex-wrap gap-5 text-sm text-slate-600">
-                <span>✓ Easy campaign setup</span>
-                <span>✓ Official WhatsApp Cloud API</span>
-                <span>✓ Delivery reporting</span>
+              <p className="mt-5 text-sm leading-6 text-slate-600">Third-party messaging, email, AI or telephone services may carry charges. <Link href="/pricing" className="font-semibold text-emerald-700 underline underline-offset-4">How pricing works</Link>.</p>
+              <div className="mt-6 flex flex-wrap gap-5 text-sm text-slate-600">
+                <span>✓ ₹0 platform fee</span>
+                <span>✓ No SurelySend subscription fee</span>
+                <span>✓ Actual provider costs only</span>
               </div>
             </div>
 
@@ -291,7 +294,11 @@ export default function Home() {
           </div>
         </section>
 
+        <ChannelOverview />
         <HomeTools />
+        <HomeUseCases />
+        <GuidePreview />
+
 
         {/* Features */}
         <section id="features" className="scroll-mt-24 py-24">
@@ -301,10 +308,10 @@ export default function Home() {
                 Everything in one place
               </p>
               <h2 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">
-                Useful features. Easy to use.
+                Manage contacts, campaigns and results
               </h2>
               <p className="mt-5 text-lg text-slate-500">
-                Find the tools you need to send and manage WhatsApp messages for your business.
+                The signed-in workspace separates business communication from public calculators. Organise consented audiences, prepare WhatsApp and email templates, configure AI voice agents and review the channel-specific results.
               </p>
             </div>
 
@@ -338,7 +345,7 @@ export default function Home() {
                 Start in three simple steps
               </h2>
               <p className="mt-5 text-lg text-slate-500">
-                Set up your account and start sending messages in three easy steps.
+                Choose a communication channel that fits the customer’s request. Configure the necessary permissions and provider, then review the recipient list and a test result.
               </p>
             </div>
 
@@ -371,10 +378,10 @@ export default function Home() {
               <h2 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
                 Less work.
                 <br />
-                Better customer chats.
+                Better customer engagement.
               </h2>
               <p className="mt-6 text-lg leading-8 text-slate-500">
-                Share news, send offers and stay in touch with your customers. SurelySend helps you manage all your messages in one place.
+                Use separate workflows for consented promotions, order updates, customer questions and voice follow-ups. Review available reports and conversation outcomes rather than assuming that a sent message or answered call means a successful sale.
               </p>
               <Link
                 href="/login"
@@ -389,22 +396,22 @@ export default function Home() {
                 [
                   "✓",
                   "Easy to manage",
-                  "An easy-to-use dashboard for your daily messages.",
+                  "A workspace for messaging, email and voice campaign tasks.",
                 ],
                 [
                   "✓",
                   "Keep campaigns in order",
-                  "Keep contacts, templates, and campaigns together.",
+                  "Manage audiences, templates, voice agents and campaign records.",
                 ],
                 [
                   "✓",
                   "Clear reporting",
-                  "Check delivery updates when WhatsApp sends them.",
+                  "Review the delivery and call information provided by connected services.",
                 ],
                 [
                   "✓",
                   "Business-ready",
-                  "Built around the official WhatsApp Business Platform.",
+                  "Connect authorised providers and review channel-specific permissions before live use.",
                 ],
               ].map(([icon, title, description]) => (
                 <div
@@ -426,15 +433,17 @@ export default function Home() {
           </div>
         </section>
 
+        <HomeQuestions />
+
         {/* CTA */}
         <section className="px-5 pb-24 sm:px-8">
           <div className="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-slate-950 px-7 py-16 text-center text-white sm:px-12">
             <div className="mx-auto max-w-2xl">
               <h2 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
-                Ready to reach your customers on WhatsApp?
+                Ready to improve your customer engagement?
               </h2>
               <p className="mt-6 text-lg leading-8 text-slate-300">
-                Manage your contacts and campaigns in one place. Track your messages with ease.
+                Use SurelySend without a platform subscription. Configure the channels you need and check their applicable third-party service costs before launching a campaign.
               </p>
               <Link
                 href="/login"
@@ -448,23 +457,6 @@ export default function Home() {
       </main>
       <SurelySendFooter />
 
-      {/* Footer */}
-      <footer className="border-t border-slate-100 bg-white py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-5 text-center sm:flex-row sm:px-8 sm:text-left">
-          <Link href="/" className="text-xl font-extrabold">
-            Surely<span className="text-emerald-500">Send</span>
-          </Link>
-          <p className="text-sm text-slate-500">
-            © 2026 SurelySend. All rights reserved.
-          </p>
-          <Link
-            href="/login"
-            className="text-sm font-semibold text-slate-600 hover:text-emerald-600"
-          >
-            Login
-          </Link>
-        </div>
-      </footer>
     </div>
   );
 }

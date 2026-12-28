@@ -1,24 +1,14 @@
 "use client";
 
+import { sortToolsByPriority } from "./tool-priority";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Calculator, Search } from "lucide-react";
 import { categories, tools, type ToolCategory } from "./toolsData";
 import { iconMap } from "./ToolsDirectory";
 
-const available = tools.filter(tool => tool.status === "live");
-const featuredSlugs = [
-  "gst-calculator", "profit-margin-calculator",
-  "marketplace-profit-calculator", "emi-calculator",
-  "gst-invoice-generator", "sip-calculator",
-  "ctc-to-inhand-calculator", "image-compressor",
-  "pdf-merge", "age-calculator",
-  "flipkart-label-cropper", "image-resizer",
-];
-const rank = new Map(featuredSlugs.map((slug, index) => ["/tools/" + slug, index]));
-const featured = [...available].sort((a, b) =>
-  (rank.get(a.href) ?? 1000) - (rank.get(b.href) ?? 1000)
-).slice(0, 12);
+const available = sortToolsByPriority(tools.filter(tool => tool.status === "live"));
+const featured = available.slice(0, 12);
 const activeCategories = categories.filter(category =>
   category === "All Tools" || available.some(tool => tool.category === category)
 );
@@ -71,7 +61,7 @@ export default function HomeTools() {
         </div>
         <div className="mb-3 mt-7 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-slate-900">
-            {isFiltered ? "Search results" : "Featured tools"}
+            {isFiltered ? "Search results" : "Recommended tools"}
           </h3>
           <div className="flex items-center gap-3 text-sm text-slate-500">
             <span aria-live="polite">{isFiltered ? matches.length + " tools found" : "Showing " + shown.length + " of " + available.length + " tools"}</span>

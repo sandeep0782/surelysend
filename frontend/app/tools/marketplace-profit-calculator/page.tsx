@@ -1,5 +1,6 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
 import { Calculator, RotateCcw, TrendingUp } from "lucide-react";
@@ -274,6 +275,9 @@ export default function ProfitMarginCalculator() {
           basis. Estimates are not a substitute for a detailed marketplace
           settlement statement.
         </p>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
+        <LiveToolGuide slug="marketplace-profit-calculator" />
       </div>
     </main>
   );

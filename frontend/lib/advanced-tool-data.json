@@ -1,0 +1,3155 @@
+{
+  "amazon-seller-calculator": {
+    "name": "Amazon Seller Calculator",
+    "category": "Ecommerce",
+    "description": "Estimate your Amazon fees, costs and profit.",
+    "slug": "amazon-seller-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "price",
+        "label": "Net selling revenue per kept order (₹)",
+        "default": "1000",
+        "kind": "number"
+      },
+      {
+        "key": "cost",
+        "label": "Landed product cost (₹)",
+        "default": "500",
+        "kind": "number"
+      },
+      {
+        "key": "fee",
+        "label": "Referral fee (%)",
+        "default": "10",
+        "kind": "number"
+      },
+      {
+        "key": "base",
+        "label": "Fee calculation base (₹)",
+        "default": "1000",
+        "kind": "number"
+      },
+      {
+        "key": "fixed",
+        "label": "Closing / fulfillment fixed fee (₹)",
+        "default": "40",
+        "kind": "number"
+      },
+      {
+        "key": "shipping",
+        "label": "Forward shipping / fulfilment (₹)",
+        "default": "60",
+        "kind": "number"
+      },
+      {
+        "key": "other",
+        "label": "Other FBA or service fees (₹)",
+        "default": "15",
+        "kind": "number"
+      },
+      {
+        "key": "packing",
+        "label": "Packaging cost (₹)",
+        "default": "15",
+        "kind": "number"
+      },
+      {
+        "key": "ads",
+        "label": "Advertising cost per dispatched order (₹)",
+        "default": "20",
+        "kind": "number"
+      },
+      {
+        "key": "returns",
+        "label": "Returned / RTO orders (%)",
+        "default": "20",
+        "kind": "number"
+      },
+      {
+        "key": "returnCost",
+        "label": "Net loss per returned order (₹)",
+        "default": "100",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Build an Amazon order contribution estimate using your own referral-fee base, fulfilment charges and return losses.",
+    "method": "Separate the kept-order revenue, product cost and referral, closing, fulfilment, service and packaging costs. Subtract advertising on every dispatch. Weight contribution before ads by the kept-order share and net return loss (excluding ads) by the returned-order share. Enter actual charges for your fulfilment arrangement.",
+    "example": "Illustration only: ₹1,200 net revenue, ₹540 product cost, 10% referral fee on ₹1,200, ₹35 fixed fees, ₹70 shipping, ₹20 other fees, ₹15 packing and ₹25 advertising. Kept-order contribution is ₹375. At 15% returns and ₹120 return loss excluding ads, expected contribution is ₹297 per dispatch.",
+    "limit": "Referral fees, closing fees and fulfilment charges depend on the category and fulfilment arrangement. Use the actual fee base and charges from your seller account. All example rates are arbitrary. Enter revenue and costs consistently excluding recoverable GST (include non-recoverable charges); tax/TCS/TDS, payout timing, inventory write-offs and reconciliation are not automatically estimated.",
+    "faq": "How should I compare different fulfilment arrangements?",
+    "answer": "Make a separate scenario for each arrangement using its actual fee base, fulfilment and storage-related costs where applicable. Keep return loss and advertising consistent; check other costs, such as long-term storage, separately if not captured in the entered figures.",
+    "related": [
+      "marketplace-profit-calculator",
+      "break-even-calculator"
+    ],
+    "reference": [
+      "Amazon seller fee information",
+      "https://sellercentral.amazon.in/help/hub/reference/external/GR4MGC4LCDELP9M3"
+    ]
+  },
+  "flipkart-seller-calculator": {
+    "name": "Flipkart Seller Calculator",
+    "category": "Ecommerce",
+    "description": "Estimate Flipkart seller fees and profit.",
+    "slug": "flipkart-seller-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "price",
+        "label": "Net selling revenue per kept order (₹)",
+        "default": "1000",
+        "kind": "number"
+      },
+      {
+        "key": "cost",
+        "label": "Landed product cost (₹)",
+        "default": "500",
+        "kind": "number"
+      },
+      {
+        "key": "fee",
+        "label": "Commission rate (%)",
+        "default": "10",
+        "kind": "number"
+      },
+      {
+        "key": "base",
+        "label": "Fee calculation base (₹)",
+        "default": "1000",
+        "kind": "number"
+      },
+      {
+        "key": "fixed",
+        "label": "Fixed fee (₹)",
+        "default": "40",
+        "kind": "number"
+      },
+      {
+        "key": "shipping",
+        "label": "Forward shipping / fulfilment (₹)",
+        "default": "60",
+        "kind": "number"
+      },
+      {
+        "key": "other",
+        "label": "Collection / other fees (₹)",
+        "default": "15",
+        "kind": "number"
+      },
+      {
+        "key": "packing",
+        "label": "Packaging cost (₹)",
+        "default": "15",
+        "kind": "number"
+      },
+      {
+        "key": "ads",
+        "label": "Advertising cost per dispatched order (₹)",
+        "default": "20",
+        "kind": "number"
+      },
+      {
+        "key": "returns",
+        "label": "Returned / RTO orders (%)",
+        "default": "20",
+        "kind": "number"
+      },
+      {
+        "key": "returnCost",
+        "label": "Net loss per returned order (₹)",
+        "default": "100",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Model Flipkart contribution using the actual commission base, fixed or collection charges, shipping and packaging for your listing.",
+    "method": "Start with net revenue for a kept order. Calculate the entered percentage fee on its own base, then add fixed, shipping, other and packaging costs. Subtract ads per dispatch; apply your kept-order share and the net loss per returned order. Compare separate scenarios for different product weights or selling prices.",
+    "example": "Illustration only: ₹900 revenue, ₹390 product cost, 12% of a ₹900 fee base (₹108), ₹30 fixed, ₹65 shipping, ₹10 other, ₹12 packing and ₹15 ads. Kept-order contribution is ₹270. At 25% returns and ₹90 return loss excluding ads, expected contribution is ₹176.25 per dispatch.",
+    "limit": "Fixed, collection, shipping and commission charges can vary with price band, category, weight and seller terms. Check current seller-account figures. All example rates are arbitrary. Enter revenue and costs consistently excluding recoverable GST (include non-recoverable charges); tax/TCS/TDS, payout timing, inventory write-offs and reconciliation are not automatically estimated.",
+    "faq": "Why can two products at the same price have different profit?",
+    "answer": "Actual fee categories, shipping weight, fixed charges, packaging and return experience can differ. Use the current seller-account costs for each product rather than assuming identical charges for all listings.",
+    "related": [
+      "marketplace-profit-calculator",
+      "break-even-calculator"
+    ],
+    "reference": [
+      "Flipkart fees and commission",
+      "https://seller.flipkart.com/fees-and-commission"
+    ]
+  },
+  "meesho-seller-calculator": {
+    "name": "Meesho Seller Calculator",
+    "category": "Ecommerce",
+    "description": "Check your Meesho costs and find your net profit.",
+    "slug": "meesho-seller-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "price",
+        "label": "Net selling revenue per kept order (₹)",
+        "default": "1000",
+        "kind": "number"
+      },
+      {
+        "key": "cost",
+        "label": "Landed product cost (₹)",
+        "default": "500",
+        "kind": "number"
+      },
+      {
+        "key": "fee",
+        "label": "Applicable commission rate (%)",
+        "default": "10",
+        "kind": "number"
+      },
+      {
+        "key": "base",
+        "label": "Fee calculation base (₹)",
+        "default": "1000",
+        "kind": "number"
+      },
+      {
+        "key": "fixed",
+        "label": "Fixed / service fees (₹)",
+        "default": "40",
+        "kind": "number"
+      },
+      {
+        "key": "shipping",
+        "label": "Forward shipping / fulfilment (₹)",
+        "default": "60",
+        "kind": "number"
+      },
+      {
+        "key": "other",
+        "label": "Other seller charges (₹)",
+        "default": "15",
+        "kind": "number"
+      },
+      {
+        "key": "packing",
+        "label": "Packaging cost (₹)",
+        "default": "15",
+        "kind": "number"
+      },
+      {
+        "key": "ads",
+        "label": "Advertising cost per dispatched order (₹)",
+        "default": "20",
+        "kind": "number"
+      },
+      {
+        "key": "returns",
+        "label": "Returned / RTO orders (%)",
+        "default": "20",
+        "kind": "number"
+      },
+      {
+        "key": "returnCost",
+        "label": "Net loss per returned order (₹)",
+        "default": "100",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Estimate Meesho contribution after actual product, packing, shipping, other charges and expected return losses, even if the percentage fee is zero.",
+    "method": "Use the net amount attributable to a successful sale, then account for the product cost, applicable fee base, fixed charges, shipping, other fees and packing. Include advertising separately for every shipment. Multiply the remaining pre-ad contribution by the kept-order rate and deduct expected net return losses and per-dispatch ads.",
+    "example": "Illustration only: ₹650 revenue, ₹320 product cost, ₹0 percentage fee, ₹0 fixed, ₹55 shipping, ₹10 other, ₹15 packing and ₹10 ads. Kept-order contribution is ₹240. At 30% returns and ₹80 return loss excluding ads, expected contribution is ₹141 per dispatch.",
+    "limit": "Enter your actual seller-account charges, even when a particular commission is zero. Returns, courier and other charges still affect profit. All example rates are arbitrary. Enter revenue and costs consistently excluding recoverable GST (include non-recoverable charges); tax/TCS/TDS, payout timing, inventory write-offs and reconciliation are not automatically estimated.",
+    "faq": "If my entered commission is zero, is the selling price minus product cost my profit?",
+    "answer": "No. Your actual shipping, packing, other charges, returns and advertising still matter. Review the seller breakdown and use the amounts that apply to your order. Zero in one field is not evidence that the entire transaction has no fees.",
+    "related": [
+      "marketplace-profit-calculator",
+      "break-even-calculator"
+    ],
+    "reference": [
+      "Meesho supplier portal",
+      "https://supplier.meesho.com/"
+    ]
+  },
+  "roi-calculator": {
+    "name": "ROI Calculator",
+    "category": "Finance",
+    "description": "Find your return on investment (ROI) as a percentage.",
+    "slug": "roi-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "cost",
+        "label": "Initial investment (₹)",
+        "default": "100000",
+        "kind": "number"
+      },
+      {
+        "key": "proceeds",
+        "label": "Gross proceeds / value recovered (₹)",
+        "default": "130000",
+        "kind": "number"
+      },
+      {
+        "key": "fees",
+        "label": "Additional costs (₹)",
+        "default": "5000",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Calculate the net return on a project after additional costs. Useful for comparing a purchase, marketing test or small business project.",
+    "method": "Net gain = gross proceeds − initial investment − additional costs. ROI = net gain ÷ total cost × 100.",
+    "example": "A ₹1,00,000 project plus ₹5,000 expenses generating ₹1,30,000 has a net gain of ₹25,000 and ROI of 23.81%.",
+    "limit": "ROI does not adjust for time, inflation or risk. Enter gross proceeds, not profit; do not count fees twice.",
+    "faq": "Is ROI the same as annualised return?",
+    "answer": "No. A 20% total ROI over two years is not 20% per year. CAGR is a different measure for simple beginning and ending values.",
+    "related": [
+      "cagr-calculator",
+      "profit-margin-calculator"
+    ]
+  },
+  "working-capital-calculator": {
+    "name": "Working Capital Calculator",
+    "category": "Finance",
+    "description": "Estimate how much money your business needs for daily work.",
+    "slug": "working-capital-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "cash",
+        "label": "Cash and bank (₹)",
+        "default": "50000",
+        "kind": "number"
+      },
+      {
+        "key": "receivables",
+        "label": "Current receivables (₹)",
+        "default": "80000",
+        "kind": "number"
+      },
+      {
+        "key": "inventory",
+        "label": "Current inventory (₹)",
+        "default": "120000",
+        "kind": "number"
+      },
+      {
+        "key": "assets",
+        "label": "Other current assets (₹)",
+        "default": "10000",
+        "kind": "number"
+      },
+      {
+        "key": "liabilities",
+        "label": "Current liabilities (₹)",
+        "default": "160000",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Examine funds available for near-term operating obligations and see how inventory affects liquidity.",
+    "method": "Current assets = cash + receivables + inventory + other assets. Working capital = current assets − current liabilities. Current ratio = current assets ÷ current liabilities. Quick ratio excludes inventory and other current assets in this simplified model.",
+    "example": "Assets of ₹2,60,000 and liabilities of ₹1,60,000 produce ₹1,00,000 working capital and a current ratio of 1.63.",
+    "limit": "A balance-sheet snapshot is not a cash flow forecast. Overdue receivables or slow-moving stock may not be liquid.",
+    "faq": "Can working capital be negative?",
+    "answer": "Yes, when current liabilities exceed current assets. Interpret the result alongside collection and payment cycles.",
+    "related": [
+      "cash-flow-calculator",
+      "inventory-turnover-calculator"
+    ]
+  },
+  "inventory-turnover-calculator": {
+    "name": "Inventory Turnover Calculator",
+    "category": "Finance",
+    "description": "Find how often your stock is sold and replaced.",
+    "slug": "inventory-turnover-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "cogs",
+        "label": "Cost of goods sold for period (₹)",
+        "default": "600000",
+        "kind": "number"
+      },
+      {
+        "key": "opening",
+        "label": "Opening inventory at cost (₹)",
+        "default": "100000",
+        "kind": "number"
+      },
+      {
+        "key": "closing",
+        "label": "Closing inventory at cost (₹)",
+        "default": "140000",
+        "kind": "number"
+      },
+      {
+        "key": "days",
+        "label": "Days in period",
+        "default": "365",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Measure how frequently inventory cost is converted into sales across a reporting period.",
+    "method": "Average stock = (opening stock + closing stock) ÷ 2. Turns = COGS ÷ average stock. Days in inventory = days ÷ turns.",
+    "example": "With COGS of ₹6,00,000 and average stock of ₹1,20,000, turnover is 5 times and inventory days are 73 for a 365-day period.",
+    "limit": "Use cost values consistently, not selling prices. Opening/closing averages may be misleading for seasonal stock.",
+    "faq": "What if there is no opening or closing stock?",
+    "answer": "If average inventory is zero, the ratio is undefined rather than infinite; if COGS is zero, inventory days are not defined.",
+    "related": [
+      "working-capital-calculator",
+      "break-even-calculator"
+    ]
+  },
+  "cash-flow-calculator": {
+    "name": "Cash Flow Calculator",
+    "category": "Finance",
+    "description": "Track money coming in and going out. Check your cash balance.",
+    "slug": "cash-flow-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "opening",
+        "label": "Opening cash (₹)",
+        "default": "25000",
+        "kind": "number"
+      },
+      {
+        "key": "sales",
+        "label": "Cash collected from customers (₹)",
+        "default": "120000",
+        "kind": "number"
+      },
+      {
+        "key": "other",
+        "label": "Other cash inflows (₹)",
+        "default": "5000",
+        "kind": "number"
+      },
+      {
+        "key": "suppliers",
+        "label": "Payments to suppliers (₹)",
+        "default": "65000",
+        "kind": "number"
+      },
+      {
+        "key": "payroll",
+        "label": "Payroll and operating payments (₹)",
+        "default": "30000",
+        "kind": "number"
+      },
+      {
+        "key": "capital",
+        "label": "Capital purchases / financing outflows (₹)",
+        "default": "10000",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Reconcile opening cash with cash actually collected and paid during a chosen period.",
+    "method": "Net cash flow = receipts − payments; closing cash = opening cash + net cash flow.",
+    "example": "Opening ₹25,000 plus ₹1,25,000 inflows less ₹1,05,000 outflows leaves ₹45,000.",
+    "limit": "Use bank/cash movement, not accrual invoices; separate loans, transfers and returns as appropriate. Negative closing cash flags a funding gap.",
+    "faq": "Why can a profitable business have negative cash flow?",
+    "answer": "Sales may remain unpaid while expenses and purchases are due. Track payment dates rather than assuming booked sales are cash received.",
+    "related": [
+      "working-capital-calculator",
+      "profit-loss-statement-generator"
+    ]
+  },
+  "salary-increment-calculator": {
+    "name": "Salary Increment Calculator",
+    "category": "Finance",
+    "description": "Work out your pay rise and new monthly salary.",
+    "slug": "salary-increment-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "old",
+        "label": "Current monthly gross salary (₹)",
+        "default": "50000",
+        "kind": "number"
+      },
+      {
+        "key": "raise",
+        "label": "Increase or decrease (%)",
+        "default": "10",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Convert a stated increment into the revised monthly and annual gross pay.",
+    "method": "New monthly salary = current salary × (1 + increment ÷ 100). Annual difference = monthly change × 12.",
+    "example": "A ₹50,000 gross monthly salary with a 10% increment becomes ₹55,000, a ₹60,000 annual difference.",
+    "limit": "A gross salary increase is not necessarily the same as in-hand pay or CTC change; taxes and deductions are excluded.",
+    "faq": "Can the calculator show a salary reduction?",
+    "answer": "Yes. Enter a negative percentage no lower than −100%.",
+    "related": [
+      "ctc-to-inhand-calculator",
+      "percentage-calculator"
+    ]
+  },
+  "cagr-calculator": {
+    "name": "CAGR Calculator",
+    "category": "Finance",
+    "description": "Find the average yearly growth rate (CAGR) with compounding.",
+    "slug": "cagr-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "start",
+        "label": "Beginning value (₹)",
+        "default": "100000",
+        "kind": "number"
+      },
+      {
+        "key": "end",
+        "label": "Ending value (₹)",
+        "default": "150000",
+        "kind": "number"
+      },
+      {
+        "key": "years",
+        "label": "Elapsed years",
+        "default": "3",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Convert growth between two observations into a constant annual equivalent.",
+    "method": "CAGR = ((ending value ÷ beginning value)^(1 ÷ years) − 1) × 100.",
+    "example": "₹1,00,000 increasing to ₹1,50,000 over three years gives a CAGR of approximately 14.47%.",
+    "limit": "Not suitable for irregular investments or withdrawals; intermediate volatility is not captured. Begin with a positive value and use elapsed years.",
+    "faq": "Does CAGR predict future returns?",
+    "answer": "No. It is a mathematical description of past or hypothetical endpoints; the actual path can vary.",
+    "related": [
+      "sip-calculator",
+      "roi-calculator"
+    ]
+  },
+  "profit-loss-statement-generator": {
+    "name": "Profit & Loss Statement Generator",
+    "category": "Business",
+    "description": "Create a simple report of your income and costs.",
+    "slug": "profit-loss-statement-generator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "revenue",
+        "label": "Revenue (₹)",
+        "default": "500000",
+        "kind": "number"
+      },
+      {
+        "key": "discount",
+        "label": "Returns and discounts (₹)",
+        "default": "20000",
+        "kind": "number"
+      },
+      {
+        "key": "cogs",
+        "label": "Cost of goods sold (₹)",
+        "default": "280000",
+        "kind": "number"
+      },
+      {
+        "key": "staff",
+        "label": "Staff cost (₹)",
+        "default": "30000",
+        "kind": "number"
+      },
+      {
+        "key": "rent",
+        "label": "Rent and utilities (₹)",
+        "default": "15000",
+        "kind": "number"
+      },
+      {
+        "key": "marketing",
+        "label": "Marketing and other operating costs (₹)",
+        "default": "25000",
+        "kind": "number"
+      },
+      {
+        "key": "dep",
+        "label": "Depreciation (₹)",
+        "default": "5000",
+        "kind": "number"
+      },
+      {
+        "key": "interest",
+        "label": "Interest expense (₹)",
+        "default": "4000",
+        "kind": "number"
+      },
+      {
+        "key": "tax",
+        "label": "Entered income tax expense (₹)",
+        "default": "10000",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Build a compact period-based income statement and download the figures for bookkeeping discussions.",
+    "method": "Net sales = revenue − returns/discounts; gross profit = net sales − COGS; operating profit = gross profit − operating costs − depreciation; net profit = operating profit − interest − entered tax.",
+    "example": "Revenue ₹5,00,000 less ₹20,000 adjustments, ₹2,80,000 COGS and ₹75,000 operating costs gives ₹1,25,000 operating profit; less ₹4,000 interest and ₹10,000 tax leaves ₹1,11,000.",
+    "limit": "Management estimate, not statutory statements or accounting advice. Tax is an input; no tax computation or audit. Use one period and avoid double-counting expenses.",
+    "faq": "How is gross profit different from net profit?",
+    "answer": "Gross profit deducts the direct cost of goods. Net profit further deducts operating expenses, interest and entered taxes.",
+    "related": [
+      "cash-flow-calculator",
+      "profit-margin-calculator"
+    ]
+  },
+  "simple-interest-calculator": {
+    "name": "Simple Interest Calculator",
+    "category": "Finance",
+    "description": "Find your simple interest and total amount.",
+    "slug": "simple-interest-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "principal",
+        "label": "Principal (₹)",
+        "default": "100000",
+        "kind": "number"
+      },
+      {
+        "key": "rate",
+        "label": "Annual simple interest rate (%)",
+        "default": "8",
+        "kind": "number"
+      },
+      {
+        "key": "years",
+        "label": "Years",
+        "default": "2",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Estimate interest calculated only on the original principal at a constant annual rate.",
+    "method": "Interest = principal × rate × years ÷ 100. Total = principal + interest.",
+    "example": "₹1,00,000 at 8% for two years gives ₹16,000 interest and ₹1,16,000 total.",
+    "limit": "No compounding, daily calendar convention, fees or taxes are modelled; compare this with the lender or deposit agreement.",
+    "faq": "Is simple interest the same as reducing-balance EMI?",
+    "answer": "No. Reducing-balance EMI interest is computed on an outstanding balance. Use the EMI calculator for that model.",
+    "related": [
+      "compound-interest-calculator",
+      "emi-calculator"
+    ]
+  },
+  "tip-calculator": {
+    "name": "Tip Calculator",
+    "category": "Finance",
+    "description": "Work out a tip and split the bill.",
+    "slug": "tip-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "bill",
+        "label": "Bill amount (₹)",
+        "default": "1200",
+        "kind": "number"
+      },
+      {
+        "key": "tip",
+        "label": "Optional tip (%)",
+        "default": "10",
+        "kind": "number"
+      },
+      {
+        "key": "people",
+        "label": "People splitting equally",
+        "default": "4",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Split a restaurant or service bill and a voluntarily chosen tip across a group.",
+    "method": "Tip = bill × percentage; total = bill + tip; per person = total ÷ people.",
+    "example": "₹1,200 with a 10% tip gives ₹120 tip and ₹330 per person for four people.",
+    "limit": "Check whether the bill already includes service charges. The tool does not require a tip or decide what you owe.",
+    "faq": "What if each person ordered different items?",
+    "answer": "This calculator performs equal splitting. Enter separate bills for unequal amounts.",
+    "related": [
+      "percentage-calculator",
+      "discount-calculator"
+    ]
+  },
+  "percentage-difference-calculator": {
+    "name": "Percentage Difference Calculator",
+    "category": "Everyday",
+    "description": "Calculate the percentage difference between two values.",
+    "slug": "percentage-difference-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "a",
+        "label": "First value",
+        "default": "80",
+        "kind": "number"
+      },
+      {
+        "key": "b",
+        "label": "Second value",
+        "default": "100",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Compare two values symmetrically when neither should act as the baseline.",
+    "method": "Percentage difference = |A − B| ÷ ((|A| + |B|) ÷ 2) × 100. Directional change is shown separately when A is non-zero.",
+    "example": "80 and 100 differ by 22.22% using their symmetric average; change from 80 to 100 is 25%.",
+    "limit": "Both values zero makes the symmetric comparison undefined. For directional comparisons use the percentage calculator.",
+    "faq": "Why is difference not the same as increase?",
+    "answer": "Difference has a symmetric denominator; increase uses the starting amount as the denominator.",
+    "related": [
+      "percentage-calculator"
+    ]
+  },
+  "unit-converter": {
+    "name": "Unit Converter",
+    "category": "Everyday",
+    "description": "Change units of length, weight, area and volume.",
+    "slug": "unit-converter",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "value",
+        "label": "Value",
+        "default": "1",
+        "kind": "number"
+      },
+      {
+        "key": "from",
+        "label": "From unit",
+        "default": "m",
+        "kind": "select",
+        "options": [
+          "m",
+          "km",
+          "cm",
+          "mm",
+          "in",
+          "ft",
+          "yd",
+          "mi",
+          "kg",
+          "g",
+          "lb",
+          "oz",
+          "L",
+          "mL",
+          "US gal",
+          "°C",
+          "°F",
+          "K"
+        ]
+      },
+      {
+        "key": "to",
+        "label": "To unit",
+        "default": "cm",
+        "kind": "select",
+        "options": [
+          "m",
+          "km",
+          "cm",
+          "mm",
+          "in",
+          "ft",
+          "yd",
+          "mi",
+          "kg",
+          "g",
+          "lb",
+          "oz",
+          "L",
+          "mL",
+          "US gal",
+          "°C",
+          "°F",
+          "K"
+        ]
+      }
+    ],
+    "benefit": "Convert common length, mass, volume and temperature units without mixing dimensions.",
+    "method": "Convert each source unit to its base SI unit then divide by the destination factor. Temperature uses affine conversion through Celsius.",
+    "example": "1 metre = 100 centimetres; 0 °C = 32 °F = 273.15 K.",
+    "limit": "Only listed units and compatible dimensions are supported. US gallon is not imperial gallon. Physical temperatures below absolute zero are rejected.",
+    "faq": "Can kilograms be converted to litres?",
+    "answer": "Not without density information. Mass and volume are different quantities.",
+    "related": [
+      "percentage-calculator"
+    ]
+  },
+  "time-duration-calculator": {
+    "name": "Time Duration Calculator",
+    "category": "Everyday",
+    "description": "Calculate hours and minutes between two times.",
+    "slug": "time-duration-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "start",
+        "label": "Start time",
+        "default": "09:15",
+        "kind": "time"
+      },
+      {
+        "key": "end",
+        "label": "End time",
+        "default": "17:45",
+        "kind": "time"
+      },
+      {
+        "key": "overnight",
+        "label": "Treat earlier end as next day?",
+        "default": "No",
+        "kind": "select",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "key": "break",
+        "label": "Unpaid break (minutes)",
+        "default": "30",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Calculate elapsed shift or event time and subtract a known break.",
+    "method": "Convert each clock time to minutes; subtract start from end; add 1,440 minutes only when crossing midnight is selected. Deduct break duration.",
+    "example": "09:15 to 17:45 is 8 hours 30 minutes. A 30-minute break leaves 8 hours.",
+    "limit": "Wall-clock model only; no dates, time zones or daylight-saving adjustments. Equal times count as zero.",
+    "faq": "How do I calculate an overnight shift?",
+    "answer": "Select Yes for next-day handling and enter an end time earlier than the start.",
+    "related": [
+      "date-difference-calculator",
+      "business-days-calculator"
+    ]
+  },
+  "countdown-calculator": {
+    "name": "Countdown Calculator",
+    "category": "Everyday",
+    "description": "Find how much time is left until a date you choose.",
+    "slug": "countdown-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Target local date and time",
+        "default": "2027-01-01T00:00",
+        "kind": "datetime-local"
+      }
+    ],
+    "benefit": "Measure time remaining until a deadline using the browser’s current local time.",
+    "method": "Subtract the current timestamp from the selected local timestamp; report days, hours, minutes and seconds.",
+    "example": "A target exactly 25 hours away is 1 day and 1 hour away. The running timer updates while the result is open.",
+    "limit": "Local device clock/time zone determines the result. Elapsed 24-hour days can differ from calendar dates during daylight-saving changes.",
+    "faq": "Will past dates show a negative countdown?",
+    "answer": "The tool labels an elapsed deadline instead of showing negative time remaining.",
+    "related": [
+      "date-difference-calculator"
+    ]
+  },
+  "business-days-calculator": {
+    "name": "Business Days Calculator",
+    "category": "Everyday",
+    "description": "Count work days between two dates. You can exclude holidays.",
+    "slug": "business-days-calculator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "start",
+        "label": "Start date",
+        "default": "2027-01-04",
+        "kind": "date"
+      },
+      {
+        "key": "end",
+        "label": "End date",
+        "default": "2027-01-08",
+        "kind": "date"
+      },
+      {
+        "key": "weekend",
+        "label": "Non-working days",
+        "default": "Saturday + Sunday",
+        "kind": "select",
+        "options": [
+          "Saturday + Sunday",
+          "Sunday only",
+          "None"
+        ]
+      },
+      {
+        "key": "holidays",
+        "label": "Holiday dates (YYYY-MM-DD, one per line)",
+        "default": "2027-01-06",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Count inclusive working dates with a configurable weekend and your own list of holidays.",
+    "method": "Iterate calendar days (UTC date-only) from start through end; skip the selected weekends and supplied holiday set.",
+    "example": "Monday 4 Jan to Friday 8 Jan 2027, with Wednesday 6 Jan excluded, gives four business days.",
+    "limit": "Holiday lists are supplied by you. Maximum range is 100 years. Local company holidays and public holidays are not inferred.",
+    "faq": "Is the end date included?",
+    "answer": "Yes, both endpoints are included if they qualify as business days.",
+    "related": [
+      "date-difference-calculator"
+    ]
+  },
+  "random-number-generator": {
+    "name": "Random Number Generator",
+    "category": "Everyday",
+    "description": "Pick random numbers between limits you set.",
+    "slug": "random-number-generator",
+    "mode": "calc",
+    "fields": [
+      {
+        "key": "min",
+        "label": "Minimum integer",
+        "default": "1",
+        "kind": "number"
+      },
+      {
+        "key": "max",
+        "label": "Maximum integer",
+        "default": "100",
+        "kind": "number"
+      },
+      {
+        "key": "count",
+        "label": "How many values",
+        "default": "5",
+        "kind": "number"
+      },
+      {
+        "key": "unique",
+        "label": "Allow repeats?",
+        "default": "No",
+        "kind": "select",
+        "options": [
+          "No",
+          "Yes"
+        ]
+      }
+    ],
+    "benefit": "Generate uniformly sampled random integers for draws, test data and classroom exercises.",
+    "method": "Use the browser’s cryptographic random source and rejection sampling; distinct values are selected without replacement when repeats are disabled.",
+    "example": "A draw of five unique values from 1 to 100 produces five different integers. Each possible draw is random, so there is no fixed expected result.",
+    "limit": "Maximum 1,000 values, integer endpoints within ±1 billion. Not an audited lottery or fairness certification.",
+    "faq": "Will a refresh reproduce the same draw?",
+    "answer": "No. There is no seed or history. Copy or download the result if it needs to be retained.",
+    "related": [
+      "uuid-generator",
+      "password-generator"
+    ]
+  },
+  "word-counter": {
+    "name": "Word Counter",
+    "category": "Text",
+    "description": "Count words, characters, sentences and paragraphs.",
+    "slug": "word-counter",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "A small business needs clear product descriptions.\nGood descriptions answer customer questions.",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Track draft length before writing product descriptions, email copy or articles.",
+    "method": "Count Unicode letters/numbers grouped as words, characters, whitespace-delimited lines and an approximate 200-word-per-minute reading time.",
+    "example": "“A small business” contains three words, 16 characters including spaces and 14 non-space characters.",
+    "limit": "Word segmentation conventions differ across languages, especially scripts without spaces. Reading time is an estimate, not a measurement.",
+    "faq": "Are punctuation marks words?",
+    "answer": "No. Letters and numbers form word groups; punctuation alone does not count.",
+    "related": [
+      "character-counter",
+      "meta-length-checker"
+    ]
+  },
+  "character-counter": {
+    "name": "Character Counter",
+    "category": "Text",
+    "description": "Count characters, letters, numbers and spaces.",
+    "slug": "character-counter",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "SurelySend 🚀",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Check copy against limits where spaces, emojis and Unicode encoding matter.",
+    "method": "Report Unicode code points, grapheme clusters when supported, UTF-16 code units, UTF-8 bytes and characters without whitespace.",
+    "example": "The rocket emoji is one code point but two UTF-16 units and four UTF-8 bytes.",
+    "limit": "Grapheme counts use Intl.Segmenter when available; fallback counts code points. Platforms may use their own limit rules.",
+    "faq": "Why are bytes different from characters?",
+    "answer": "UTF-8 uses multiple bytes for some characters, whereas ASCII uses one byte per character.",
+    "related": [
+      "word-counter",
+      "whatsapp-message-length-checker"
+    ]
+  },
+  "case-converter": {
+    "name": "Case Converter",
+    "category": "Text",
+    "description": "Convert text to uppercase, lowercase and title case.",
+    "slug": "case-converter",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "hello surelysend from india",
+        "kind": "textarea"
+      },
+      {
+        "key": "style",
+        "label": "Convert to",
+        "default": "UPPERCASE",
+        "kind": "select",
+        "options": [
+          "UPPERCASE",
+          "lowercase",
+          "Title Case",
+          "Sentence case",
+          "camelCase",
+          "snake_case",
+          "kebab-case"
+        ]
+      }
+    ],
+    "benefit": "Clean up inconsistent text casing or create code-friendly labels.",
+    "method": "Apply Unicode case transformations; title/sentence casing uses simple word boundaries; identifier cases split words and join with the requested delimiter.",
+    "example": "“hello world” becomes “HELLO WORLD”, “Hello World”, “helloWorld” or “hello-world”.",
+    "limit": "Title casing does not implement editorial style guides or language-specific grammar. Review names and acronyms.",
+    "faq": "Does title case preserve every acronym?",
+    "answer": "No. Automatic title case normalises words and may change abbreviations; revise manually.",
+    "related": [
+      "slug-generator",
+      "text-sorter"
+    ]
+  },
+  "remove-duplicate-lines": {
+    "name": "Remove Duplicate Lines",
+    "category": "Text",
+    "description": "Find and remove repeated lines of text.",
+    "slug": "remove-duplicate-lines",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "SKU-A\nSKU-B\nSKU-A\nsku-a",
+        "kind": "textarea"
+      },
+      {
+        "key": "ignoreCase",
+        "label": "Match case-insensitively?",
+        "default": "No",
+        "kind": "select",
+        "options": [
+          "No",
+          "Yes"
+        ]
+      },
+      {
+        "key": "trim",
+        "label": "Trim lines before matching?",
+        "default": "Yes",
+        "kind": "select",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      }
+    ],
+    "benefit": "Clean a pasted SKU list, notes or contact identifiers without changing the order of first appearances.",
+    "method": "Split into lines and remember the first occurrence of each normalised key.",
+    "example": "A, B, A produces A, B. With case-insensitive matching, SKU-A and sku-a are duplicates.",
+    "limit": "This is exact line matching, not fuzzy customer deduplication. Never infer that two different people are the same.",
+    "faq": "Does it retain the first occurrence?",
+    "answer": "Yes. Order is preserved, with optional trim and case normalisation.",
+    "related": [
+      "text-sorter",
+      "whitespace-remover"
+    ]
+  },
+  "text-compare": {
+    "name": "Text Compare Tool",
+    "category": "Text",
+    "description": "Compare two sets of text. See what has changed.",
+    "slug": "text-compare",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Original",
+        "default": "price: 500\nstock: 20",
+        "kind": "textarea"
+      },
+      {
+        "key": "other",
+        "label": "Revised",
+        "default": "price: 550\nstock: 20\nactive: yes",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Review line changes before publishing a description, configuration or policy draft.",
+    "method": "Use a longest common subsequence of lines; output removed lines with −, added lines with + and unchanged lines with a space.",
+    "example": "Changing “price: 500” to “price: 550” produces one deletion and one addition; unchanged stock remains.",
+    "limit": "Limits: 300 lines per side and 100 KB text per side. Line-based changes do not identify semantic equivalence.",
+    "faq": "Can it compare two PDF files?",
+    "answer": "No. Paste text from the files; layout and images are not compared.",
+    "related": [
+      "find-and-replace"
+    ]
+  },
+  "lorem-ipsum-generator": {
+    "name": "Lorem Ipsum Generator",
+    "category": "Text",
+    "description": "Make sample text for your website or design.",
+    "slug": "lorem-ipsum-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "count",
+        "label": "Paragraphs",
+        "default": "3",
+        "kind": "number"
+      },
+      {
+        "key": "words",
+        "label": "Words per paragraph",
+        "default": "50",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Generate temporary placeholder copy to test layout widths and text wrapping.",
+    "method": "Cycle a fixed dummy Latin word bank to produce the requested paragraph and approximate word counts.",
+    "example": "Two paragraphs of 30 words produce 60 placeholder words.",
+    "limit": "Dummy text is not meaningful editorial content and should never remain on published pages.",
+    "faq": "Can this be used as SEO content?",
+    "answer": "No. Replace placeholders with original, relevant writing before publishing.",
+    "related": [
+      "word-counter"
+    ]
+  },
+  "json-formatter": {
+    "name": "JSON Formatter & Validator",
+    "category": "Developer",
+    "description": "Check your JSON code and make it easier to read.",
+    "slug": "json-formatter",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "{\"name\":\"SurelySend\",\"active\":true,\"tools\":[1,2]}",
+        "kind": "textarea"
+      },
+      {
+        "key": "indent",
+        "label": "Indentation",
+        "default": "2 spaces",
+        "kind": "select",
+        "options": [
+          "2 spaces",
+          "4 spaces",
+          "Tabs"
+        ]
+      }
+    ],
+    "benefit": "Validate JSON before using it in an API, configuration or data import.",
+    "method": "Parse strict JSON and serialize it with the chosen indentation; report syntax errors instead of attempting repairs.",
+    "example": "{\"a\":1,\"b\":true} becomes a readable multiline JSON object.",
+    "limit": "JSON does not allow comments, trailing commas or unquoted keys. Duplicate keys are handled by JSON.parse (last wins); very large integers may lose precision.",
+    "faq": "Is formatting the same as schema validation?",
+    "answer": "No. It verifies JSON syntax, not business rules or schema types.",
+    "related": [
+      "json-minifier",
+      "json-to-csv"
+    ]
+  },
+  "json-minifier": {
+    "name": "JSON Minifier",
+    "category": "Developer",
+    "description": "Remove extra spaces from JSON code.",
+    "slug": "json-minifier",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "{\n  \"active\": true,\n  \"name\": \"SurelySend\"\n}",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Remove unnecessary layout characters from structured JSON while retaining the parsed data.",
+    "method": "Parse JSON and serialise compactly with JSON.stringify.",
+    "example": "{ \"a\": 1 } becomes {\"a\":1}.",
+    "limit": "JavaScript numeric precision and duplicate-key behavior apply. Minification is not encryption or compression of network bytes.",
+    "faq": "Will whitespace inside strings be removed?",
+    "answer": "No. Only formatting whitespace outside JSON strings is eliminated.",
+    "related": [
+      "json-formatter"
+    ]
+  },
+  "base64-encoder-decoder": {
+    "name": "Base64 Encoder / Decoder",
+    "category": "Developer",
+    "description": "Encode and decode Base64 text.",
+    "slug": "base64-encoder-decoder",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "Hello, India!",
+        "kind": "textarea"
+      },
+      {
+        "key": "direction",
+        "label": "Operation",
+        "default": "Encode",
+        "kind": "select",
+        "options": [
+          "Encode",
+          "Decode"
+        ]
+      }
+    ],
+    "benefit": "Convert UTF-8 text to a Base64 representation or reverse it.",
+    "method": "Encode UTF-8 bytes into Base64; decode strict Base64 and verify valid UTF-8 output.",
+    "example": "Hello encodes to SGVsbG8=.",
+    "limit": "Base64 is encoding, not confidentiality or encryption. Do not paste secrets into any public tool. Binary payload decoding may not be valid text.",
+    "faq": "Why are there equal signs at the end?",
+    "answer": "Padding is used to make encoded groups align with the Base64 representation.",
+    "related": [
+      "image-to-base64",
+      "url-encoder-decoder"
+    ]
+  },
+  "url-encoder-decoder": {
+    "name": "URL Encoder / Decoder",
+    "category": "Developer",
+    "description": "Encode or decode text used in web links.",
+    "slug": "url-encoder-decoder",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "saree & kurta",
+        "kind": "textarea"
+      },
+      {
+        "key": "direction",
+        "label": "Operation",
+        "default": "Encode",
+        "kind": "select",
+        "options": [
+          "Encode",
+          "Decode"
+        ]
+      }
+    ],
+    "benefit": "Encode a query parameter or decode percent-escaped text.",
+    "method": "Use encodeURIComponent/decodeURIComponent for one URL component.",
+    "example": "“saree & kurta” encodes as saree%20%26%20kurta.",
+    "limit": "Do not encode a full URL if you need to preserve its separators. + is treated literally; form-urlencoded decoding differs.",
+    "faq": "Why does a percent sign sometimes cause an error?",
+    "answer": "A percent escape must contain valid hexadecimal bytes; malformed encoding cannot be decoded.",
+    "related": [
+      "utm-link-builder"
+    ]
+  },
+  "uuid-generator": {
+    "name": "UUID Generator",
+    "category": "Developer",
+    "description": "Create unique IDs in UUID format.",
+    "slug": "uuid-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "count",
+        "label": "Number of UUIDs",
+        "default": "5",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Generate independent UUID version 4 identifiers for test records and local applications.",
+    "method": "Use crypto.randomUUID where available; otherwise set UUID v4 version/variant bits on random bytes.",
+    "example": "Example format: 123e4567-e89b-42d3-a456-426614174000. Outputs differ each time.",
+    "limit": "UUIDs are not passwords or authorization tokens. Limit: 500 UUIDs.",
+    "faq": "Are UUIDs guaranteed never to collide?",
+    "answer": "Random version 4 identifiers have a very low collision probability but are not a proof of uniqueness; enforce unique database constraints.",
+    "related": [
+      "random-number-generator"
+    ]
+  },
+  "password-generator": {
+    "name": "Password Generator",
+    "category": "Developer",
+    "description": "Create strong random passwords.",
+    "slug": "password-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "length",
+        "label": "Length",
+        "default": "20",
+        "kind": "number"
+      },
+      {
+        "key": "count",
+        "label": "Number of passwords",
+        "default": "3",
+        "kind": "number"
+      },
+      {
+        "key": "upper",
+        "label": "Include uppercase letters?",
+        "default": "Yes",
+        "kind": "select",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "key": "digits",
+        "label": "Include digits?",
+        "default": "Yes",
+        "kind": "select",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "key": "symbols",
+        "label": "Include symbols?",
+        "default": "Yes",
+        "kind": "select",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "key": "ambiguous",
+        "label": "Exclude easily confused characters?",
+        "default": "Yes",
+        "kind": "select",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      }
+    ],
+    "benefit": "Generate random passwords locally, without a password list or account.",
+    "method": "Select characters using the browser cryptographic random source and rejection sampling; require at least one from each enabled character set. Lowercase is always included.",
+    "example": "A 20-character output can mix lowercase, uppercase, digits and symbols. The actual password is never fixed.",
+    "limit": "Use a password manager, never reuse passwords, and verify site-specific password rules. This tool cannot store or recover passwords.",
+    "faq": "Does the tool send generated passwords to a server?",
+    "answer": "The generation code runs in your browser and does not send the password to a server. Clear the clipboard when appropriate.",
+    "related": [
+      "uuid-generator"
+    ]
+  },
+  "jwt-decoder": {
+    "name": "JWT Decoder",
+    "category": "Developer",
+    "description": "Decode a JWT and read its header and payload.",
+    "slug": "jwt-decoder",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "eyJhbGciOiJub25lIn0.eyJzdWIiOiJleGFtcGxlIn0.",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Inspect JWT header and payload during debugging without sending the token anywhere.",
+    "method": "Split three token segments, base64url-decode the first two and parse their JSON. Display expiry timestamps if present.",
+    "example": "An example payload {\"sub\":\"example\"} exposes the subject claim.",
+    "limit": "This does not verify signatures, validity, issuer, audience or encryption. Never paste real session tokens or personal data. Claims are untrusted text.",
+    "faq": "Can a decoded JWT be trusted?",
+    "answer": "No. Verification requires trusted keys and validation of claims in your application.",
+    "related": [
+      "base64-encoder-decoder",
+      "json-formatter"
+    ]
+  },
+  "regex-tester": {
+    "name": "Regex Tester",
+    "category": "Developer",
+    "description": "Test regular expressions on sample text.",
+    "slug": "regex-tester",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Test text",
+        "default": "SKU-123\nSKU-456\nINVALID",
+        "kind": "textarea"
+      },
+      {
+        "key": "pattern",
+        "label": "JavaScript regex",
+        "default": "SKU-\\d+",
+        "kind": "text"
+      },
+      {
+        "key": "flags",
+        "label": "Flags (g, i, m, s, u, y)",
+        "default": "g",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Test JavaScript pattern matches and inspect indexes/capture groups on sample data.",
+    "method": "A dedicated browser worker evaluates the selected regex and caps result count. A timeout stops excessively slow patterns.",
+    "example": "SKU-\\d+ matches SKU-123 and SKU-456 but not INVALID.",
+    "limit": "JavaScript regex syntax only; a pattern working on examples does not prove safety. Limit 100 KB text, 2,000 pattern characters and 500 matches; worker time limited.",
+    "faq": "What if a regex takes too long?",
+    "answer": "The worker is terminated after the timeout. Simplify the pattern or use less input.",
+    "related": [
+      "find-and-replace"
+    ]
+  },
+  "unix-timestamp-converter": {
+    "name": "Unix Timestamp Converter",
+    "category": "Developer",
+    "description": "Turn a Unix timestamp into a date you can read.",
+    "slug": "unix-timestamp-converter",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "direction",
+        "label": "Convert",
+        "default": "Timestamp to date",
+        "kind": "select",
+        "options": [
+          "Timestamp to date",
+          "Local date to timestamp"
+        ]
+      },
+      {
+        "key": "timestamp",
+        "label": "Unix timestamp",
+        "default": "1735689600",
+        "kind": "text"
+      },
+      {
+        "key": "unit",
+        "label": "Timestamp unit",
+        "default": "seconds",
+        "kind": "select",
+        "options": [
+          "seconds",
+          "milliseconds"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Local date/time",
+        "default": "2025-01-01T00:00",
+        "kind": "datetime-local"
+      }
+    ],
+    "benefit": "Convert Unix timestamps and local date-time values during log analysis.",
+    "method": "Unix timestamps are elapsed time since 1970-01-01T00:00:00Z; display UTC ISO and device-local date/time.",
+    "example": "1735689600 seconds is 2025-01-01T00:00:00.000Z.",
+    "limit": "Explicitly choose seconds or milliseconds. Local date/time uses the device time zone; leap seconds are not represented.",
+    "faq": "Why is the local time different from UTC?",
+    "answer": "The same instant may be displayed with a local UTC offset.",
+    "related": [
+      "date-difference-calculator"
+    ]
+  },
+  "meta-tag-generator": {
+    "name": "Meta Tag Generator",
+    "category": "SEO",
+    "description": "Create SEO title tags and meta descriptions for your website.",
+    "slug": "meta-tag-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "title",
+        "label": "Page title",
+        "default": "SurelySend tools",
+        "kind": "text"
+      },
+      {
+        "key": "text",
+        "label": "Meta description",
+        "default": "Calculate prices and plan your business.",
+        "kind": "textarea"
+      },
+      {
+        "key": "url",
+        "label": "Canonical URL",
+        "default": "https://example.com/tools",
+        "kind": "text"
+      },
+      {
+        "key": "robots",
+        "label": "Robots directive",
+        "default": "index, follow",
+        "kind": "select",
+        "options": [
+          "index, follow",
+          "noindex, follow",
+          "noindex, nofollow"
+        ]
+      }
+    ],
+    "benefit": "Create escaped HTML metadata for a specific public page.",
+    "method": "Generate title, description, canonical and robots tags from explicit fields.",
+    "example": "A page title becomes a title element; the canonical URL identifies a preferred URL.",
+    "limit": "A tag generator cannot guarantee rankings, indexing or snippet selection. Add tags in your site framework metadata, not duplicated in multiple locations.",
+    "faq": "Should every page have the same description?",
+    "answer": "No. Describe its unique purpose and use useful text, not a list of repeated keywords.",
+    "related": [
+      "meta-length-checker",
+      "open-graph-preview"
+    ]
+  },
+  "utm-link-builder": {
+    "name": "UTM Link Builder",
+    "category": "SEO",
+    "description": "Add UTM tags to links so you can track your campaigns.",
+    "slug": "utm-link-builder",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "url",
+        "label": "Destination URL",
+        "default": "https://example.com/products",
+        "kind": "text"
+      },
+      {
+        "key": "source",
+        "label": "utm_source",
+        "default": "newsletter",
+        "kind": "text"
+      },
+      {
+        "key": "medium",
+        "label": "utm_medium",
+        "default": "email",
+        "kind": "text"
+      },
+      {
+        "key": "campaign",
+        "label": "utm_campaign",
+        "default": "launch",
+        "kind": "text"
+      },
+      {
+        "key": "term",
+        "label": "utm_term (optional)",
+        "default": "",
+        "kind": "text"
+      },
+      {
+        "key": "content",
+        "label": "utm_content (optional)",
+        "default": "hero",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Build tagged campaign links for consistent traffic attribution.",
+    "method": "Parse the destination URL, preserve existing unrelated query parameters and replace supplied UTM fields using URLSearchParams.",
+    "example": "A newsletter link adds utm_source=newsletter, utm_medium=email and utm_campaign=launch.",
+    "limit": "Do not add personal information to URLs. Analytics implementation and user consent determine whether attribution is recorded.",
+    "faq": "Can I use spaces in campaign names?",
+    "answer": "They are encoded automatically, but choose consistent naming conventions for reporting.",
+    "related": [
+      "url-encoder-decoder",
+      "whatsapp-link-generator"
+    ]
+  },
+  "robots-txt-generator": {
+    "name": "Robots.txt Generator",
+    "category": "SEO",
+    "description": "Create robots.txt rules for search engine bots.",
+    "slug": "robots-txt-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "agent",
+        "label": "User-agent",
+        "default": "*",
+        "kind": "text"
+      },
+      {
+        "key": "disallow",
+        "label": "Disallow paths, one per line",
+        "default": "/admin/\n/dashboard/",
+        "kind": "textarea"
+      },
+      {
+        "key": "allow",
+        "label": "Allow paths, optional",
+        "default": "/",
+        "kind": "textarea"
+      },
+      {
+        "key": "url",
+        "label": "Absolute sitemap URL",
+        "default": "https://example.com/sitemap.xml",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Draft a crawl-directive file for a public website.",
+    "method": "Create a user-agent group with allow/disallow paths and one optional Sitemap line. Reject line breaks in single-line fields.",
+    "example": "Disallow: /admin/ requests compliant bots not to crawl paths beneath that prefix.",
+    "limit": "Robots directives are not authentication or access control. A blocked URL can still be discovered. Test changes before deploying.",
+    "faq": "Does Disallow prevent indexing?",
+    "answer": "Not reliably. Use appropriate noindex directives and access controls where required.",
+    "related": [
+      "xml-sitemap-generator",
+      "meta-tag-generator"
+    ],
+    "reference": [
+      "Google Search Central robots.txt introduction",
+      "https://developers.google.com/search/docs/crawling-indexing/robots/intro"
+    ]
+  },
+  "xml-sitemap-generator": {
+    "name": "XML Sitemap Generator",
+    "category": "SEO",
+    "description": "Turn your website links into an XML sitemap.",
+    "slug": "xml-sitemap-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Absolute page URLs, one per line",
+        "default": "https://example.com/\nhttps://example.com/tools",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Generate a small XML sitemap from an explicit list of canonical URLs.",
+    "method": "Validate HTTP(S) URLs, deduplicate, require same origin, XML-escape loc elements, and output sitemap XML.",
+    "example": "Two distinct URLs on the same host produce two url entries.",
+    "limit": "The generator does not crawl a site or test indexability. Only include canonical URLs that should be indexed. Limit: 5,000 URLs per tool run.",
+    "faq": "Will submitting a sitemap guarantee indexing?",
+    "answer": "No. It helps discovery but search engines decide whether to crawl and index.",
+    "related": [
+      "robots-txt-generator"
+    ],
+    "reference": [
+      "Google Search Central sitemap guidance",
+      "https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview"
+    ]
+  },
+  "open-graph-preview": {
+    "name": "Open Graph Preview",
+    "category": "SEO",
+    "description": "See how your web page may look when shared on social media.",
+    "slug": "open-graph-preview",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "title",
+        "label": "Share title",
+        "default": "New arrivals",
+        "kind": "text"
+      },
+      {
+        "key": "text",
+        "label": "Share description",
+        "default": "Explore the new collection.",
+        "kind": "textarea"
+      },
+      {
+        "key": "url",
+        "label": "Canonical URL",
+        "default": "https://example.com/collection",
+        "kind": "text"
+      },
+      {
+        "key": "image",
+        "label": "Absolute image URL (optional)",
+        "default": "",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Draft Open Graph metadata and see a schematic share-card preview before publishing.",
+    "method": "Generate escaped OG tags and a text-only card preview showing title, description, host and image URL. No remote image requests are made.",
+    "example": "A collection preview can show “New arrivals”, a short summary, and the example.com host.",
+    "limit": "Actual social platforms fetch and crop images independently; card layout and caching vary. The preview is not a live scraper.",
+    "faq": "Why not load the image URL automatically?",
+    "answer": "Avoiding remote requests protects privacy and lets you review metadata without triggering tracking URLs.",
+    "related": [
+      "meta-tag-generator"
+    ]
+  },
+  "keyword-density-checker": {
+    "name": "Keyword Density Checker",
+    "category": "SEO",
+    "description": "Find how often a keyword appears in your text.",
+    "slug": "keyword-density-checker",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "Saree collections include festive sarees. A saree can be styled for daily wear.",
+        "kind": "textarea"
+      },
+      {
+        "key": "keyword",
+        "label": "Keyword or exact phrase",
+        "default": "saree",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Check repeated words or phrases in draft copy without relying on a ranking formula.",
+    "method": "Tokenise text into Unicode word groups, count non-overlapping exact case-insensitive phrase matches, and divide matches by word count.",
+    "example": "“red saree red saree” contains two red saree phrase occurrences across four words: 50% occurrences per word.",
+    "limit": "No ideal keyword density is implied. Search ranking is not predicted; readability and relevant information matter more than repetition.",
+    "faq": "Does the checker count plural variants?",
+    "answer": "Only exact token sequences are counted. Enter each variant separately.",
+    "related": [
+      "word-counter",
+      "meta-length-checker"
+    ]
+  },
+  "whatsapp-link-generator": {
+    "name": "WhatsApp Link Generator",
+    "category": "Marketing",
+    "description": "Create a WhatsApp chat link with a ready-made message.",
+    "slug": "whatsapp-link-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "phone",
+        "label": "International number (digits incl. country code)",
+        "default": "919876543210",
+        "kind": "text"
+      },
+      {
+        "key": "text",
+        "label": "Prefilled message (optional)",
+        "default": "Hello, I have a question about your products.",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Prepare a click-to-chat link for customers who choose to start a WhatsApp conversation.",
+    "method": "Remove common phone separators, validate international digits, then URL-encode the prefilled message into a wa.me link.",
+    "example": "919876543210 produces https://wa.me/919876543210 when no message is entered.",
+    "limit": "Verify the number and consent before messaging. The tool never sends a message or checks whether an account exists.",
+    "faq": "Can I omit the country code?",
+    "answer": "No. Enter the full international number without a leading zero.",
+    "related": [
+      "whatsapp-qr-code-generator",
+      "whatsapp-message-formatter"
+    ]
+  },
+  "qr-code-generator": {
+    "name": "QR Code Generator",
+    "category": "Marketing",
+    "description": "Make QR codes for links, text and contact details.",
+    "slug": "qr-code-generator",
+    "mode": "qr",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Text or URL",
+        "default": "https://surelysend.com/tools",
+        "kind": "textarea"
+      },
+      {
+        "key": "size",
+        "label": "PNG size (pixels)",
+        "default": "400",
+        "kind": "number"
+      },
+      {
+        "key": "correction",
+        "label": "Error correction",
+        "default": "M",
+        "kind": "select",
+        "options": [
+          "M",
+          "L",
+          "Q",
+          "H"
+        ]
+      }
+    ],
+    "benefit": "Create a downloadable QR code from a short URL or text payload.",
+    "method": "Encode the data locally as a PNG using the selected error-correction setting and a quiet zone.",
+    "example": "A QR encoding https://surelysend.com/tools opens that address in a compatible reader.",
+    "limit": "Use short payloads and high contrast; scan the finished image before printing. This is a static code, not tracking or a dynamic redirect.",
+    "faq": "Can I edit the destination after printing?",
+    "answer": "Not for a static URL unless you control its redirect destination.",
+    "related": [
+      "whatsapp-qr-code-generator"
+    ]
+  },
+  "whatsapp-qr-code-generator": {
+    "name": "WhatsApp QR Code Generator",
+    "category": "Marketing",
+    "description": "Generate a QR code for a WhatsApp chat link.",
+    "slug": "whatsapp-qr-code-generator",
+    "mode": "qr",
+    "fields": [
+      {
+        "key": "phone",
+        "label": "International number (digits incl. country code)",
+        "default": "919876543210",
+        "kind": "text"
+      },
+      {
+        "key": "text",
+        "label": "Prefilled message",
+        "default": "Hello!",
+        "kind": "textarea"
+      },
+      {
+        "key": "size",
+        "label": "PNG size (pixels)",
+        "default": "400",
+        "kind": "number"
+      },
+      {
+        "key": "correction",
+        "label": "Error correction",
+        "default": "M",
+        "kind": "select",
+        "options": [
+          "M",
+          "L",
+          "Q",
+          "H"
+        ]
+      }
+    ],
+    "benefit": "Create a QR code customers can scan to open a prefilled WhatsApp chat.",
+    "method": "Build a wa.me link from the validated international number and message, then generate a local PNG.",
+    "example": "A scanned code for an example Indian number opens a chat draft; the person still chooses whether to send.",
+    "limit": "The tool does not send messages or verify registration. Verify the link and number before publishing or printing.",
+    "faq": "Does scanning send the message?",
+    "answer": "No. It opens the chat or draft; the user must send it.",
+    "related": [
+      "whatsapp-link-generator",
+      "qr-code-generator"
+    ]
+  },
+  "slug-generator": {
+    "name": "Slug Generator",
+    "category": "Text",
+    "description": "Turn text into a clean, SEO-friendly web address slug.",
+    "slug": "slug-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "New Festive Saree Collection 2027",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Convert a product title or article heading into a readable URL path segment.",
+    "method": "Normalise Unicode, remove combining marks, lowercase, replace non-alphanumeric ASCII runs with hyphens, then trim hyphens.",
+    "example": "New Festive Saree Collection becomes new-festive-saree-collection.",
+    "limit": "Designed for Latin-script slugs; non-Latin text may become empty. The tool does not check uniqueness or redirects.",
+    "faq": "Should existing live URLs be changed?",
+    "answer": "Avoid unnecessary changes; if moving a URL, preserve redirects and internal links.",
+    "related": [
+      "case-converter",
+      "url-encoder-decoder"
+    ]
+  },
+  "whitespace-remover": {
+    "name": "Whitespace Remover",
+    "category": "Text",
+    "description": "Trim extra spaces and clean up text.",
+    "slug": "whitespace-remover",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "  Product  name   \n\n SKU 123  ",
+        "kind": "textarea"
+      },
+      {
+        "key": "style",
+        "label": "Mode",
+        "default": "Trim each line",
+        "kind": "select",
+        "options": [
+          "Trim each line",
+          "Collapse horizontal spaces",
+          "Collapse all whitespace",
+          "Remove all whitespace"
+        ]
+      }
+    ],
+    "benefit": "Clean copied spreadsheet or product text while choosing whether to preserve lines.",
+    "method": "Trim or replace whitespace according to the selected mode, retaining line breaks only in the line-preserving modes.",
+    "example": "“A    B” becomes “A B” with collapsed spaces.",
+    "limit": "Removing all whitespace can alter data, code and natural-language meaning. Keep an original source.",
+    "faq": "Are blank lines always removed?",
+    "answer": "Only modes that collapse or remove all whitespace discard line boundaries.",
+    "related": [
+      "remove-duplicate-lines"
+    ]
+  },
+  "text-sorter": {
+    "name": "Text Sorter",
+    "category": "Text",
+    "description": "Sort lines from A to Z or reverse their order.",
+    "slug": "text-sorter",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "SKU-10\nSKU-2\nSKU-1",
+        "kind": "textarea"
+      },
+      {
+        "key": "style",
+        "label": "Sort",
+        "default": "A to Z",
+        "kind": "select",
+        "options": [
+          "A to Z",
+          "Z to A",
+          "Natural A to Z",
+          "Natural Z to A"
+        ]
+      }
+    ],
+    "benefit": "Order pasted lists of names, titles or SKU identifiers.",
+    "method": "Sort lines with a locale-aware comparator; natural mode compares numeric segments numerically.",
+    "example": "Natural ascending sorts SKU-1, SKU-2, SKU-10.",
+    "limit": "Sorting is line-based; CSV rows containing embedded newlines need a CSV-aware tool.",
+    "faq": "Will sorting remove duplicates?",
+    "answer": "No; use Remove Duplicate Lines separately.",
+    "related": [
+      "remove-duplicate-lines",
+      "csv-viewer"
+    ]
+  },
+  "find-and-replace": {
+    "name": "Find and Replace",
+    "category": "Text",
+    "description": "Find and replace words or phrases in text.",
+    "slug": "find-and-replace",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "Blue cotton saree\nBlue cotton kurta",
+        "kind": "textarea"
+      },
+      {
+        "key": "find",
+        "label": "Find literal text",
+        "default": "Blue",
+        "kind": "text"
+      },
+      {
+        "key": "replace",
+        "label": "Replace with",
+        "default": "Green",
+        "kind": "text"
+      },
+      {
+        "key": "ignoreCase",
+        "label": "Case-insensitive?",
+        "default": "No",
+        "kind": "select",
+        "options": [
+          "No",
+          "Yes"
+        ]
+      }
+    ],
+    "benefit": "Replace a repeated literal phrase across a draft without editing each occurrence.",
+    "method": "Match literal text, not regular expressions; replace all non-overlapping occurrences.",
+    "example": "Replacing Blue with Green changes both listed product names.",
+    "limit": "Case-insensitive matching uses JavaScript Unicode regex case rules. Review replacements before publishing.",
+    "faq": "Can I use regex symbols here?",
+    "answer": "They are treated as literal characters; use Regex Tester for regex matching.",
+    "related": [
+      "regex-tester",
+      "text-compare"
+    ]
+  },
+  "html-encoder-decoder": {
+    "name": "HTML Encoder / Decoder",
+    "category": "Developer",
+    "description": "Encode and decode special HTML characters.",
+    "slug": "html-encoder-decoder",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "<p>5 & 6</p>",
+        "kind": "textarea"
+      },
+      {
+        "key": "direction",
+        "label": "Operation",
+        "default": "Encode",
+        "kind": "select",
+        "options": [
+          "Encode",
+          "Decode"
+        ]
+      }
+    ],
+    "benefit": "Encode common HTML syntax characters or decode common named and numeric HTML entities safely as text.",
+    "method": "Escape &, <, >, quotes and apostrophes; decode amp, lt, gt, quot, apos, nbsp and numeric entities.",
+    "example": "<p> becomes &lt;p&gt;.",
+    "limit": "The decoder supports the specified common and numeric entities, not the full HTML entity catalogue. Output never executes as markup.",
+    "faq": "Is entity encoding the same as sanitising HTML?",
+    "answer": "No. Encoding one context is different from safely allowing selected HTML markup.",
+    "related": [
+      "html-previewer",
+      "url-encoder-decoder"
+    ]
+  },
+  "json-to-csv": {
+    "name": "JSON to CSV Converter",
+    "category": "Developer",
+    "description": "Turn JSON arrays into CSV files you can download.",
+    "slug": "json-to-csv",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "[{\"sku\":\"A\",\"price\":500},{\"sku\":\"B\",\"price\":650}]",
+        "kind": "textarea"
+      },
+      {
+        "key": "safe",
+        "label": "Protect spreadsheet formula cells?",
+        "default": "Yes",
+        "kind": "select",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      }
+    ],
+    "benefit": "Convert a JSON array of flat or nested objects to a table of CSV rows.",
+    "method": "Collect top-level keys across records, serialize nested values as JSON, quote CSV special characters, and optionally prefix formula-like cells.",
+    "example": "Two SKU objects become a header sku,price and two records.",
+    "limit": "CSV is text; nested objects are serialized as JSON strings. Spreadsheet protection changes formula-like cell text. Limit 10,000 records.",
+    "faq": "Why add an apostrophe before some cells?",
+    "answer": "It helps prevent formula evaluation in common spreadsheet programs; disabling it preserves raw cell text but may be risky.",
+    "related": [
+      "csv-to-json",
+      "csv-viewer"
+    ]
+  },
+  "csv-to-json": {
+    "name": "CSV to JSON Converter",
+    "category": "Developer",
+    "description": "Turn CSV rows into JSON code.",
+    "slug": "csv-to-json",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "sku,price\nA,500\nB,650",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Turn header-based CSV records into JSON without automatically guessing numeric types.",
+    "method": "Parse quoted fields, escaped quotes, embedded newlines and CRLF. Require distinct nonempty headers and equal row widths; output string values.",
+    "example": "sku,price followed by A,500 becomes {\"sku\":\"A\",\"price\":\"500\"}.",
+    "limit": "Comma-separated data only. Strings preserve identifiers with leading zeros; convert numeric fields explicitly in your application.",
+    "faq": "Why are prices strings?",
+    "answer": "Automatic conversion could alter SKUs, phone numbers and precise decimal values.",
+    "related": [
+      "json-to-csv",
+      "csv-viewer"
+    ]
+  },
+  "csv-viewer": {
+    "name": "CSV Viewer",
+    "category": "Developer",
+    "description": "View CSV data in an easy-to-read table.",
+    "slug": "csv-viewer",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Paste CSV data",
+        "default": "sku,price,stock\nA,500,10\nB,650,5",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Inspect a CSV table before importing to another system.",
+    "method": "Parse quoted comma-separated records and display a scrollable table plus row and column counts; display up to 500 rows.",
+    "example": "Three columns and two data rows show SKU, price and stock values in aligned cells.",
+    "limit": "Values are rendered as text, not evaluated formulas. Large inputs have limits; inspect the full file in a dedicated spreadsheet if needed.",
+    "faq": "Does the viewer edit the file?",
+    "answer": "No. It only parses and displays pasted CSV.",
+    "related": [
+      "csv-to-json",
+      "json-to-csv"
+    ]
+  },
+  "color-converter": {
+    "name": "Color Converter",
+    "category": "Developer",
+    "description": "Convert HEX, RGB and HSL color values.",
+    "slug": "color-converter",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Color (#RGB, #RRGGBB or rgb(r,g,b))",
+        "default": "#00A878",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Convert a brand color across common CSS representations.",
+    "method": "Parse sRGB channels from hex or RGB; calculate hex, RGB and HSL representations.",
+    "example": "#FFFFFF becomes rgb(255, 255, 255) and hsl(0, 0%, 100%).",
+    "limit": "No alpha-channel or color-profile conversion; HSL values are rounded. Display color can vary by screen.",
+    "faq": "Can I enter CMYK values?",
+    "answer": "Not in this sRGB-only converter. Use a color-managed print workflow for print-critical colors.",
+    "related": [
+      "css-gradient-generator",
+      "image-color-picker"
+    ]
+  },
+  "meta-length-checker": {
+    "name": "Meta Description Length Checker",
+    "category": "SEO",
+    "description": "Count the characters in your SEO title and meta description.",
+    "slug": "meta-length-checker",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "title",
+        "label": "Page title",
+        "default": "Free calculators for Indian businesses",
+        "kind": "text"
+      },
+      {
+        "key": "text",
+        "label": "Meta description",
+        "default": "Plan costs, calculate GST and estimate profits with free tools.",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Review the title and description for clarity and rough length before adding them to a page.",
+    "method": "Count code points and UTF-16 units, and offer a text-only title/description preview.",
+    "example": "A 70-character description remains readable as text; its visibility in search depends on device width and query.",
+    "limit": "No fixed character count guarantees display. Search engines can select other page text and truncate dynamically.",
+    "faq": "Is 160 characters a ranking factor?",
+    "answer": "No fixed description length guarantees search outcomes. Write a concise, accurate page summary.",
+    "related": [
+      "meta-tag-generator",
+      "word-counter"
+    ],
+    "reference": [
+      "Google Search Central snippets",
+      "https://developers.google.com/search/docs/appearance/snippet"
+    ]
+  },
+  "whatsapp-message-formatter": {
+    "name": "WhatsApp Message Formatter",
+    "category": "Marketing",
+    "description": "Format WhatsApp text with bold, italic and lists.",
+    "slug": "whatsapp-message-formatter",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Message content",
+        "default": "New arrivals available!",
+        "kind": "textarea"
+      },
+      {
+        "key": "style",
+        "label": "Formatting",
+        "default": "Bold",
+        "kind": "select",
+        "options": [
+          "Bold",
+          "Italic",
+          "Strikethrough",
+          "Monospace",
+          "Bulleted lines",
+          "Numbered lines"
+        ]
+      }
+    ],
+    "benefit": "Prepare simple WhatsApp formatting syntax for a draft that users can copy.",
+    "method": "Wrap text or nonempty lines with common WhatsApp formatting delimiters; do not send the text.",
+    "example": "Bold format turns New arrivals into *New arrivals*.",
+    "limit": "Formatting support may vary by client; embedded markers may affect output. This is a text formatter, not a delivery or consent tool.",
+    "faq": "Can I preview the exact WhatsApp rendering?",
+    "answer": "No. The result is copyable markup; check it in your own client.",
+    "related": [
+      "whatsapp-message-length-checker"
+    ]
+  },
+  "whatsapp-message-length-checker": {
+    "name": "WhatsApp Message Length Checker",
+    "category": "Marketing",
+    "description": "Count WhatsApp message characters and line breaks.",
+    "slug": "whatsapp-message-length-checker",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Input text",
+        "default": "Hello!\nYour order is ready.",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Count draft message characters and line breaks before preparing a WhatsApp template or conversation.",
+    "method": "Count Unicode code points, UTF-16 units, UTF-8 bytes, lines and words; no API-specific approval decision.",
+    "example": "A two-line greeting contains one line break.",
+    "limit": "Template limits differ by message type and provider. Count is informational, not proof of approval.",
+    "faq": "Does the tool validate Meta template rules?",
+    "answer": "No. Verify current template requirements in the relevant business account.",
+    "related": [
+      "whatsapp-message-formatter",
+      "character-counter"
+    ]
+  },
+  "css-gradient-generator": {
+    "name": "CSS Gradient Generator",
+    "category": "Developer",
+    "description": "Create CSS gradients with a live preview.",
+    "slug": "css-gradient-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "first",
+        "label": "First hex color",
+        "default": "#00A878",
+        "kind": "color"
+      },
+      {
+        "key": "second",
+        "label": "Second hex color",
+        "default": "#0F172A",
+        "kind": "color"
+      },
+      {
+        "key": "angle",
+        "label": "Angle (degrees)",
+        "default": "135",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Create a two-stop CSS linear gradient and see the resulting background.",
+    "method": "Generate a CSS linear-gradient with validated sRGB colors and a normalized angle.",
+    "example": "135° from #00A878 to #0F172A produces a diagonal emerald-to-dark background.",
+    "limit": "Contrast depends on text and position; test text readability across the entire gradient.",
+    "faq": "Will the gradient generate an image file?",
+    "answer": "No. It outputs CSS for a web background.",
+    "related": [
+      "color-converter",
+      "css-box-shadow-generator"
+    ]
+  },
+  "css-box-shadow-generator": {
+    "name": "CSS Box Shadow Generator",
+    "category": "Developer",
+    "description": "Create a CSS box shadow. Set its size and other details.",
+    "slug": "css-box-shadow-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "x",
+        "label": "Horizontal offset (px)",
+        "default": "0",
+        "kind": "number"
+      },
+      {
+        "key": "y",
+        "label": "Vertical offset (px)",
+        "default": "8",
+        "kind": "number"
+      },
+      {
+        "key": "blur",
+        "label": "Blur (px)",
+        "default": "24",
+        "kind": "number"
+      },
+      {
+        "key": "spread",
+        "label": "Spread (px)",
+        "default": "0",
+        "kind": "number"
+      },
+      {
+        "key": "color",
+        "label": "Shadow color",
+        "default": "#0F172A",
+        "kind": "color"
+      },
+      {
+        "key": "opacity",
+        "label": "Opacity (%)",
+        "default": "18",
+        "kind": "number"
+      },
+      {
+        "key": "inset",
+        "label": "Inset shadow?",
+        "default": "No",
+        "kind": "select",
+        "options": [
+          "No",
+          "Yes"
+        ]
+      }
+    ],
+    "benefit": "Tune a CSS shadow and preview the effect on a card.",
+    "method": "Combine pixel offsets, blur/spread and RGBA alpha; optional inset applies inside the border.",
+    "example": "0px 8px 24px with 18% opacity creates a soft shadow below a card.",
+    "limit": "Blur cannot be negative; shadows do not affect normal layout dimensions. Test against your actual background.",
+    "faq": "What is spread?",
+    "answer": "Spread expands or contracts the shadow shape before the blur.",
+    "related": [
+      "css-gradient-generator"
+    ]
+  },
+  "markdown-previewer": {
+    "name": "Markdown Previewer",
+    "category": "Developer",
+    "description": "See how your Markdown text will look when displayed.",
+    "slug": "markdown-previewer",
+    "mode": "preview",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Markdown source",
+        "default": "# Product guide\n\n- Cotton fabric\n- Hand wash\n\n**Read before ordering.**",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Preview a Markdown document as sanitised, readable HTML.",
+    "method": "Use a Markdown parser then sanitise the rendered fragment; scripts, remote images and interactive content are removed.",
+    "example": "A leading # creates a heading, and - creates a list item.",
+    "limit": "This is a constrained preview, not a complete repository renderer. External resources and raw unsafe HTML are disabled.",
+    "faq": "Can I use arbitrary HTML or JavaScript?",
+    "answer": "No. Unsafe markup is removed and the preview is isolated.",
+    "related": [
+      "html-previewer"
+    ]
+  },
+  "html-previewer": {
+    "name": "HTML Previewer",
+    "category": "Developer",
+    "description": "View your HTML code in a separate preview area.",
+    "slug": "html-previewer",
+    "mode": "preview",
+    "fields": [
+      {
+        "key": "text",
+        "label": "HTML fragment",
+        "default": "<h1>Product details</h1>\n<p><strong>Fabric:</strong> Cotton</p>",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Review the structure of simple HTML snippets before using them in a page or email.",
+    "method": "Sanitise to a limited set of safe content tags, display in an isolated frame with a restrictive content policy.",
+    "example": "A heading and bold fabric label render as readable formatted text.",
+    "limit": "Scripts, external URLs, forms, styles and embedded content are removed. This is not a full browser/email rendering test.",
+    "faq": "Can I use this to run JavaScript?",
+    "answer": "No. Preview execution and external resources are intentionally disabled.",
+    "related": [
+      "markdown-previewer",
+      "html-encoder-decoder"
+    ]
+  },
+  "html-to-pdf": {
+    "name": "HTML to PDF Converter",
+    "category": "Documents",
+    "description": "Turn HTML content into a PDF file you can download.",
+    "slug": "html-to-pdf",
+    "mode": "preview",
+    "fields": [
+      {
+        "key": "text",
+        "label": "HTML document fragment",
+        "default": "<h1>Invoice note</h1><p>Thank you for your order.</p><ul><li>Item A</li><li>Item B</li></ul>",
+        "kind": "textarea"
+      }
+    ],
+    "benefit": "Print clean headings, paragraphs, tables and lists from simple HTML as a PDF using your browser.",
+    "method": "Sanitise a static HTML fragment and render a print-friendly view. Use the browser print dialog and choose Save as PDF.",
+    "example": "A heading, paragraph and list become a readable printable document.",
+    "limit": "Not a full webpage renderer. External assets, scripts and custom CSS are excluded; print pagination depends on the browser.",
+    "faq": "Is a PDF downloaded automatically?",
+    "answer": "No. Select Save as PDF from the browser print dialog to control page size, margins and destination.",
+    "related": [
+      "pdf-page-numbers",
+      "pdf-watermark"
+    ]
+  },
+  "email-signature-generator": {
+    "name": "Email Signature Generator",
+    "category": "Marketing",
+    "description": "Make an email signature with your contact details.",
+    "slug": "email-signature-generator",
+    "mode": "text",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Display name",
+        "default": "Asha Sharma",
+        "kind": "text"
+      },
+      {
+        "key": "role",
+        "label": "Role",
+        "default": "Customer support",
+        "kind": "text"
+      },
+      {
+        "key": "company",
+        "label": "Company",
+        "default": "SurelySend",
+        "kind": "text"
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "default": "support@example.com",
+        "kind": "text"
+      },
+      {
+        "key": "phone",
+        "label": "Phone (optional)",
+        "default": "",
+        "kind": "text"
+      },
+      {
+        "key": "url",
+        "label": "Website (optional)",
+        "default": "https://example.com",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Create a compact, escaped HTML signature for email settings, with a plain-text summary.",
+    "method": "Validate the email address and optional HTTP or HTTPS website, then escape all contact details before building simple HTML.",
+    "example": "Asha Sharma, Customer support, SurelySend and the email address form a compact footer.",
+    "limit": "Email clients handle HTML differently; verify appearance and accessibility. Do not publish unnecessary personal details.",
+    "faq": "Will this automatically update my email account?",
+    "answer": "No. Copy the generated signature into your email client’s signature settings.",
+    "related": [
+      "html-previewer",
+      "meta-tag-generator"
+    ]
+  },
+  "pdf-compressor": {
+    "name": "PDF Compressor",
+    "category": "Documents",
+    "description": "Make PDF files smaller and easier to share.",
+    "slug": "pdf-compressor",
+    "mode": "pdf",
+    "fields": [],
+    "benefit": "Try a lossless structural rewrite of a PDF before sharing it, without rasterising the document.",
+    "method": "Load the PDF and save it with compressed object streams. Compare byte lengths and retain the original if the rewrite is not smaller.",
+    "example": "A 2 MB document may become smaller if its structure is inefficient; an already optimised file may not shrink.",
+    "limit": "Does not downsample images or promise a size target. Encrypted or damaged documents are unsupported. Rewriting may invalidate digital signatures.",
+    "faq": "Why does some PDF compression show no savings?",
+    "answer": "Scanned PDFs often contain already-compressed images. Lossless structural rewriting may not reduce them.",
+    "related": [
+      "pdf-merge",
+      "pdf-split"
+    ]
+  },
+  "pdf-to-jpg": {
+    "name": "PDF to JPG Converter",
+    "category": "Documents",
+    "description": "Turn PDF pages into JPG images.",
+    "slug": "pdf-to-jpg",
+    "mode": "pdf",
+    "fields": [
+      {
+        "key": "dpi",
+        "label": "Output DPI",
+        "default": "144",
+        "kind": "number"
+      },
+      {
+        "key": "quality",
+        "label": "JPEG quality (%)",
+        "default": "90",
+        "kind": "number"
+      },
+      {
+        "key": "pages",
+        "label": "Pages (blank means all; e.g. 1,3-5)",
+        "default": "",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Render PDF pages as separate JPEG images, useful for previewing or sharing page content.",
+    "method": "Use local PDF.js rendering at DPI ÷ 72 scale and export white-background JPEGs in a ZIP archive.",
+    "example": "An A4 page at 144 DPI is approximately 1,190 × 1,684 pixels.",
+    "limit": "Raster output loses selectable text and vector quality; 50 pages per export, 20 megapixels per page. Complex fonts or unsupported PDFs may render differently.",
+    "faq": "Will pictures contain transparent areas?",
+    "answer": "JPEG has no transparency. Pages are rendered against a white background.",
+    "related": [
+      "jpg-to-pdf",
+      "pdf-split"
+    ]
+  },
+  "jpg-to-pdf": {
+    "name": "JPG to PDF Converter",
+    "category": "Documents",
+    "description": "Turn JPG images into a PDF file.",
+    "slug": "jpg-to-pdf",
+    "mode": "images-to-pdf",
+    "fields": [
+      {
+        "key": "size",
+        "label": "Page size",
+        "default": "A4 portrait",
+        "kind": "select",
+        "options": [
+          "A4 portrait",
+          "A4 landscape",
+          "Letter portrait"
+        ]
+      },
+      {
+        "key": "margin",
+        "label": "Margin (mm)",
+        "default": "10",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Combine JPG, PNG or WebP images into a printable multipage PDF.",
+    "method": "Decode each image locally, convert to JPEG on white, and fit one image per page without stretching.",
+    "example": "Three selected photos create a three-page PDF in the selection order.",
+    "limit": "Re-encoding flattens transparency and discards image metadata. PDF is not OCR, and very large images or batches are limited.",
+    "faq": "Will the photos be stretched?",
+    "answer": "No. Images are scaled proportionally to fit inside the selected page and margin.",
+    "related": [
+      "pdf-to-jpg",
+      "pdf-merge"
+    ]
+  },
+  "pdf-page-organizer": {
+    "name": "PDF Page Organizer",
+    "category": "Documents",
+    "description": "Move, turn or remove pages in a PDF file.",
+    "slug": "pdf-page-organizer",
+    "mode": "pdf",
+    "fields": [
+      {
+        "key": "pages",
+        "label": "New page order (e.g. 3,1,2,2 or 1-4)",
+        "default": "1",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Reorder, duplicate or omit pages to prepare a document in a chosen sequence.",
+    "method": "Parse the sequence of one-based page numbers/ranges and copy pages to a new PDF in that order.",
+    "example": "For a three-page file, 3,1,2 puts the last page first; 1,1 duplicates page one.",
+    "limit": "Interactive forms, bookmarks, links and signatures may not survive page copying. Check the result; 500 output pages maximum.",
+    "faq": "Can I delete a page?",
+    "answer": "Yes. Omit its page number from the desired sequence.",
+    "related": [
+      "pdf-split",
+      "pdf-rotate"
+    ]
+  },
+  "pdf-watermark": {
+    "name": "PDF Watermark Tool",
+    "category": "Documents",
+    "description": "Add a text or image watermark to a PDF file.",
+    "slug": "pdf-watermark",
+    "mode": "pdf",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Watermark text (Latin characters)",
+        "default": "DRAFT",
+        "kind": "text"
+      },
+      {
+        "key": "size",
+        "label": "Font size (points)",
+        "default": "42",
+        "kind": "number"
+      },
+      {
+        "key": "opacity",
+        "label": "Opacity (%)",
+        "default": "25",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Add a visible text watermark to pages of a draft or review document.",
+    "method": "Draw a centred diagonal standard-font text overlay on each unrotated PDF page using the selected opacity.",
+    "example": "DRAFT at 25% opacity puts a visible review label over each page.",
+    "limit": "Not encryption, copyright protection or redaction. Rotated pages must be normalised externally; unsupported font characters are rejected.",
+    "faq": "Can a watermark hide confidential text?",
+    "answer": "No. Underlying text may remain selectable and accessible. Use proper redaction.",
+    "related": [
+      "pdf-page-numbers",
+      "pdf-rotate"
+    ]
+  },
+  "pdf-page-numbers": {
+    "name": "PDF Page Number Tool",
+    "category": "Documents",
+    "description": "Add page numbers to your PDF files.",
+    "slug": "pdf-page-numbers",
+    "mode": "pdf",
+    "fields": [
+      {
+        "key": "start",
+        "label": "First displayed number",
+        "default": "1",
+        "kind": "number"
+      },
+      {
+        "key": "size",
+        "label": "Font size (points)",
+        "default": "10",
+        "kind": "number"
+      },
+      {
+        "key": "position",
+        "label": "Position",
+        "default": "Bottom centre",
+        "kind": "select",
+        "options": [
+          "Bottom centre",
+          "Bottom left",
+          "Bottom right",
+          "Top centre"
+        ]
+      }
+    ],
+    "benefit": "Add simple sequence numbers to a final PDF for referencing printed sections.",
+    "method": "Draw a standard-font number relative to each page crop box, with a safety margin and consecutive numbering.",
+    "example": "Starting at 5 on a three-page PDF yields 5, 6 and 7.",
+    "limit": "Only unrotated pages; page decorations may overlap existing content. Signatures may become invalid.",
+    "faq": "Can numbering start at a different number?",
+    "answer": "Yes. Set the first displayed number before generating.",
+    "related": [
+      "pdf-page-organizer",
+      "pdf-watermark"
+    ]
+  },
+  "pdf-rotate": {
+    "name": "PDF Rotate Tool",
+    "category": "Documents",
+    "description": "Turn one page or all pages in a PDF file.",
+    "slug": "pdf-rotate",
+    "mode": "pdf",
+    "fields": [
+      {
+        "key": "pages",
+        "label": "Pages to rotate (blank = all)",
+        "default": "",
+        "kind": "text"
+      },
+      {
+        "key": "angle",
+        "label": "Clockwise rotation",
+        "default": "90",
+        "kind": "select",
+        "options": [
+          "90",
+          "180",
+          "270"
+        ]
+      }
+    ],
+    "benefit": "Correct sideways PDF pages without turning each page into an image.",
+    "method": "Update the page rotation by the chosen angle for the selected page numbers.",
+    "example": "Rotating page 2 by 90° leaves the other pages unchanged.",
+    "limit": "This changes PDF page display rotation, not scanned content orientation beyond quarter turns. Signatures may become invalid.",
+    "faq": "Can I rotate only one page?",
+    "answer": "Yes. Enter that one-based page number.",
+    "related": [
+      "pdf-page-organizer",
+      "pdf-watermark"
+    ]
+  },
+  "pdf-metadata-viewer": {
+    "name": "PDF Metadata Viewer",
+    "category": "Documents",
+    "description": "Check the PDF title, author, page count and other file details.",
+    "slug": "pdf-metadata-viewer",
+    "mode": "pdf",
+    "fields": [],
+    "benefit": "Inspect basic PDF document properties before sharing a document.",
+    "method": "Read PDF properties such as title, author, subject, creator, producer, dates, page count and file size locally.",
+    "example": "A PDF with a recorded author shows that property even if it is not printed on any page.",
+    "limit": "Does not enumerate all hidden objects, XMP, embedded attachments or redact metadata. Encrypted files are unsupported.",
+    "faq": "Can metadata reveal private information?",
+    "answer": "Yes. Review properties before sharing and use dedicated sanitisation if removal is required.",
+    "related": [
+      "pdf-compressor",
+      "image-metadata-viewer"
+    ]
+  },
+  "snapdeal-label-cropper": {
+    "name": "Snapdeal Shipping Label Cropper",
+    "category": "Ecommerce",
+    "description": "Crop Snapdeal labels into PDF files ready to print.",
+    "slug": "snapdeal-label-cropper",
+    "mode": "pdf",
+    "fields": [
+      {
+        "key": "left",
+        "label": "Crop left (%)",
+        "default": "0",
+        "kind": "number"
+      },
+      {
+        "key": "top",
+        "label": "Crop top (%)",
+        "default": "0",
+        "kind": "number"
+      },
+      {
+        "key": "width",
+        "label": "Crop width (%)",
+        "default": "100",
+        "kind": "number"
+      },
+      {
+        "key": "height",
+        "label": "Crop height (%)",
+        "default": "100",
+        "kind": "number"
+      },
+      {
+        "key": "pages",
+        "label": "Pages (blank = all)",
+        "default": "",
+        "kind": "text"
+      }
+    ],
+    "benefit": "Manually crop a shipping label from an original Snapdeal PDF into a 4 × 6 inch thermal-printer page.",
+    "method": "Preview the first PDF page; set the retained rectangular region as percentages of the page from its top-left, then embed and scale it proportionally into a 288 × 432 point output.",
+    "example": "A 4×6 original label needs a 0/0/100/100 crop. An A4 invoice-with-label needs a manually measured subregion.",
+    "limit": "No fixed Snapdeal layout is assumed; each selected page must match the same region and be unrotated. Check that all barcodes and address fields remain visible and scannable before use.",
+    "faq": "Does it auto-detect the barcode?",
+    "answer": "No. It uses the crop region you specify. Review every label and use a physical printer test before dispatch.",
+    "related": [
+      "flipkart-label-cropper",
+      "pdf-to-jpg"
+    ]
+  },
+  "png-to-jpg-converter": {
+    "name": "PNG to JPG Converter",
+    "category": "Images",
+    "description": "Change a PNG image to a JPG file.",
+    "slug": "png-to-jpg-converter",
+    "mode": "image",
+    "fields": [
+      {
+        "key": "quality",
+        "label": "JPG quality (%)",
+        "default": "90",
+        "kind": "number"
+      },
+      {
+        "key": "background",
+        "label": "Transparency fill",
+        "default": "#FFFFFF",
+        "kind": "color"
+      }
+    ],
+    "benefit": "Convert raster PNG artwork to JPEG for file sharing or upload forms that require JPG.",
+    "method": "Decode the image and paint on the selected opaque background before JPEG encoding.",
+    "example": "Transparent white-space becomes white when the fill is #FFFFFF.",
+    "limit": "JPEG is lossy and cannot keep an alpha channel. Conversion may increase size for simple graphics.",
+    "faq": "Can a JPG preserve transparent corners?",
+    "answer": "No. Choose an appropriate matte background before converting.",
+    "related": [
+      "jpg-to-png-converter",
+      "image-compressor"
+    ]
+  },
+  "webp-converter": {
+    "name": "WebP Converter",
+    "category": "Images",
+    "description": "Change images between JPG, PNG and WebP.",
+    "slug": "webp-converter",
+    "mode": "image",
+    "fields": [
+      {
+        "key": "format",
+        "label": "Output format",
+        "default": "WebP",
+        "kind": "select",
+        "options": [
+          "WebP",
+          "PNG",
+          "JPG"
+        ]
+      },
+      {
+        "key": "quality",
+        "label": "Lossy quality (%)",
+        "default": "85",
+        "kind": "number"
+      },
+      {
+        "key": "background",
+        "label": "JPG background",
+        "default": "#FFFFFF",
+        "kind": "color"
+      }
+    ],
+    "benefit": "Convert JPG, PNG or WebP between commonly used web image formats.",
+    "method": "Decode a raster image and encode into the selected format using browser canvas. Preserve alpha for PNG/WebP where supported; fill JPG with the selected color.",
+    "example": "A PNG product photo can be converted to WebP; the result can be compared with the original byte size.",
+    "limit": "Browser codec availability varies; animation, embedded profiles and metadata are not preserved. Actual size depends on image content.",
+    "faq": "Does WebP always produce a smaller file?",
+    "answer": "No. Compare resulting byte counts and visual quality.",
+    "related": [
+      "image-compressor",
+      "png-to-jpg-converter"
+    ]
+  },
+  "image-cropper": {
+    "name": "Image Cropper",
+    "category": "Images",
+    "description": "Cut out part of an image. Choose its size and shape.",
+    "slug": "image-cropper",
+    "mode": "image",
+    "fields": [
+      {
+        "key": "x",
+        "label": "Left position (pixels)",
+        "default": "0",
+        "kind": "number"
+      },
+      {
+        "key": "y",
+        "label": "Top position (pixels)",
+        "default": "0",
+        "kind": "number"
+      },
+      {
+        "key": "width",
+        "label": "Crop width (pixels)",
+        "default": "500",
+        "kind": "number"
+      },
+      {
+        "key": "height",
+        "label": "Crop height (pixels)",
+        "default": "500",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Extract a precisely measured rectangular portion of a photo using pixel coordinates.",
+    "method": "Copy the selected pixel rectangle into a new PNG canvas without scaling.",
+    "example": "An x=0, y=0, width=500, height=500 crop keeps the top-left 500×500 region if present.",
+    "limit": "The rectangle must fit the source image, and coordinates use the browser-decoded orientation. The original is not changed.",
+    "faq": "Can the crop enlarge a photo?",
+    "answer": "No. Crop removes surrounding pixels; resize separately to change dimensions.",
+    "related": [
+      "image-resizer",
+      "image-flipper-rotator"
+    ]
+  },
+  "image-to-base64": {
+    "name": "Image to Base64 Converter",
+    "category": "Images",
+    "description": "Turn an image into Base64 text.",
+    "slug": "image-to-base64",
+    "mode": "image",
+    "fields": [],
+    "benefit": "Encode an image into a copyable data URL for small inline assets or development tests.",
+    "method": "Read original file bytes using FileReader as a Base64 data URL, preserving the original raster file format.",
+    "example": "A 3-byte input uses 4 Base64 characters before prefix and padding.",
+    "limit": "Base64 often increases payload size by roughly one third. Limit 2 MB for this tool; do not inline large or private files.",
+    "faq": "Does Base64 protect the image?",
+    "answer": "No. It is reversible encoding, not encryption.",
+    "related": [
+      "base64-encoder-decoder",
+      "webp-converter"
+    ]
+  },
+  "image-watermark": {
+    "name": "Image Watermark Tool",
+    "category": "Images",
+    "description": "Add your name, text or logo to an image as a watermark.",
+    "slug": "image-watermark",
+    "mode": "image",
+    "fields": [
+      {
+        "key": "text",
+        "label": "Watermark text",
+        "default": "SurelySend",
+        "kind": "text"
+      },
+      {
+        "key": "size",
+        "label": "Text size (% of image width)",
+        "default": "5",
+        "kind": "number"
+      },
+      {
+        "key": "opacity",
+        "label": "Opacity (%)",
+        "default": "40",
+        "kind": "number"
+      },
+      {
+        "key": "position",
+        "label": "Position",
+        "default": "Bottom right",
+        "kind": "select",
+        "options": [
+          "Bottom right",
+          "Centre",
+          "Top left"
+        ]
+      },
+      {
+        "key": "color",
+        "label": "Text color",
+        "default": "#FFFFFF",
+        "kind": "color"
+      }
+    ],
+    "benefit": "Add a visible label to a product image or draft without modifying its original file.",
+    "method": "Draw local canvas text using the selected relative size, opacity, color and position, exporting PNG.",
+    "example": "A bottom-right watermark can add a short brand label over a product photograph.",
+    "limit": "Watermarks do not prevent copying; light text on light images may be unreadable. Very long text is scaled to fit.",
+    "faq": "Will the original file be replaced?",
+    "answer": "No. The watermark is added only to the downloaded copy.",
+    "related": [
+      "image-cropper",
+      "pdf-watermark"
+    ]
+  },
+  "passport-photo-maker": {
+    "name": "Passport Photo Maker",
+    "category": "Images",
+    "description": "Make passport-size photos. Set the size you need.",
+    "slug": "passport-photo-maker",
+    "mode": "image",
+    "fields": [
+      {
+        "key": "width",
+        "label": "Required width (mm)",
+        "default": "35",
+        "kind": "number"
+      },
+      {
+        "key": "height",
+        "label": "Required height (mm)",
+        "default": "45",
+        "kind": "number"
+      },
+      {
+        "key": "dpi",
+        "label": "Target DPI",
+        "default": "300",
+        "kind": "number"
+      },
+      {
+        "key": "background",
+        "label": "Background for transparent area",
+        "default": "#FFFFFF",
+        "kind": "color"
+      },
+      {
+        "key": "fit",
+        "label": "Photo fit",
+        "default": "Cover crop",
+        "kind": "select",
+        "options": [
+          "Cover crop",
+          "Contain full image"
+        ]
+      }
+    ],
+    "benefit": "Prepare a photo at a custom physical print size with a matching pixel resolution, without altering identity features.",
+    "method": "Convert millimetres × DPI ÷ 25.4 to rounded pixels, then proportionally fit or cover-crop the image; export JPG and a print-sized PDF.",
+    "example": "35 × 45 mm at 300 DPI is about 413 × 531 pixels. Choose your authority’s actual requirements.",
+    "limit": "No biometric compliance check, face retouching or automatic background removal. Requirements vary by authority; verify head size, expression, background, dimensions and file size yourself. JPG resolution metadata is browser-dependent; PDF sets physical dimensions.",
+    "faq": "Does a correct pixel count guarantee acceptance?",
+    "answer": "No. Use the authority’s published current photo requirements and verify the actual appearance.",
+    "related": [
+      "image-background-color-changer",
+      "image-resizer"
+    ]
+  },
+  "image-metadata-viewer": {
+    "name": "Image Metadata Viewer",
+    "category": "Images",
+    "description": "Check image size and available EXIF data.",
+    "slug": "image-metadata-viewer",
+    "mode": "image",
+    "fields": [],
+    "benefit": "Inspect image dimensions, file size, MIME type and selected JPEG EXIF fields before upload.",
+    "method": "Read decoded raster dimensions, original byte count and JPEG EXIF orientation, camera make/model and captured date when present.",
+    "example": "A 1080×1440 image contains 1,555,200 decoded pixels.",
+    "limit": "Not a full metadata scanner; selected EXIF fields only, no GPS display, ICC analysis or metadata deletion.",
+    "faq": "Will it find every hidden metadata field?",
+    "answer": "No. Use a dedicated metadata inspection/sanitisation tool for sensitive publishing.",
+    "related": [
+      "image-resizer",
+      "pdf-metadata-viewer"
+    ]
+  },
+  "image-color-picker": {
+    "name": "Image Color Picker",
+    "category": "Images",
+    "description": "Pick colors from images and copy HEX or RGB values.",
+    "slug": "image-color-picker",
+    "mode": "image",
+    "fields": [
+      {
+        "key": "x",
+        "label": "X coordinate (pixels)",
+        "default": "0",
+        "kind": "number"
+      },
+      {
+        "key": "y",
+        "label": "Y coordinate (pixels)",
+        "default": "0",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Sample a visible pixel from a local raster image and obtain its RGBA and hex color.",
+    "method": "Read a pixel from the decoded canvas; click the preview or enter coordinates.",
+    "example": "A pure red pixel has RGB 255, 0, 0 and hex #FF0000.",
+    "limit": "Coordinates reflect the browser-decoded raster, not physical screen dimensions; color profiles and transparency affect visual appearance.",
+    "faq": "Can I sample any photo region?",
+    "answer": "Yes, choose a coordinate within the image. It samples one pixel, not an average.",
+    "related": [
+      "color-converter",
+      "image-cropper"
+    ]
+  },
+  "image-background-color-changer": {
+    "name": "Image Background Color Changer",
+    "category": "Images",
+    "description": "Change the solid background color of an image.",
+    "slug": "image-background-color-changer",
+    "mode": "image",
+    "fields": [
+      {
+        "key": "style",
+        "label": "Replace",
+        "default": "Transparent pixels only",
+        "kind": "select",
+        "options": [
+          "Transparent pixels only",
+          "Near selected color"
+        ]
+      },
+      {
+        "key": "old",
+        "label": "Original color for matching",
+        "default": "#FFFFFF",
+        "kind": "color"
+      },
+      {
+        "key": "background",
+        "label": "New background",
+        "default": "#E2E8F0",
+        "kind": "color"
+      },
+      {
+        "key": "tolerance",
+        "label": "Color distance tolerance",
+        "default": "35",
+        "kind": "number"
+      }
+    ],
+    "benefit": "Replace transparent areas or pixels near a selected background color in a raster image.",
+    "method": "Composite transparency on a new color, or replace pixels whose RGB distance from an entered color is within tolerance.",
+    "example": "A transparent PNG can be placed on a pale grey background.",
+    "limit": "Not an AI cutout or subject segmentation tool. Color matching applies to all similar pixels, including the subject; review the result carefully.",
+    "faq": "Will it preserve edges and hair automatically?",
+    "answer": "No. Transparency compositing preserves existing alpha, but matching colors may alter edges or similarly colored subject areas.",
+    "related": [
+      "png-to-jpg-converter",
+      "passport-photo-maker"
+    ]
+  },
+  "image-to-grayscale": {
+    "name": "Image to Grayscale Converter",
+    "category": "Images",
+    "description": "Turn a color image into shades of grey.",
+    "slug": "image-to-grayscale",
+    "mode": "image",
+    "fields": [],
+    "benefit": "Create a grayscale copy for simple design checks or monochrome documents.",
+    "method": "Convert RGB to luminance using weighted channel values and preserve alpha. Export PNG.",
+    "example": "Pure red becomes a mid-dark gray rather than pure white.",
+    "limit": "A grayscale view is not a formal accessibility contrast or print proof. Metadata is stripped during re-encoding.",
+    "faq": "Can color be restored from the grayscale copy?",
+    "answer": "No. Keep the original image.",
+    "related": [
+      "image-compressor",
+      "color-converter"
+    ]
+  },
+  "image-flipper-rotator": {
+    "name": "Image Flipper & Rotator",
+    "category": "Images",
+    "description": "Flip or rotate images and download the result.",
+    "slug": "image-flipper-rotator",
+    "mode": "image",
+    "fields": [
+      {
+        "key": "angle",
+        "label": "Clockwise rotation",
+        "default": "0",
+        "kind": "select",
+        "options": [
+          "0",
+          "90",
+          "180",
+          "270"
+        ]
+      },
+      {
+        "key": "flip",
+        "label": "Flip",
+        "default": "None",
+        "kind": "select",
+        "options": [
+          "None",
+          "Horizontal",
+          "Vertical"
+        ]
+      }
+    ],
+    "benefit": "Rotate a photo by quarter turns or create a mirrored copy for layout preparation.",
+    "method": "Transform the canvas around its centre, swapping output dimensions for 90° and 270° rotation, then apply the selected flip in the input axes.",
+    "example": "A 600×400 photo rotated 90° becomes a 400×600 image.",
+    "limit": "Rotation is in quarter turns and output is PNG. Text may become mirrored; inspect product logos and printed labels.",
+    "faq": "Does it crop the rotated corners?",
+    "answer": "No, quarter turns fit exactly when the canvas dimensions are swapped.",
+    "related": [
+      "image-cropper",
+      "image-resizer"
+    ]
+  }
+}

@@ -1,0 +1,1524 @@
+{
+  "gst-calculator": {
+    "title": "From quotation to GST-inclusive price",
+    "intro": "Treat GST as a separate amount when comparing supplier quotes or setting a retail price. This calculator starts with the value before tax; it does not infer the appropriate rate from the product name.",
+    "steps": [
+      "Confirm the applicable classification, rate and place of supply.",
+      "Enter the taxable unit or invoice value before GST and select the verified rate (or enter a custom rate).",
+      "Select the intra-state or interstate calculation and check the components against the invoice."
+    ],
+    "method": "The selected rate applies to the entire taxable value. In the ordinary intra-state calculation, the total is split equally between central and state components; interstate calculation shows IGST. UTGST may replace SGST in appropriate Union Territories.",
+    "formula": [
+      "Tax = taxable value × rate ÷ 100",
+      "Invoice value = taxable value + tax"
+    ],
+    "caption": "Illustration: a ₹2,400 taxable quotation, assuming 18% GST",
+    "rows": [
+      [
+        "Taxable value",
+        "₹2,400"
+      ],
+      [
+        "GST (18%)",
+        "₹432"
+      ],
+      [
+        "Intra-state: CGST / SGST",
+        "₹216 each"
+      ],
+      [
+        "Interstate: IGST",
+        "₹432"
+      ],
+      [
+        "Total payable",
+        "₹2,832"
+      ]
+    ],
+    "interpret": "If a supplier instead quotes ₹2,832 inclusive at the same rate, reverse GST yields ₹2,400 before tax. Compare suppliers on the same basis, including whether input tax credit is actually available.",
+    "check": [
+      "Do not take GST from a tax-inclusive price by multiplying that inclusive price by the rate.",
+      "Check whether a discount changes the taxable value under applicable rules.",
+      "Match tax treatment to place-of-supply rules, not just shipping distance."
+    ],
+    "limits": "Rate buttons are arithmetic presets, not a tariff database. Some supplies use special rates, exemptions, cess or reverse-charge treatment. The 2025 GST Council reform recommendations include 5%, 18% and a special 40% rate; confirm applicable notifications, transaction date and classification before use.",
+    "faq": [
+      [
+        "Does a 0% selection determine whether a supply is exempt?",
+        "No. A zero-tax calculation does not classify the legal supply as nil-rated, exempt, zero-rated or outside GST."
+      ],
+      [
+        "Can I use the resulting tax as input credit?",
+        "Not automatically; eligibility and documentation must be checked separately."
+      ],
+      [
+        "Why may my invoice differ by a paisa?",
+        "Line-wise and invoice-wise rounding can produce small differences. Reconcile to the actual invoice."
+      ]
+    ],
+    "related": [
+      "reverse-gst",
+      "gst-invoice-generator",
+      "hsn-sac-finder"
+    ],
+    "refs": [
+      [
+        "GST Portal HSN/SAC search",
+        "https://tutorial.gst.gov.in/userguide/taxpayersdashboard/Search_HSN_SAC_Tax_Rates_manual.htm"
+      ],
+      [
+        "GST Council: rate reform recommendations (September 2025)",
+        "https://gstcouncil.gov.in/sites/default/files/2025-09/press_release_press_information_bureau_0.pdf"
+      ]
+    ]
+  },
+  "reverse-gst": {
+    "title": "Separate GST from a tax-inclusive selling price",
+    "intro": "Marketplace listings and retail tags often show the total paid by the customer. To analyse revenue or reconcile a bill, isolate the amount before tax without incorrectly applying the tax percentage to the inclusive total.",
+    "steps": [
+      "Enter the total including GST.",
+      "Select or enter the correct GST percentage and choose the applicable transaction type.",
+      "Use the taxable result when comparing like-for-like pre-tax sales values."
+    ],
+    "method": "An inclusive price contains the taxable amount multiplied by one plus the tax rate. Dividing by this factor is the inverse of adding GST. The difference is the tax component.",
+    "formula": [
+      "Taxable value = inclusive amount ÷ (1 + rate ÷ 100)",
+      "GST = inclusive amount − taxable value"
+    ],
+    "caption": "Illustration: one item sold for ₹1,180 inclusive",
+    "rows": [
+      [
+        "Assumed GST rate",
+        "18%"
+      ],
+      [
+        "Taxable value",
+        "₹1,000"
+      ],
+      [
+        "GST component",
+        "₹180"
+      ],
+      [
+        "CGST and SGST (ordinary intra-state)",
+        "₹90 each"
+      ]
+    ],
+    "interpret": "Subtracting 18% of ₹1,180 would give ₹967.60, which is not the pre-tax price. The correct base is ₹1,000. Reapplying 18% confirms the original total.",
+    "check": [
+      "Use a separate calculation for lines with different tax rates.",
+      "If a refund includes GST, use the verified original supply rate rather than a newer rate by default.",
+      "Do not assume GST is profit or a marketplace commission."
+    ],
+    "limits": "Does not identify rates, handle cess or determine input credit; invoice rounding may differ. Confirm the GST treatment before accounting or filing.",
+    "faq": [
+      [
+        "Can I enter a value inclusive of several tax rates?",
+        "Not as one calculation. Separate each taxable line or rate group."
+      ],
+      [
+        "Will 0% GST leave the amount unchanged?",
+        "Yes. The formula produces zero tax."
+      ],
+      [
+        "Can this compute a tax-exclusive quotation?",
+        "Yes, when the inclusive amount and applicable rate are known. Use the forward calculator for the opposite operation."
+      ]
+    ],
+    "related": [
+      "gst-calculator",
+      "marketplace-profit-calculator",
+      "gst-invoice-generator"
+    ],
+    "refs": [
+      [
+        "GST Portal HSN/SAC search",
+        "https://tutorial.gst.gov.in/userguide/taxpayersdashboard/Search_HSN_SAC_Tax_Rates_manual.htm"
+      ],
+      [
+        "GST Council: rate reform recommendations (September 2025)",
+        "https://gstcouncil.gov.in/sites/default/files/2025-09/press_release_press_information_bureau_0.pdf"
+      ]
+    ]
+  },
+  "gst-invoice-generator": {
+    "title": "Prepare and reconcile a draft GST invoice",
+    "intro": "An invoice needs accurate transaction details, not just correct arithmetic. The tool creates a printable draft using the supplier, recipient, invoice number, date, place of supply and item details you enter. It is not connected to the government e-invoicing or filing systems.",
+    "steps": [
+      "Use your actual invoice series, seller details and validated buyer details; verify tax type and place of supply.",
+      "Add each item with its description, verified HSN/SAC, quantity, tax-exclusive rate and applicable GST rate.",
+      "Reconcile the subtotal and tax, inspect the print preview, then print or save PDF through your browser. Keep a copy in your own records."
+    ],
+    "method": "Each line multiplies quantity by unit price before tax. The tool sums all line taxable amounts and their separately calculated GST. It then displays the chosen tax components and grand total.",
+    "formula": [
+      "Line taxable amount = quantity × unit price",
+      "Total tax = sum of (line taxable amount × line GST rate ÷ 100)"
+    ],
+    "caption": "Illustrative two-line invoice (rates are assumed, not product classifications)",
+    "rows": [
+      [
+        "3 units × ₹400 at 5%",
+        "₹1,200 base + ₹60 GST"
+      ],
+      [
+        "2 units × ₹1,000 at 18%",
+        "₹2,000 base + ₹360 GST"
+      ],
+      [
+        "Taxable subtotal",
+        "₹3,200"
+      ],
+      [
+        "Total GST",
+        "₹420"
+      ],
+      [
+        "Grand total",
+        "₹3,620"
+      ]
+    ],
+    "interpret": "For an ordinary intra-state example, the combined CGST and SGST amounts are ₹210 each. For an interstate example, IGST is ₹420. This is an arithmetic illustration only.",
+    "check": [
+      "Check required legal particulars, including recipient and delivery information where applicable, unique invoice number and relevant tax details.",
+      "Use the correct tax date, rate and any applicable discounts or additional charges; this interface does not have dedicated cess or discount fields.",
+      "Where e-invoicing applies, obtain the required IRN and QR code through an authorised workflow. Do not use a draft as a substitute."
+    ],
+    "limits": "The browser printout is not a validated, filed or certified invoice. It does not generate an IRN, check GSTIN validity, create e-way bills or automatically maintain an invoice register. Confirm the current requirements and retain your accounting records.",
+    "faq": [
+      [
+        "Can I use different GST rates within one invoice?",
+        "Yes; the interface calculates each item line separately. The selected transaction type applies across the invoice."
+      ],
+      [
+        "Does the invoice number automatically advance after a sale?",
+        "No. Maintain the series in your accounting system and enter the correct number."
+      ],
+      [
+        "Can this file my GST return?",
+        "No. It is a drafting and calculation tool. Filing remains a separate process."
+      ]
+    ],
+    "related": [
+      "gst-calculator",
+      "reverse-gst",
+      "hsn-sac-finder"
+    ],
+    "refs": [
+      [
+        "CBIC invoice rules",
+        "https://cbic-gst.gov.in/gst-invoice-rules.html"
+      ],
+      [
+        "GST Portal HSN/SAC search",
+        "https://tutorial.gst.gov.in/userguide/taxpayersdashboard/Search_HSN_SAC_Tax_Rates_manual.htm"
+      ]
+    ]
+  },
+  "hsn-sac-finder": {
+    "title": "How to investigate the correct goods or service classification",
+    "intro": "The built-in search contains nine illustrative four-digit headings, especially textiles and business services. It is a starting point, not an official rate lookup. Similar-sounding products may belong to different headings because their composition or construction differs.",
+    "steps": [
+      "Search one factual attribute, such as cotton fabric, polyester fabric, freight or a known heading.",
+      "Read the complete description and note whether the result is a goods heading (HSN) or service heading (SAC).",
+      "Consult the official GST search with the technical product details; verify the required level of detail and current tax notification before copying to an invoice."
+    ],
+    "method": "Search matches the text of the entered keyword against the local code, description and synonyms. It does not use a government database, infer detailed subheadings or assign a tax rate.",
+    "formula": [],
+    "caption": "Examples of how product construction changes the question",
+    "rows": [
+      [
+        "Woven cotton fabric (85%+ by weight, ≤200 g/m²)",
+        "5208 is a possible broad heading"
+      ],
+      [
+        "Woven synthetic filament fabric",
+        "5407 is a possible broad heading"
+      ],
+      [
+        "Knitted T-shirt",
+        "6109 is a possible broad heading"
+      ],
+      [
+        "Goods transport service",
+        "9965 is a possible broad heading"
+      ]
+    ],
+    "interpret": "Do not classify every cotton or polyester garment as fabric. A finished garment, a knitted fabric and a woven fabric can require different classification. Document the material, construction, weight and actual supplied item.",
+    "check": [
+      "Use the GST Portal’s goods or services search and read the detailed descriptions.",
+      "Never invent a detailed code by merely trimming digits from a longer code.",
+      "Keep the verified classification and rate evidence with your item master."
+    ],
+    "limits": "No full tariff, live rates, legal classification opinion or GSTIN verification is provided. If the local search has no match, use the official portal rather than selecting an unrelated code.",
+    "faq": [
+      [
+        "Does this identify an exact eight-digit textile code?",
+        "No. The examples are four-digit headings only."
+      ],
+      [
+        "Why is 'saree' not enough to choose HSN?",
+        "Fibre composition, construction, processing and the nature of the supplied product can affect classification."
+      ],
+      [
+        "Where do I verify the detailed code?",
+        "Use the official GST Portal HSN search and current tariff/notifications; seek specialist assistance for ambiguous classifications."
+      ]
+    ],
+    "related": [
+      "gst-calculator",
+      "gst-invoice-generator",
+      "reverse-gst"
+    ],
+    "refs": [
+      [
+        "GST Portal HSN/SAC search",
+        "https://tutorial.gst.gov.in/userguide/taxpayersdashboard/Search_HSN_SAC_Tax_Rates_manual.htm"
+      ]
+    ]
+  },
+  "marketplace-profit-calculator": {
+    "title": "Estimate profit after commissions and customer returns",
+    "intro": "A successful marketplace order may appear profitable even when the dispatch batch loses money. This calculator separates successful-order contribution from the expected loss on returned orders. Fees and return assumptions are editable; it does not use any platform’s live rate card.",
+    "steps": [
+      "Enter purchase and selling prices on the same tax basis, then the commission rate, shipping fee and other successful-order costs.",
+      "Enter expected return percentage, non-recoverable cost for each return, and dispatched quantity.",
+      "Compare successful-order profit with expected profit per dispatch and stress-test the return rate."
+    ],
+    "method": "The model assumes the returned unit can be resold at no inventory loss and that successful-sale fees are not retained on returns. The return cost must include all unrecoverable charges, including write-offs if you elect to approximate them there.",
+    "formula": [
+      "Successful profit = selling price − purchase cost − commission − shipping − other cost",
+      "Expected profit per dispatch = (1 − return fraction) × successful profit − return fraction × return cost"
+    ],
+    "caption": "Illustration: 100 orders, ₹999 selling price, ₹500 purchase cost, 35% commission, ₹60 shipping, ₹10 other cost; 30% returns at ₹100 each",
+    "rows": [
+      [
+        "Commission per successful sale",
+        "₹349.65"
+      ],
+      [
+        "Successful-order profit",
+        "₹79.35"
+      ],
+      [
+        "70 successful orders",
+        "₹5,554.50"
+      ],
+      [
+        "30 returns",
+        "−₹3,000"
+      ],
+      [
+        "Expected batch profit",
+        "₹2,554.50"
+      ],
+      [
+        "Average profit per dispatch",
+        "₹25.55"
+      ]
+    ],
+    "interpret": "If the return rate instead reaches 45%, the same inputs imply ₹−135.75 across 100 dispatches. The selling price covers successful-order costs but no longer covers the return exposure. Use your own settlement data to estimate returns and charges.",
+    "check": [
+      "Use actual commission and fulfilment tiers for the specific category and order value.",
+      "Include non-recoverable return charges and damage/repack costs without counting the same shipping expense twice.",
+      "Compare pre-tax revenue and recoverable GST separately; reconcile settlement deductions, discounts and payouts."
+    ],
+    "limits": "Taxes, TCS/TDS, penalties, price-dependent fees, cash timing, advertising and overhead are not separately modelled unless included in the inputs. Results are expected values, not promised profit or platform settlement.",
+    "faq": [
+      [
+        "Is 35% a platform rate?",
+        "No. It is a fictional scenario; fees depend on contract, fulfilment and category."
+      ],
+      [
+        "What does a decimal successful-sales count mean?",
+        "It is a long-run expected value, not a literal fraction of a delivered item."
+      ],
+      [
+        "Can I compare different platforms?",
+        "Yes, run separate scenarios with the actual fee and return assumptions for each."
+      ]
+    ],
+    "related": [
+      "profit-margin-calculator",
+      "break-even-calculator",
+      "amazon-seller-calculator",
+      "flipkart-seller-calculator",
+      "meesho-seller-calculator"
+    ],
+    "refs": []
+  },
+  "profit-margin-calculator": {
+    "title": "Measure margin on revenue, not on cost",
+    "intro": "Profit margin helps compare products with different selling prices. Separate gross profit from the net unit contribution after additional costs, then evaluate the price required for a target margin.",
+    "steps": [
+      "Enter purchase price and actual selling price per unit on a consistent tax basis.",
+      "Add packaging, fulfilment, per-unit commission or other incremental costs as rupee amounts, then quantity.",
+      "Review net unit profit, margin, markup and price for the desired margin; test discount scenarios."
+    ],
+    "method": "Gross profit subtracts purchase cost alone. Net unit profit also subtracts additional cost. Margin divides by selling price, whereas markup divides by total cost.",
+    "formula": [
+      "Margin (%) = (selling price − total cost) ÷ selling price × 100",
+      "Target price = total cost ÷ (1 − target margin ÷ 100)"
+    ],
+    "caption": "Example: ₹550 cost including packaging and ₹800 selling price",
+    "rows": [
+      [
+        "Purchase cost",
+        "₹500"
+      ],
+      [
+        "Additional unit cost",
+        "₹50"
+      ],
+      [
+        "Net profit",
+        "₹250"
+      ],
+      [
+        "Net margin",
+        "31.25%"
+      ],
+      [
+        "Markup on total cost",
+        "45.45%"
+      ],
+      [
+        "Price for 30% margin",
+        "₹785.71"
+      ]
+    ],
+    "interpret": "At a 20% discount from ₹800, the price becomes ₹640 and net profit is ₹90 (14.06% margin). The same percent price cut reduces profit by 64%.",
+    "check": [
+      "Include direct costs once; keep fixed overhead separate unless allocated consistently.",
+      "Fees that vary with selling price must be recalculated when you change price.",
+      "Use sales quantity for the matching period and compare with actual returns."
+    ],
+    "limits": "The displayed net profit is a per-unit model, not statutory after-tax business profit. Selling price zero makes margin undefined; target margin at or above 100% cannot generate a finite price for positive cost.",
+    "faq": [
+      [
+        "Is 50% markup a 50% margin?",
+        "No. ₹100 cost sold for ₹150 yields 50% markup but 33.33% margin."
+      ],
+      [
+        "What if I sell below cost?",
+        "The calculator displays a negative profit and margin when selling price is positive."
+      ],
+      [
+        "Does this cover marketplace returns automatically?",
+        "No. Use the marketplace calculator for expected return-adjusted results."
+      ]
+    ],
+    "related": [
+      "markup-calculator",
+      "marketplace-profit-calculator",
+      "break-even-calculator",
+      "discount-calculator"
+    ],
+    "refs": []
+  },
+  "markup-calculator": {
+    "title": "Build a price from landed cost and markup",
+    "intro": "Markup is a percentage of cost, useful for creating a starting selling price from a landed-cost sheet. It is not the share of selling revenue retained as profit.",
+    "steps": [
+      "Enter purchase price and additional unit costs so the denominator reflects the cost basis you intend.",
+      "Enter your current selling price and quantity to evaluate existing markup.",
+      "Enter target markup to calculate a selling price and compare its equivalent margin."
+    ],
+    "method": "Total unit cost combines purchase and additional costs. Multiplying cost by one plus the markup gives the price. Actual markup is the difference between price and cost, divided by cost.",
+    "formula": [
+      "Price = total cost × (1 + markup ÷ 100)",
+      "Margin for markup m% = m ÷ (100 + m) × 100"
+    ],
+    "caption": "Example: ₹400 purchase plus ₹100 packing and handling",
+    "rows": [
+      [
+        "Total unit cost",
+        "₹500"
+      ],
+      [
+        "Target markup",
+        "60%"
+      ],
+      [
+        "Price at target markup",
+        "₹800"
+      ],
+      [
+        "Profit per unit",
+        "₹300"
+      ],
+      [
+        "Equivalent margin",
+        "37.5%"
+      ]
+    ],
+    "interpret": "To obtain a 40% margin from ₹500 cost, the price must instead be ₹833.33, or approximately 66.67% markup. If commission itself is a percentage of selling price, use the marketplace break-even model.",
+    "check": [
+      "Include freight or duty on the same recoverable-tax basis as purchase cost.",
+      "Avoid confusing markup on purchase cost with markup on total cost.",
+      "Check competitor/customer price constraints and actual profit after discounts."
+    ],
+    "limits": "Does not calculate an optimal market price or account for changing fees automatically. Zero cost makes observed markup undefined even when price is positive.",
+    "faq": [
+      [
+        "Can markup be negative?",
+        "Actual markup is negative when the selling price is below total cost."
+      ],
+      [
+        "Why does my target margin differ?",
+        "Markup uses cost as the denominator; profit margin uses selling price."
+      ],
+      [
+        "What if packaging varies per item?",
+        "Calculate separate costs and prices for the different item types."
+      ]
+    ],
+    "related": [
+      "profit-margin-calculator",
+      "marketplace-profit-calculator",
+      "discount-calculator"
+    ],
+    "refs": []
+  },
+  "break-even-calculator": {
+    "title": "Translate monthly overhead into a sales target",
+    "intro": "A product can earn a positive contribution per sale yet fail to pay the business’s fixed bills. Break-even converts overhead into the number of whole units needed to cover those bills under a constant contribution model.",
+    "steps": [
+      "Choose one period, such as a month. Enter its fixed costs.",
+      "Enter realised selling price and variable cost per successful unit, plus expected quantity.",
+      "Review break-even and target-profit quantity; change the price or cost to test scenarios."
+    ],
+    "method": "Contribution per unit is selling price less variable cost. Divide fixed costs by contribution, rounding up because a fraction of a unit will not cover the full amount. For a profit target, add desired profit to fixed costs before dividing.",
+    "formula": [
+      "Break-even units = ceiling(fixed costs ÷ contribution)",
+      "Target units = ceiling((fixed costs + target profit) ÷ contribution)"
+    ],
+    "caption": "Example: monthly overhead ₹50,000, realised selling price ₹900, variable cost ₹650",
+    "rows": [
+      [
+        "Contribution per unit",
+        "₹250"
+      ],
+      [
+        "Break-even units",
+        "200"
+      ],
+      [
+        "Break-even revenue",
+        "₹1,80,000"
+      ],
+      [
+        "Units for ₹25,000 profit",
+        "300"
+      ],
+      [
+        "250 sales: estimated profit",
+        "₹12,500"
+      ],
+      [
+        "Margin of safety at 250 sales",
+        "20%"
+      ]
+    ],
+    "interpret": "If the selling price falls to ₹850 and cost remains ₹650, the contribution becomes ₹200; break-even rises from 200 to 250 units. This shows why an aggressive discount needs adequate volume.",
+    "check": [
+      "Use successful sales, not raw dispatches, unless contribution is already return-adjusted.",
+      "Assign salary, rent and other fixed costs to the same period.",
+      "Test price and variable costs separately; mixed products require a weighted contribution model."
+    ],
+    "limits": "Does not model changing product mix, step costs, GST, tax or fluctuating fees. No positive break-even exists if the selling price is at or below variable cost, unless there are no fixed costs; the tool flags non-positive contribution.",
+    "faq": [
+      [
+        "Why round up break-even?",
+        "The next whole unit covers the remaining fraction of the fixed cost."
+      ],
+      [
+        "What is margin of safety?",
+        "The amount by which expected sales revenue exceeds break-even revenue, as a percentage of expected sales."
+      ],
+      [
+        "Can I calculate annual break-even?",
+        "Yes, use annual fixed costs, annual sales units and consistent unit economics."
+      ]
+    ],
+    "related": [
+      "marketplace-profit-calculator",
+      "profit-margin-calculator",
+      "cash-flow-calculator"
+    ],
+    "refs": []
+  },
+  "discount-calculator": {
+    "title": "Compare stacked discounts and target selling prices",
+    "intro": "Two discounts rarely add together. A second percentage reduction acts on the already-discounted price, which matters when planning a promotion or checking a checkout amount.",
+    "steps": [
+      "Enter original price and quantity.",
+      "Use percentage mode for one or two sequential discounts; use final-price mode to infer the required discount from a target price.",
+      "Compare final unit price, total savings and effective discount."
+    ],
+    "method": "Apply each percentage to the remaining price. The effective discount is the amount saved divided by the original price.",
+    "formula": [
+      "Final price = original × (1 − d₁/100) × (1 − d₂/100)",
+      "Effective discount = (original − final) ÷ original × 100"
+    ],
+    "caption": "Example: ₹2,000 list price, 25% discount and extra 10%, three units",
+    "rows": [
+      [
+        "After first discount",
+        "₹1,500"
+      ],
+      [
+        "After extra discount",
+        "₹1,350"
+      ],
+      [
+        "Effective discount",
+        "32.5%"
+      ],
+      [
+        "Final value for 3 units",
+        "₹4,050"
+      ],
+      [
+        "Total saving",
+        "₹1,950"
+      ]
+    ],
+    "interpret": "Adding 25% and 10% would suggest ₹1,300, but the second reduction applies to ₹1,500. In target-price mode a ₹1,200 target from ₹2,000 implies a 40% reduction.",
+    "check": [
+      "Check coupon minimums, maximum savings and stacking rules.",
+      "Separate discounts from delivery fees, tax, cashback and credits.",
+      "Recalculate product profitability, not just advertised savings."
+    ],
+    "limits": "This calculator assumes uniform discounts with no special coupon rules or tax/fee adjustments. A final-price input above original is a price increase, not a saving.",
+    "faq": [
+      [
+        "Is 50% off twice free?",
+        "No: the final price is 25% of the original."
+      ],
+      [
+        "What if the second discount is a fixed coupon?",
+        "Use the final-price mode after subtracting the valid coupon amount yourself."
+      ],
+      [
+        "Can I use multiple units?",
+        "Yes. Quantity multiplies the calculated unit price and savings."
+      ]
+    ],
+    "related": [
+      "percentage-calculator",
+      "profit-margin-calculator",
+      "markup-calculator"
+    ],
+    "refs": []
+  },
+  "percentage-calculator": {
+    "title": "Choose the correct percentage calculation",
+    "intro": "Percentages answer several different questions. Finding a share of a total is not the same as measuring a relative change in a value or applying a price increase.",
+    "steps": [
+      "Choose percentage of a number, find percentage, percentage change, or increase/decrease.",
+      "Enter the fields in the order shown; change calculations need the original value first.",
+      "Read the formula displayed next to the result and choose the correct denominator."
+    ],
+    "method": "In the change mode the tool divides by the absolute value of the starting number; this is a directional convention for negative baselines. For ordinary positive baselines it is the familiar change divided by the original number.",
+    "formula": [
+      "Part = percentage ÷ 100 × total",
+      "Share (%) = part ÷ total × 100",
+      "Change (%) = (new − original) ÷ |original| × 100"
+    ],
+    "caption": "Four practical calculations",
+    "rows": [
+      [
+        "20% of ₹750",
+        "₹150"
+      ],
+      [
+        "45 orders out of 150",
+        "30%"
+      ],
+      [
+        "Sales grow from 120 to 150",
+        "25% increase"
+      ],
+      [
+        "₹750 reduced by 20%",
+        "₹600"
+      ]
+    ],
+    "interpret": "A return rate rising from 10% to 15% is five percentage points higher but 50% higher in relative terms. A 20% fall followed by a 20% rise does not restore the starting value: ₹100 becomes ₹80 then ₹96.",
+    "check": [
+      "Use the value before change as the baseline.",
+      "Keep percentage points and relative percentages distinct.",
+      "Avoid comparing unrelated numbers without a common definition."
+    ],
+    "limits": "A zero denominator is undefined. For negative baselines, signed changes can have multiple interpretations; the tool uses absolute baseline for direction. Percentages are numerical operations, not probabilities unless the inputs represent probabilities.",
+    "faq": [
+      [
+        "Why can a percentage exceed 100?",
+        "A part may exceed the reference value, or growth may exceed the original amount."
+      ],
+      [
+        "Is a move from 4% to 6% a 2% increase?",
+        "It is two percentage points, or a 50% relative increase."
+      ],
+      [
+        "What is 20% increase then 20% decrease?",
+        "It yields 96% of the original, a net decline of 4%."
+      ]
+    ],
+    "related": [
+      "percentage-difference-calculator",
+      "discount-calculator",
+      "salary-increment-calculator"
+    ],
+    "refs": []
+  },
+  "ctc-to-inhand-calculator": {
+    "title": "Understand the monthly salary behind an annual CTC",
+    "intro": "Cost to company includes amounts that may not reach your bank account each month. Compare salary offers by separating employer contributions, variable compensation, fixed gross pay and deductions. The calculator uses editable assumptions, not a payroll tax engine.",
+    "steps": [
+      "Enter annual CTC, basic salary percentage and HRA percentage of basic from the offer.",
+      "Enter employer and employee PF, gratuity provision, periodic variable pay and professional tax as specified in your offer.",
+      "Enter annual TDS from your payroll/tax estimate and any monthly deductions; compare regular in-hand and the annual amount assuming variable pay is paid."
+    ],
+    "method": "Employer PF and gratuity are subtracted from CTC. Annual variable pay is excluded from fixed gross, which is divided by 12; employee PF, professional tax, monthly TDS and other deductions reduce take-home. Special allowance is the positive residual after basic and HRA.",
+    "formula": [
+      "Monthly gross = (CTC − employer PF − gratuity − variable pay) ÷ 12",
+      "Monthly in-hand = monthly gross − employee PF ÷ 12 − professional tax − annual TDS ÷ 12 − other deductions"
+    ],
+    "caption": "Example: ₹12 lakh CTC; basic 40%, HRA 50% of basic, employer/employee PF 12%, gratuity 4.81%, no variable pay, TDS ₹60,000/year and professional tax ₹200/month",
+    "rows": [
+      [
+        "Annual basic",
+        "₹4,80,000"
+      ],
+      [
+        "Employer PF (illustrative)",
+        "₹57,600"
+      ],
+      [
+        "Gratuity provision",
+        "₹23,088"
+      ],
+      [
+        "Fixed annual gross",
+        "₹11,19,312"
+      ],
+      [
+        "Regular gross / month",
+        "₹93,276"
+      ],
+      [
+        "Monthly deductions",
+        "₹10,000"
+      ],
+      [
+        "Monthly in-hand",
+        "₹83,276"
+      ]
+    ],
+    "interpret": "The entered annual TDS is ₹60,000, or ₹5,000 monthly. The employer’s PF and gratuity together reduce fixed gross by ₹80,688 annually. Do not treat the variable-pay amount as guaranteed monthly income.",
+    "check": [
+      "Use the employer’s actual PF base or adjust the entered percentage; the simplified model does not apply the statutory ceiling automatically.",
+      "Confirm whether benefits and gratuity are included in the stated CTC.",
+      "Get the annual income-tax estimate from the applicable tax regime and payroll calculation; zero in this field means no tax deducted by this model."
+    ],
+    "limits": "Not a tax-slab calculator or a payslip generator. The inputs default to illustrative rates, not legal entitlements. Variable pay may be taxed differently or not paid; a basic plus HRA exceeding fixed gross is not a feasible breakdown even though the calculator clamps special allowance to zero.",
+    "faq": [
+      [
+        "Can two ₹12 lakh offers have different take-home?",
+        "Yes. PF, bonus, employer benefits and TDS can differ substantially."
+      ],
+      [
+        "Is HRA the same as a tax exemption?",
+        "No. HRA is a salary component; exemption depends on qualifying conditions and the tax regime."
+      ],
+      [
+        "Is gratuity received every month?",
+        "An employer provision is normally part of CTC accounting, not monthly cash in hand. Actual entitlement depends on applicable law and service conditions."
+      ]
+    ],
+    "related": [
+      "hra-calculator",
+      "salary-increment-calculator",
+      "percentage-calculator"
+    ],
+    "refs": [
+      [
+        "Income Tax Department: old versus new regime FAQs",
+        "https://www.incometax.gov.in/iec/foportal/help/new-tax-vs-old-tax-regime-faqs"
+      ]
+    ]
+  },
+  "hra-calculator": {
+    "title": "Estimate qualifying HRA for the relevant tax year",
+    "intro": "House Rent Allowance received from an employer is not automatically exempt. The calculation uses three statutory caps for the qualifying period and excludes the exemption in the new regime. Select the rule period and applicable city group; this update covers the notified 2026 rules as well as the earlier four-city model.",
+    "steps": [
+      "Identify the salary, qualifying DA, HRA received and actual rent for the same months. Use separate runs if salary, rent or location changes.",
+      "Choose the rule period and location category. For the 2026 rule, confirm the applicable employment and residential-accommodation location condition.",
+      "Select the tax regime. Review the three caps, estimated exemption and taxable HRA."
+    ],
+    "method": "For the eligible old-regime calculation, take the lowest of actual HRA, rent less 10% of eligible salary (not below zero), and the applicable salary percentage (50% or 40%). New-regime HRA exemption is zero. The model accepts basic and qualifying DA, not every possible salary component.",
+    "formula": [
+      "Eligible exemption = max(0, min(HRA received, actual rent − 0.10 × salary, city limit × salary))",
+      "Taxable HRA = HRA received − exemption"
+    ],
+    "caption": "Example: monthly salary ₹50,000, HRA ₹30,000, rent ₹35,000, twelve months, no DA",
+    "rows": [
+      [
+        "Actual annual HRA",
+        "₹3,60,000"
+      ],
+      [
+        "Rent less 10% of salary",
+        "₹3,60,000"
+      ],
+      [
+        "50% salary limit",
+        "₹3,00,000"
+      ],
+      [
+        "40% salary limit",
+        "₹2,40,000"
+      ],
+      [
+        "Old-regime exemption at 50%",
+        "₹3,00,000"
+      ],
+      [
+        "Old-regime exemption at 40%",
+        "₹2,40,000"
+      ],
+      [
+        "New-regime exemption",
+        "₹0"
+      ]
+    ],
+    "interpret": "Rule 279 of the Income-tax Rules, 2026 lists Mumbai, Kolkata, Delhi, Chennai, Hyderabad, Pune, Ahmedabad and Bengaluru in the 50% category, with other places at 40%. The earlier Rule 2A had four listed cities. This change can alter a Bengaluru or Ahmedabad example by ₹60,000 when that cap is binding.",
+    "check": [
+      "Check the applicable tax year, location of accommodation/employment and actual rent; the tool cannot verify eligibility.",
+      "Keep rent agreements, payment evidence and required declarations; consult the notified rules and employer instructions.",
+      "Calculate separately for each period with a different salary, rent or location and add eligible amounts."
+    ],
+    "limits": "This is an exemption estimate, not income tax saved. It assumes a constant salary and rent over the chosen months and does not model special cases, turnover-based commission under earlier rules or documentary verification. Check the current law and amendments for the applicable year.",
+    "faq": [
+      [
+        "Can I claim HRA in the new tax regime?",
+        "The calculator assumes no HRA exemption under that regime."
+      ],
+      [
+        "Is 50% of salary always exempt in a listed city?",
+        "No. The smallest of the three caps determines the estimate."
+      ],
+      [
+        "What if I do not pay rent?",
+        "The rent-minus-10% cap becomes zero, so no exemption is estimated."
+      ]
+    ],
+    "related": [
+      "ctc-to-inhand-calculator",
+      "salary-increment-calculator"
+    ],
+    "refs": [
+      [
+        "Income-tax Rules, 2026 (Rule 279, notified text)",
+        "https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-03/En-Notified-IT-Rules-2026-20-03-2026.pdf#page=244"
+      ],
+      [
+        "Income Tax Department: old versus new regime FAQs",
+        "https://www.incometax.gov.in/iec/foportal/help/new-tax-vs-old-tax-regime-faqs"
+      ]
+    ]
+  },
+  "fd-calculator": {
+    "title": "Compare cumulative and interest-payout fixed deposits",
+    "intro": "A fixed deposit illustration depends on principal, quoted nominal rate, term and when interest is paid. The calculator separates maturity proceeds from periodic income estimates so they are not confused.",
+    "steps": [
+      "Enter the deposit amount, nominal annual rate and duration in years/months.",
+      "Choose compounding frequency for a cumulative FD or non-cumulative mode for periodic interest.",
+      "Review principal, interest, total value and annual breakdown; compare to the deposit provider’s actual payout terms."
+    ],
+    "method": "The cumulative model compounds at the selected frequency, including fractional periods mathematically. Non-cumulative mode estimates simple interest paid out, not reinvested. Periodic income uses nominal annual rate divided by 12 or 4.",
+    "formula": [
+      "Cumulative value = P × (1 + r/n)^(n × t)",
+      "Simple payout interest = P × r × t"
+    ],
+    "caption": "Illustration: ₹1,00,000 at 8% for two years; no charges or tax",
+    "rows": [
+      [
+        "Annual compounding: maturity",
+        "₹1,16,640"
+      ],
+      [
+        "Quarterly compounding: maturity",
+        "₹1,17,165.94"
+      ],
+      [
+        "Non-cumulative: total received including principal",
+        "₹1,16,000"
+      ],
+      [
+        "Simple monthly interest estimate",
+        "₹666.67"
+      ]
+    ],
+    "interpret": "The total received in non-cumulative mode includes interest paid during the term; it is not all received at maturity. Taxes, discounted monthly payout rates and product-specific day-count methods may change actual amounts.",
+    "check": [
+      "Use an actual nominal rate and contractual compounding interval.",
+      "Distinguish maturity proceeds from interest already paid out.",
+      "Check premature withdrawal rules, applicable tax deductions and product terms before comparing offers."
+    ],
+    "limits": "No live bank rates, taxes, early closure penalties or reinvestment of payouts are modelled. Fractional-period compounding is mathematical and may differ from a provider’s schedule. Illustrations are not recommendations or guaranteed offers.",
+    "faq": [
+      [
+        "Is monthly payout equal to compounded monthly growth?",
+        "No. Paid-out interest does not remain invested in the deposit."
+      ],
+      [
+        "Does the maturity figure include TDS?",
+        "No, the result is before tax."
+      ],
+      [
+        "Why can the lender quote a different maturity?",
+        "Actual value may use a different day count, rounding, partial period or monthly payout method."
+      ]
+    ],
+    "related": [
+      "compound-interest-calculator",
+      "simple-interest-calculator",
+      "sip-calculator"
+    ],
+    "refs": []
+  },
+  "compound-interest-calculator": {
+    "title": "Compare nominal interest with effective growth",
+    "intro": "Compounding changes the balance on which the next period’s interest is calculated. Independent monthly deposits change the total invested, so compare growth separately from contributions.",
+    "steps": [
+      "Enter initial amount, assumed annual nominal rate, duration and compounding frequency.",
+      "If applicable add a recurring monthly contribution; this is assumed to arrive at month-end.",
+      "Compare total deposited and estimated interest, then inspect the annual growth rows."
+    ],
+    "method": "For lump sums the formula uses the nominal rate divided by the compounding frequency. For contributions the engine converts that rate to an equivalent monthly rate; each completed month grows the prior balance and adds the deposit.",
+    "formula": [
+      "Lump-sum value = P × (1 + r/n)^(n × t)",
+      "Equivalent monthly rate = (1 + r/n)^(n/12) − 1"
+    ],
+    "caption": "Illustration: ₹1,00,000 at nominal 8% over five years, without extra deposits",
+    "rows": [
+      [
+        "Annual compounding",
+        "₹1,46,932.81"
+      ],
+      [
+        "Monthly compounding",
+        "₹1,48,984.57"
+      ],
+      [
+        "Extra value from monthly vs annual",
+        "₹2,051.76"
+      ],
+      [
+        "Effective annual rate, monthly",
+        "8.30%"
+      ]
+    ],
+    "interpret": "At zero rate, an initial ₹1,00,000 plus ₹2,000 each month for 12 months totals ₹1,24,000 with no interest. This is a useful check that contributions, rather than interest, account for part of the projected value.",
+    "check": [
+      "Match nominal/effective rate conventions; an effective rate should not be treated as a nominal rate without conversion.",
+      "Compare equal time periods and contribution schedules.",
+      "Assess purchasing power separately if using a nominal long-term projection."
+    ],
+    "limits": "The calculation uses constant non-negative rates, no taxes, fees or withdrawals. Additional deposits occur only for completed months; partial years accrue modeled interest. Markets do not produce smooth fixed returns.",
+    "faq": [
+      [
+        "How does frequent compounding affect a positive nominal rate?",
+        "More frequent compounding increases the modeled effective annual rate at the same nominal rate."
+      ],
+      [
+        "Can I enter negative returns?",
+        "This existing tool models non-negative interest; use separate downside scenarios where appropriate."
+      ],
+      [
+        "Are monthly deposits at the start of the month?",
+        "No, the engine assumes month-end."
+      ]
+    ],
+    "related": [
+      "fd-calculator",
+      "sip-calculator",
+      "simple-interest-calculator",
+      "cagr-calculator"
+    ],
+    "refs": []
+  },
+  "age-calculator": {
+    "title": "Calculate age on an exact cutoff date",
+    "intro": "Age on a given date is a calendar question, not just the difference between birth years. This tool also provides elapsed days, complete weeks and days remaining until the next birthday.",
+    "steps": [
+      "Select the actual date of birth.",
+      "Enter the date on which age must be calculated, such as an application cutoff date.",
+      "Review completed years, additional months and days, and elapsed day count."
+    ],
+    "method": "The engine adds complete years first, then complete calendar months, then counts remaining days using UTC date arithmetic to avoid daylight-saving clock shifts. Calendar additions are clamped to the last valid day of a month.",
+    "formula": [],
+    "caption": "Example: birth 18 December 2017, cutoff 1 January 2026",
+    "rows": [
+      [
+        "Completed years",
+        "8"
+      ],
+      [
+        "Extra months and days",
+        "0 months, 14 days"
+      ],
+      [
+        "Next birthday",
+        "18 December 2026"
+      ],
+      [
+        "Days until next birthday",
+        "351"
+      ]
+    ],
+    "interpret": "Someone born on 29 February is treated as reaching the corresponding anniversary on 28 February in a non-leap year under this tool’s clamping convention. Different official age rules may use another date.",
+    "check": [
+      "Use the cutoff explicitly; do not substitute today's date for a published eligibility date.",
+      "Check birth dates against original records.",
+      "For year-end and leap-day births, consult the specific authority’s age eligibility convention."
+    ],
+    "limits": "This is date arithmetic, not a legal eligibility decision. No birth time or time of day is included; very early historical dates are outside the intended use.",
+    "faq": [
+      [
+        "Why does simply subtracting birth year give the wrong answer?",
+        "It may count a birthday that has not yet occurred."
+      ],
+      [
+        "Does age in days include the birth date?",
+        "The tool uses elapsed days; a same-day calculation is zero."
+      ],
+      [
+        "Can I calculate age at a future date?",
+        "Yes, use a future as-of date, provided it is not before the date of birth."
+      ]
+    ],
+    "related": [
+      "date-difference-calculator",
+      "business-days-calculator",
+      "countdown-calculator"
+    ],
+    "refs": []
+  },
+  "date-difference-calculator": {
+    "title": "Count elapsed days or both calendar endpoints",
+    "intro": "Hotel stays, production lead times and project deadlines can count dates differently. Use elapsed days for the gap between dates, or include both dates when the task explicitly uses an inclusive calendar interval.",
+    "steps": [
+      "Enter the start date and end date.",
+      "Choose whether to include the end date in the total day count.",
+      "Review calendar years/months/days and elapsed weeks; use the correct total for your workflow."
+    ],
+    "method": "The tool orders reversed inputs chronologically and counts calendar duration. The elapsed total is the UTC day difference; the inclusive total is elapsed days plus one. Calendar months and years are not fixed-day units.",
+    "formula": [
+      "Elapsed days = later calendar date − earlier calendar date",
+      "Inclusive count = elapsed days + 1"
+    ],
+    "caption": "Example: 10 June to 20 June in the same year",
+    "rows": [
+      [
+        "Elapsed days",
+        "10"
+      ],
+      [
+        "Inclusive count",
+        "11"
+      ],
+      [
+        "Elapsed weeks and days",
+        "1 week, 3 days"
+      ],
+      [
+        "Calendar duration",
+        "10 days"
+      ]
+    ],
+    "interpret": "A booking from June 10 to June 20 is normally a 10-night stay. A promotion advertised as June 10 through June 20 may run on 11 calendar dates. Use the counting convention specified in the actual booking or policy.",
+    "check": [
+      "Distinguish calendar days from working days or bank holidays.",
+      "Check inclusive versus exclusive counting before setting a due date.",
+      "Use a timestamp or duration tool when hours/minutes are needed."
+    ],
+    "limits": "Does not exclude weekends, holidays or non-working periods, and does not calculate local times. For official deadlines, working-day extensions and legal definitions are separate.",
+    "faq": [
+      [
+        "What if the dates are identical?",
+        "Elapsed days are zero; inclusive count is one."
+      ],
+      [
+        "Does it handle leap years?",
+        "Yes, the calendar calculation includes actual dates."
+      ],
+      [
+        "Does a reversed range return negative days?",
+        "No, it orders the two dates and reports an absolute interval."
+      ]
+    ],
+    "related": [
+      "age-calculator",
+      "business-days-calculator",
+      "time-duration-calculator"
+    ],
+    "refs": []
+  },
+  "pdf-merge": {
+    "title": "Combine PDFs into an ordered submission pack",
+    "intro": "Use PDF Merge when separate documents need to become one file, such as a supplier invoice, purchase order and delivery confirmation. The tool copies pages without intentionally rasterising them, retaining selectable text where supported.",
+    "steps": [
+      "Choose at least two readable PDFs; wait until their page counts appear.",
+      "Place files in submission order using the move controls. Remove anything you do not intend to share.",
+      "Enter a useful filename, merge and download; open the output and inspect its page order."
+    ],
+    "method": "Each selected PDF is parsed in the browser with pdf-lib. Its pages are copied into a new document in list order. The original files are not edited.",
+    "formula": [],
+    "caption": "Example: assemble a dispatch record",
+    "rows": [
+      [
+        "Purchase order",
+        "2 pages → pages 1–2"
+      ],
+      [
+        "Supplier invoice",
+        "3 pages → pages 3–5"
+      ],
+      [
+        "Delivery receipt",
+        "1 page → page 6"
+      ],
+      [
+        "Expected merged document",
+        "6 pages"
+      ]
+    ],
+    "interpret": "Open the result and check page 3 is the start of the invoice. If the order is wrong, reorder before merging again rather than printing and scanning. Scans are not converted to searchable text by this tool.",
+    "check": [
+      "Review orientation, readability, page order and whether the intended recipient is authorised to receive every page.",
+      "Use consistent descriptive filenames for version control.",
+      "Treat encrypted, signed or interactive PDFs cautiously; copied pages can lose document-level features."
+    ],
+    "limits": "Maximum 50 MB per input and 150 MB combined; device memory may impose lower practical limits. Password-protected or damaged PDFs can fail. It does not OCR or guarantee preservation of forms, digital signatures, bookmarks, attachments or metadata. Files are processed locally by the tool; website services may still operate separately.",
+    "faq": [
+      [
+        "Does merge reduce PDF size?",
+        "Not necessarily; the output may be larger or smaller."
+      ],
+      [
+        "Can I rearrange individual pages?",
+        "This interface reorders whole files. Use PDF Split or PDF Page Organizer for page-level changes."
+      ],
+      [
+        "Can a merged PDF preserve a digital signature?",
+        "Copying pages creates a new document, so do not assume a source signature remains valid."
+      ]
+    ],
+    "related": [
+      "pdf-split",
+      "pdf-page-organizer",
+      "pdf-compressor"
+    ],
+    "refs": []
+  },
+  "pdf-split": {
+    "title": "Extract exactly the pages a recipient needs",
+    "intro": "Splitting a PDF can turn a long report into smaller documents or select a specific invoice range without creating separate screenshots. First choose whether each page, each range, or one selected-page document is required.",
+    "steps": [
+      "Choose one readable PDF, then check the number of pages reported.",
+      "Choose Split every page, Split by page ranges, or Extract selected pages. Use 1-based page numbers; for range mode enter ranges such as 1-3,4-6 (check the interface preview).",
+      "Review the planned groups, process, and download individual documents or ZIP where available."
+    ],
+    "method": "The tool validates selection syntax and page numbers then copies the specified pages into new PDFs locally using pdf-lib. Selected page order is preserved in extract mode.",
+    "formula": [],
+    "caption": "Example: a six-page source containing three two-page documents",
+    "rows": [
+      [
+        "Split every page",
+        "6 one-page PDFs"
+      ],
+      [
+        "Split by ranges: 1-2,3-4,5-6",
+        "3 two-page PDFs"
+      ],
+      [
+        "Extract: 2,5",
+        "One two-page PDF (source pages 2 and 5)"
+      ]
+    ],
+    "interpret": "Page numbers refer to physical positions in the file, not printed numbers in the footer. If a report has cover pages or Roman numerals, open the PDF and count the actual positions before entering the range.",
+    "check": [
+      "Confirm each result’s page count, first page and last page.",
+      "Do not distribute unrelated pages or assume extraction securely redacts embedded content.",
+      "Keep the original intact when signatures, forms or annotations carry legal significance."
+    ],
+    "limits": "Maximum input 50 MB and 500 pages; generated PDFs together cannot exceed 150 MB. Encrypted or corrupted input may fail. Splitting is not a redaction, signature-validation or OCR service; document-level metadata and interactive features may change.",
+    "faq": [
+      [
+        "Is the source file deleted?",
+        "No; the tool creates separate output files."
+      ],
+      [
+        "Can I extract non-adjacent pages?",
+        "Yes; choose extract selected pages and enter the permitted page list."
+      ],
+      [
+        "Can I split several PDFs at once?",
+        "This existing split interface accepts one file at a time."
+      ]
+    ],
+    "related": [
+      "pdf-merge",
+      "pdf-page-organizer",
+      "pdf-metadata-viewer"
+    ],
+    "refs": []
+  },
+  "flipkart-label-cropper": {
+    "title": "Prepare original Flipkart A4 labels for 4 × 6 thermal printing",
+    "intro": "Flipkart’s original A4 label-and-invoice design can leave large unused areas on thermal printers. This tool crops a measured region from that specific layout, scales it uniformly onto a 4 × 6 inch PDF page, and provides a preview for inspection.",
+    "steps": [
+      "Select the original Flipkart A4 shipping PDFs, within 100 MB total and 500 pages per batch where supported.",
+      "Process with Crop shipping labels; inspect the output preview for missing address, barcode or routing information.",
+      "Download the 4 × 6 PDF, choose matching media in the printer driver and print a test label at actual size (100%)."
+    ],
+    "method": "PDF dimensions are expressed in points (72 per inch). The output page is 288 × 432 points, equivalent to 4 × 6 inches. The algorithm uses fixed region coordinates derived from the supported A4 format and embeds the clipped artwork proportionally.",
+    "formula": [],
+    "caption": "Printing dimensions and practical checks",
+    "rows": [
+      [
+        "A4 original (approximately)",
+        "595 × 842 points"
+      ],
+      [
+        "Output paper",
+        "4 × 6 in / 101.6 × 152.4 mm"
+      ],
+      [
+        "PDF output size",
+        "288 × 432 points"
+      ],
+      [
+        "Printer setting",
+        "Portrait, actual size, matching 4 × 6 stock"
+      ]
+    ],
+    "interpret": "A supported ten-page original produces ten labels. Matching paper size does not guarantee readable printing: inspect quiet zones around barcodes, text and product labels; print one and test with a scanner before a batch.",
+    "check": [
+      "Do not use mixed layouts, screenshots, rotated pages or files from a different marketplace without confirming compatibility.",
+      "Check each label against its order ID to prevent fulfilment mix-ups.",
+      "Never distribute cropped shipping PDFs as redacted documents; hidden embedded source data may remain."
+    ],
+    "limits": "Fixed-layout support only; same-sized but redesigned A4 pages may crop incorrectly. Not affiliated with Flipkart, and not a guarantee of carrier or marketplace acceptance. Local browser processing does not guarantee secure redaction.",
+    "faq": [
+      [
+        "Does it work on Snapdeal labels?",
+        "No guarantee. This is tailored to the supported original Flipkart format."
+      ],
+      [
+        "Why do I see an unsupported page message?",
+        "The input may be rotated, cropped in advance or not match the expected A4 dimensions."
+      ],
+      [
+        "Does the resulting PDF hide invoice data permanently?",
+        "No. Embedded source content may remain recoverable; do not treat the crop as secure removal."
+      ]
+    ],
+    "related": [
+      "pdf-merge",
+      "pdf-split",
+      "snapdeal-label-cropper"
+    ],
+    "refs": []
+  },
+  "image-compressor": {
+    "title": "Reduce photo size without guessing the output quality",
+    "intro": "Large catalogue and storefront photographs increase transfer size. Compression balances resolution, file encoding and visible quality. Choose sensible dimensions first, then change the encoding rather than repeatedly degrading an already compressed copy.",
+    "steps": [
+      "Select a JPG, PNG or WebP image no larger than 25 MB.",
+      "Set maximum width, output format and quality; choose PNG for lossless encoding of decoded pixels, not a specific size target.",
+      "Compress and review original and output size, dimensions and visible details before downloading."
+    ],
+    "method": "The decoder reads the image into a browser canvas, scales down only when the width limit requires it, then encodes the chosen format. JPEG uses a white background for transparent input; quality setting affects lossy encoders.",
+    "formula": [
+      "Scaled height ≈ original height × new width ÷ original width",
+      "Size savings (%) = (original bytes − output bytes) ÷ original bytes × 100"
+    ],
+    "caption": "Illustration: a 3000 × 4000 product image resized to maximum width 1500",
+    "rows": [
+      [
+        "Original resolution",
+        "3000 × 4000 (12 MP)"
+      ],
+      [
+        "Expected output dimensions",
+        "1500 × 2000 (3 MP)"
+      ],
+      [
+        "Pixel count reduction",
+        "75%"
+      ],
+      [
+        "If file size falls from 2 MB to 0.5 MB",
+        "75% byte saving (illustrative)"
+      ]
+    ],
+    "interpret": "Reducing dimensions first can save much more than a small quality change. Inspect fine fabric detail, embroidery, text and skin tones at intended display size. The byte example is not a guaranteed compression outcome.",
+    "check": [
+      "Keep the full-resolution master separately; re-encode from that master when restarting.",
+      "Use an output format accepted by the destination website.",
+      "If PNG or WebP becomes larger, try a more suitable format or different dimensions; check transparency and colour."
+    ],
+    "limits": "Output size depends on image content and browser encoding. No exact target-file-size guarantee, batch processing, metadata preservation or colour-profile guarantee. Files are processed locally in the browser; very large decoded images may exceed memory.",
+    "faq": [
+      [
+        "Does 75% quality mean 75% smaller?",
+        "No. Encoder quality is not a direct file-size percentage."
+      ],
+      [
+        "Can I compress a transparent logo?",
+        "PNG or supported WebP can retain transparency; JPEG fills it with white."
+      ],
+      [
+        "Can it restore image quality lost earlier?",
+        "No. It cannot reconstruct detail lost to previous compression."
+      ]
+    ],
+    "related": [
+      "image-resizer",
+      "jpg-to-png-converter",
+      "webp-converter",
+      "image-metadata-viewer"
+    ],
+    "refs": []
+  },
+  "image-resizer": {
+    "title": "Set image dimensions without distorting a product",
+    "intro": "Image width and height control how a photo fits a listing or document. For catalogue photos, preserving aspect ratio avoids stretched models or distorted garment patterns. Exact dimensions with a different ratio may require cropping or padding before resize.",
+    "steps": [
+      "Choose a supported JPG, PNG or WebP (up to 25 MB).",
+      "Enter target width or height with aspect ratio locked. Unlock only when distortion is intentionally acceptable.",
+      "Choose format and quality, resize, inspect the preview and download."
+    ],
+    "method": "The tool decodes the source image, sets a canvas to the requested pixel dimensions, then interpolates and encodes the result. With ratio locked, the other dimension is calculated from the original ratio.",
+    "formula": [
+      "New height = round(new width × original height ÷ original width)"
+    ],
+    "caption": "Example: catalogue photo 2160 × 2880, 3:4 aspect ratio",
+    "rows": [
+      [
+        "Width 1080, ratio locked",
+        "1080 × 1440"
+      ],
+      [
+        "Width 900, ratio locked",
+        "900 × 1200"
+      ],
+      [
+        "Square 1080 × 1080, unlocked",
+        "Distorts unless cropped/padded first"
+      ]
+    ],
+    "interpret": "If a marketplace asks for 1080 × 1440, a 3:4 source fits without distortion. A square source would need cropping or padding using an appropriate separate workflow; simply unlocking the ratio stretches the image.",
+    "check": [
+      "Check the destination’s latest dimension and file-format rules.",
+      "Review product borders, textile patterns and text after resizing.",
+      "Avoid enlarging tiny images when the source does not contain enough detail."
+    ],
+    "limits": "Outputs up to 12,000 pixels per side and 50 megapixels; source file limit is 25 MB. Resampling can soften details. This tool resizes, not automatically crops or pads, and cannot add true photographic detail.",
+    "faq": [
+      [
+        "Are pixel dimensions the same as DPI?",
+        "No. Physical print size also depends on printing resolution."
+      ],
+      [
+        "Will resizing up make a small image sharper?",
+        "More pixels do not recreate missing source detail."
+      ],
+      [
+        "Can I keep transparent backgrounds?",
+        "Choose PNG or supported WebP; JPEG does not support transparency."
+      ]
+    ],
+    "related": [
+      "image-compressor",
+      "image-cropper",
+      "passport-photo-maker",
+      "jpg-to-png-converter"
+    ],
+    "refs": []
+  },
+  "jpg-to-png-converter": {
+    "title": "Choose PNG when a destination actually needs PNG",
+    "intro": "JPG is commonly used for photographs; PNG uses lossless compression for the decoded pixels and supports transparency. Converting a JPG to PNG preserves its visible decoded pixels but cannot reconstruct details already lost to JPEG compression or remove a background.",
+    "steps": [
+      "Select a JPG or JPEG up to 25 MB.",
+      "Convert and inspect the result’s preview, dimensions and size.",
+      "Download the PNG and confirm the target website supports it."
+    ],
+    "method": "The browser decodes the JPEG into pixels, draws it at its decoded dimensions on a canvas, and exports PNG. It does not run a background-removal algorithm or vectorise the photo.",
+    "formula": [],
+    "caption": "Example: one 1200 × 1600 JPEG catalogue photo",
+    "rows": [
+      [
+        "Source dimensions",
+        "1200 × 1600"
+      ],
+      [
+        "PNG dimensions",
+        "1200 × 1600 (decoded orientation)"
+      ],
+      [
+        "Automatic transparency",
+        "No"
+      ],
+      [
+        "Exact output byte size",
+        "Depends on photo content"
+      ]
+    ],
+    "interpret": "PNG may be several times larger than JPEG for a photograph. Use it when a required workflow accepts only PNG, or when further editing needs a lossless intermediate. A white JPEG background remains white after conversion.",
+    "check": [
+      "Keep your source if camera metadata or colour profiles matter.",
+      "Do not rename the file extension without actual conversion.",
+      "Compare the output file size; if it is too large, resize or choose a suitable lossy format where permitted."
+    ],
+    "limits": "Output limit 50 megapixels; input limit 25 MB. Browser re-encoding may change metadata and colour/profile handling. No restored JPEG detail, removed background or SVG conversion.",
+    "faq": [
+      [
+        "Does this create transparency?",
+        "No. JPEG has no alpha channel to preserve; a background remains in the decoded pixels."
+      ],
+      [
+        "Is PNG always smaller?",
+        "No; photos often have larger PNG files."
+      ],
+      [
+        "Can I use it offline?",
+        "The conversion itself uses local browser processing after the page loads; website resources may require connectivity."
+      ]
+    ],
+    "related": [
+      "image-compressor",
+      "image-resizer",
+      "png-to-jpg-converter",
+      "webp-converter"
+    ],
+    "refs": []
+  },
+  "emi-calculator": {
+    "title": "Compare two loan offers on equal footing",
+    "intro": "Use the existing detailed EMI calculator to compare the same principal over the same term when the nominal rate and upfront charges differ. These figures illustrate the effect of total cash outlay, not a lender quotation.",
+    "steps": [
+      "Enter a common principal and tenure.",
+      "Enter each fixed nominal rate and upfront charges separately; do not finance charges twice.",
+      "Compare payment, total interest and total cash outlay, then download the repayment schedule for checking."
+    ],
+    "method": "The fixed monthly reducing-balance model uses a nominal monthly rate equal to the annual rate divided by 12. Entered fees add to cash outlay as upfront payments; the model does not calculate an annualised APR.",
+    "formula": [
+      "EMI = P × i ÷ (1 − (1 + i)^−n)",
+      "Total cash outlay = principal + modeled interest + entered fees"
+    ],
+    "caption": "Example: ₹3,00,000 over 24 months (illustrative, fees not financed)",
+    "rows": [
+      [
+        "Offer A: 10% nominal + ₹9,000 fee",
+        "₹13,843.48/month; ₹3,41,243.47 total"
+      ],
+      [
+        "Offer B: 11% nominal + ₹1,000 fee",
+        "₹13,982.35/month; ₹3,36,576.44 total"
+      ]
+    ],
+    "interpret": "A lower advertised rate need not result in a lower total cash payment once upfront charges are included. Check the lender’s Key Facts Statement and actual APR separately.",
+    "check": [
+      "Use equal principal and term for direct comparisons.",
+      "Separate financed fees from upfront charges.",
+      "Check any variable-rate resets, balloon amounts, daily accrual and prepayment rules before using the estimate."
+    ],
+    "limits": "Assumes monthly equal periods and a constant nominal interest rate. Not a credit approval, APR calculation or lending recommendation.",
+    "faq": [
+      [
+        "Can I compare different tenures?",
+        "Yes, use separate terms and compare both cash outlay and monthly affordability."
+      ],
+      [
+        "Is the modeled fee included in EMI?",
+        "The entered upfront fee is not financed in this scenario."
+      ],
+      [
+        "Does extra repayment always reduce tenure?",
+        "Only under the modeled assumption that the regular payment stays constant and additional money reduces principal."
+      ]
+    ],
+    "related": [
+      "fd-calculator",
+      "simple-interest-calculator",
+      "compound-interest-calculator"
+    ],
+    "refs": []
+  },
+  "sip-calculator": {
+    "title": "Beginning versus end-of-month contributions",
+    "intro": "An overlooked assumption is whether money is deposited before or after monthly growth. This comparison uses the upgraded SIP calculator’s timing selector and holds the starting amount, contribution schedule and effective annual return constant.",
+    "steps": [
+      "Enter ₹5,000 monthly, ten years, 12% assumed effective annual return, no starting corpus and zero step-up.",
+      "Select End of month, record the modeled value, then repeat using Beginning of month without changing other assumptions.",
+      "Compare contributions and the value difference; the scheduled monthly payments are identical."
+    ],
+    "method": "At an effective annual return of R, the equivalent monthly rate is (1 + R)^(1/12) − 1. When the first deposit occurs at the beginning of the month rather than the end, each contribution has one extra modeled growth period.",
+    "formula": [
+      "End-month future value = deposit × ((1 + monthly rate)^n − 1) ÷ monthly rate",
+      "Beginning-month future value = end-month value × (1 + monthly rate)"
+    ],
+    "caption": "Illustration: ₹5,000 per month for 120 months at 12% assumed effective annual return",
+    "rows": [
+      [
+        "Contributions (both models)",
+        "₹6,00,000"
+      ],
+      [
+        "End-of-month value",
+        "₹11,09,650"
+      ],
+      [
+        "Beginning-of-month value",
+        "₹11,20,179"
+      ],
+      [
+        "Timing difference",
+        "₹10,529"
+      ]
+    ],
+    "interpret": "This timing comparison explains why two online calculators can return different results for the same monthly amount and stated annual percentage. It is not a claim that a specific day of the month improves market returns; real monthly NAV changes may be positive or negative.",
+    "check": [
+      "Check contribution timing and whether the quoted rate is nominal or effective.",
+      "Keep step-ups, existing corpus and fees equal across comparisons.",
+      "Use the month-by-month schedule to reconcile the timing convention."
+    ],
+    "limits": "Smooth modeled returns are not a prediction. Actual investments fluctuate and can lose value; taxes, fees, missed payments and fund-specific terms are not individually modelled.",
+    "faq": [
+      [
+        "Does the contribution amount change with timing?",
+        "No. Only the modeled growth period changes in this example."
+      ],
+      [
+        "What happens at 0% return?",
+        "Both schedules end at the total contributions when other inputs are equal."
+      ],
+      [
+        "Does this predict an optimal calendar day for SIPs?",
+        "No. It models an idealised monthly timing convention, not market behaviour."
+      ]
+    ],
+    "related": [
+      "compound-interest-calculator",
+      "cagr-calculator",
+      "fd-calculator"
+    ],
+    "refs": []
+  }
+}

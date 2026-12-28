@@ -1,9 +1,8 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
-import ToolSeoContent from "@/components/tools/tool-seo-content";
-import { financeToolContent } from "@/lib/tool-seo-data";
 import { Calculator, RotateCcw, TrendingUp } from "lucide-react";
 
 const formatINR = (value: number) =>
@@ -283,7 +282,7 @@ export default function BreakEvenCalculator() {
             </p>
           </div>
         </div>
-        <ToolSeoContent pageName="Break-even Calculator" data={financeToolContent["break-even-calculator"]} />
+        <LiveToolGuide slug="break-even-calculator" />
       </div>
     </main>
   );

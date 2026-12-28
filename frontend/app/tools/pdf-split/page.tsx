@@ -1,3 +1,4 @@
+import SurelySendFooter from "@/components/layout/SurelySendFooter";
 import type { Metadata } from "next";
 import PdfSplitTool from "./pdf-split-tool";
 
@@ -36,5 +37,5 @@ export const metadata: Metadata = {
 };
 
 export default function PdfSplitPage() {
-  return <PdfSplitTool />;
+  return <><PdfSplitTool /><SurelySendFooter /></>;
 }

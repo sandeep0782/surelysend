@@ -1,8 +1,7 @@
 "use client";
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
-import ToolSeoContent from "@/components/tools/tool-seo-content";
-import { mediaToolContent } from "@/lib/tool-seo-data";
 import { UploadCloud, Download, Scissors, Loader2 } from "lucide-react";
 
 export default function FlipkartLabelCropper() {
@@ -211,10 +210,7 @@ export default function FlipkartLabelCropper() {
         </section>
       </div>
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
-        <ToolSeoContent
-          pageName="Flipkart Label Cropper"
-          data={mediaToolContent["flipkart-label-cropper"]}
-        />
+        <LiveToolGuide slug="flipkart-label-cropper" />
       </div>
     </main>
   );

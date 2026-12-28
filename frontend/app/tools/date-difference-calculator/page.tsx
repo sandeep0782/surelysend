@@ -1,9 +1,8 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
-import ToolSeoContent from "@/components/tools/tool-seo-content";
-import { finalToolContent } from "@/lib/tool-seo-data";
 import { CalendarDays, ArrowLeftRight, RotateCcw } from "lucide-react";
 
 const DAY_MS = 86_400_000;
@@ -114,7 +113,7 @@ export default function DateDifferenceCalculator() {
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
-        <ToolSeoContent pageName="Date Difference Calculator" data={finalToolContent["date-difference-calculator"]} />
+        <LiveToolGuide slug="date-difference-calculator" />
       </div>
     </main>
   );

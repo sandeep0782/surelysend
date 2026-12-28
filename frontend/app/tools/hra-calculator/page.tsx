@@ -1,13 +1,13 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useMemo, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
-import ToolSeoContent from "@/components/tools/tool-seo-content";
-import { financeToolContent } from "@/lib/tool-seo-data";
 import { Calculator, RotateCcw, Info } from "lucide-react";
 
 type Regime = "old" | "new";
 type City = "metro" | "nonmetro";
+type RulePeriod = "pre2026" | "2026";
 type FormValues = {
   basic: string;
   da: string;
@@ -15,6 +15,7 @@ type FormValues = {
   rent: string;
   months: string;
   city: City;
+  rulePeriod: RulePeriod;
   regime: Regime;
 };
 
@@ -25,6 +26,7 @@ const defaults: FormValues = {
   rent: "18000",
   months: "12",
   city: "metro",
+  rulePeriod: "2026",
   regime: "old",
 };
 
@@ -133,8 +135,16 @@ export default function HRACalculator() {
                 />
               </div>
               <div>
+                <label htmlFor="rule-period" className="mb-1.5 block text-sm font-medium text-slate-700">Applicable rule period</label>
+                <select id="rule-period" className={fieldClass} value={form.rulePeriod} onChange={(event) => setForm(prev => ({ ...prev, rulePeriod: event.target.value as RulePeriod, city: "nonmetro" }))}>
+                  <option value="2026">From 1 April 2026 — Rule 279</option>
+                  <option value="pre2026">Through 31 March 2026 — earlier Rule 2A</option>
+                </select>
+                <p className="mt-1 text-xs text-slate-500">Verify the rule for the relevant period and the location condition.</p>
+              </div>
+              <div className="sm:col-span-2">
                 <label htmlFor="city" className="mb-1.5 block text-sm font-medium text-slate-700">
-                  City Type
+                  Applicable accommodation city group
                 </label>
                 <select
                   id="city"
@@ -142,7 +152,7 @@ export default function HRACalculator() {
                   value={form.city}
                   onChange={(event) => change("city", event.target.value as City)}
                 >
-                  <option value="metro">Delhi / Mumbai / Kolkata / Chennai (50%)</option>
+                  <option value="metro">{form.rulePeriod === "2026" ? "Mumbai, Kolkata, Delhi, Chennai, Hyderabad, Pune, Ahmedabad, Bengaluru (50%)" : "Delhi, Mumbai, Kolkata, Chennai (50%)"}</option>
                   <option value="nonmetro">Other Cities (40%)</option>
                 </select>
               </div>
@@ -191,7 +201,7 @@ export default function HRACalculator() {
                 {([
                   ["Actual HRA Received", result.received],
                   ["Rent Paid − 10% of Salary", result.rentMinusTenPercent],
-                  [form.city === "metro" ? "50% of Salary (Metro)" : "40% of Salary (Non-Metro)", result.cityLimit],
+                  [form.city === "metro" ? "50% of eligible salary" : "40% of eligible salary", result.cityLimit],
                 ] as const).map(([label, amount]) => (
                   <div key={label} className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3 text-sm">
                     <span className="text-slate-600">{label}</span>
@@ -218,7 +228,7 @@ export default function HRACalculator() {
             </div>
           </section>
         </div>
-        <ToolSeoContent pageName="HRA Calculator" data={financeToolContent["hra-calculator"]} />
+        <LiveToolGuide slug="hra-calculator" />
       </div>
     </main>
   );

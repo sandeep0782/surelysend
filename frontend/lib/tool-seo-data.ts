@@ -1751,7 +1751,7 @@ export const finalToolContent: Record<string, ToolSeoContentData> = {
       {
         "heading": "How SurelySend Can Help",
         "paragraphs": [
-          "Contact SurelySend for questions about WhatsApp marketing, campaign management, account access, business enquiries and our free online tools.",
+          "Contact SurelySend about WhatsApp, email marketing, AI voice calling, planned Instagram integration, account access and free online tools.",
           "If you are exploring the platform for your business, describe your requirements, intended use and the features you would like to understand.",
           "For technical assistance, select Technical Support in the contact form and provide a clear description of the issue."
         ]

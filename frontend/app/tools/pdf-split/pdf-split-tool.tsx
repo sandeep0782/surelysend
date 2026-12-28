@@ -1,10 +1,9 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
-import ToolSeoContent from "@/components/tools/tool-seo-content";
-import { finalToolContent } from "@/lib/tool-seo-data";
 import {
   Archive, Download, FileText, Loader2, RotateCcw, Scissors, ShieldCheck, UploadCloud,
 } from "lucide-react";
@@ -266,7 +265,7 @@ export default function PdfSplitTool() {
         </section>
       </div>
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
-        <ToolSeoContent pageName="PDF Split" data={finalToolContent["pdf-split"]} />
+        <LiveToolGuide slug="pdf-split" />
       </div>
     </main>
   );

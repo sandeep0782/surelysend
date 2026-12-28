@@ -1,9 +1,8 @@
 "use client";
 
+import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
-import ToolSeoContent from "@/components/tools/tool-seo-content";
-import { mediaToolContent } from "@/lib/tool-seo-data";
 import { Download, ImagePlus, RotateCcw, Maximize2 } from "lucide-react";
 
 type Format = "image/jpeg" | "image/png" | "image/webp";
@@ -215,7 +214,7 @@ export default function ImageResizerPage() {
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 print:hidden">
-        <ToolSeoContent pageName="Image Resizer" data={mediaToolContent["image-resizer"]} />
+        <LiveToolGuide slug="image-resizer" />
       </div>
     </main>
   );

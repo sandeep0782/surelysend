@@ -105,7 +105,7 @@ export default function PublicInfoPage({
                 Discover what SurelySend offers
               </h2>
               <p className="mt-3 max-w-xl leading-7 text-slate-400">
-                Explore our WhatsApp messaging platform and collection of useful free tools.
+                Explore our WhatsApp, email and AI voice platform and collection of free online tools.
               </p>
             </div>
             <Link

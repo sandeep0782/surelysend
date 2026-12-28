@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SurelySend",
     short_name: "SurelySend",
-    description: "WhatsApp marketing and free online tools.",
+    description: "WhatsApp, email marketing, AI voice calling and free online tools.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

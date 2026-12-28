@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "EMI Calculator India - Calculate Loan EMI | SurelySend",
-  description: "Calculate estimated monthly loan EMI using loan amount, interest rate and repayment tenure.",
+  title: "EMI Calculator India – Loan EMI, Schedule & Comparison | SurelySend",
+  description: "Calculate loan EMI in INR, compare two loan offers, estimate prepayment savings and download a monthly amortisation schedule.",
   alternates: {
     canonical: "https://surelysend.com/tools/emi-calculator",
   },
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "EMI Calculator India - Calculate Loan EMI | SurelySend",
-    description: "Calculate estimated monthly loan EMI using loan amount, interest rate and repayment tenure.",
+    title: "EMI Calculator India – Loan EMI, Schedule & Comparison | SurelySend",
+    description: "Calculate loan EMI in INR, compare two loan offers, estimate prepayment savings and download a monthly amortisation schedule.",
     url: "https://surelysend.com/tools/emi-calculator",
     siteName: "SurelySend",
     type: "website",
@@ -30,8 +30,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "EMI Calculator India - Calculate Loan EMI | SurelySend",
-    description: "Calculate estimated monthly loan EMI using loan amount, interest rate and repayment tenure.",
+    title: "EMI Calculator India – Loan EMI, Schedule & Comparison | SurelySend",
+    description: "Calculate loan EMI in INR, compare two loan offers, estimate prepayment savings and download a monthly amortisation schedule.",
     images: [
       {
         url: "https://surelysend.com/surelysend-social.png",
