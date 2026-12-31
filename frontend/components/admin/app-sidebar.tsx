@@ -25,6 +25,7 @@ import {
   LifeBuoy,
   AudioLines,
   PhoneCall,
+  Camera,
 } from "lucide-react";
 
 import {
@@ -76,6 +77,11 @@ const navigationGroups = [
         title: "Email Campaigns",
         href: "/admin/email-campaigns",
         icon: EmailCampaignNavIcon,
+      },
+      {
+        title: "Social Studio",
+        href: "/admin/social-studio",
+        icon: Camera,
       },
       {
         title: "Marketing Automation",

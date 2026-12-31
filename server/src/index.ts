@@ -28,6 +28,8 @@ import supportTicketRoutes from "./routes/supportTicketRoutes.js";
 import activityLogRoutes from "./routes/activityLogRoutes.js";
 import metaBusinessPortfolioRoutes from "./routes/metaBusinessPortfolioRoutes.js";
 import "dotenv/config";
+import instagramStudioRoutes from "./routes/instagramStudioRoutes.js";
+import { startInstagramStudioWorker } from "./services/instagramStudioWorker.js";
 
 import settingsRoutes from "./routes/settingsRoutes.js";
 import express from "express";
@@ -178,6 +180,7 @@ app.use("/api/product-collections", marketingProductCollectionRoutes);
 app.use("/api/email-unsubscribe", emailUnsubscribeRoutes);
 app.use("/api/email-engagement", emailEngagementPublicRoutes);
 app.use("/api/voice-calls", voiceCallRoutes);
+app.use("/api/instagram-studio", instagramStudioRoutes);
 // ============================================
 // 404 HANDLER
 // ============================================
@@ -220,6 +223,7 @@ async function startServer() {
     startLiveEmailCampaignWorker();
     startEmailMailboxWorker();
     startEmailMarketingStrategyWorker();
+    startInstagramStudioWorker();
 
     const server = app.listen(PORT, HOST, () => {
       console.log(`SurelySend API running at http://${HOST}:${PORT}`);
