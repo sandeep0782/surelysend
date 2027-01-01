@@ -92,7 +92,6 @@ export const contactApi = {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...input,
-          optedIn: false,
         }),
       },
     );

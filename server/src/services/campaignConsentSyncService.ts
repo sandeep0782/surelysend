@@ -1,3 +1,4 @@
+import { activeContactPermissionFilter, readPermissionEvidence } from "./contactPermissionEvidence";
 import { Types } from "mongoose";
 import Contact from "../models/Contact";
 import CampaignRecipient from "../models/CampaignRecipient";
@@ -33,25 +34,15 @@ export async function synchronizeCampaignConsent(
 
   const contact = await Contact.findOne({
     ...filter,
-    isActive: true,
-    optedIn: true,
-    subscriptionEnabled: { $ne: false },
-    optedOutAt: null,
-    consentStatus: { $ne: "opted_out" },
+    ...activeContactPermissionFilter(),
   }).lean();
 
   if (!contact) return false;
 
-  const source = contact.optInSource?.trim();
-  const date = contact.optedInAt;
+  const evidence = readPermissionEvidence(contact);
+  if (!evidence) return false;
 
-  if (
-    !source ||
-    source === "admin_verified_existing_consent" ||
-    !(date instanceof Date) ||
-    !Number.isFinite(date.getTime()) ||
-    date > new Date()
-  ) return false;
+  const { source, date } = evidence;
 
   if (await WhatsAppSuppression.exists(filter)) {
     return false;
