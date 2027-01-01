@@ -16,6 +16,12 @@ export interface IContact extends Document {
   gender: string;
   city: string;
   state: string;
+
+  subscriptionEnabled: boolean;
+  subscriptionStartedAt: Date;
+  optedOutAt: Date | null;
+  optOutReason: string;
+  optOutSource: string;
   optedIn: boolean;
   optInSource: string;
   optedInAt: Date | null;
@@ -95,6 +101,36 @@ const ContactSchema = new Schema<IContact>(
       default: "",
     },
 
+
+    subscriptionEnabled: {
+      type: Boolean,
+      default: true,
+    },
+
+    subscriptionStartedAt: {
+      type: Date,
+      default: Date.now,
+    },
+
+    optedOutAt: {
+      type: Date,
+      default: null,
+    },
+
+    optOutReason: {
+      type: String,
+      trim: true,
+      maxlength: 250,
+      default: "",
+    },
+
+    optOutSource: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
     optedIn: {
       type: Boolean,
       default: false,
@@ -166,6 +202,25 @@ ContactSchema.index({
   organization: 1,
   optedIn: 1,
   isActive: 1,
+});
+
+
+// CENTRAL CONTACT SUBSCRIPTION INITIALIZATION
+ContactSchema.pre("validate", function () {
+  if (!this.isNew) return;
+
+  if (this.consentStatus === "opted_out" || this.optedOutAt) {
+    this.subscriptionEnabled = false;
+    return;
+  }
+
+  if (this.subscriptionEnabled == null) {
+    this.subscriptionEnabled = true;
+  }
+
+  if (!this.subscriptionStartedAt) {
+    this.subscriptionStartedAt = new Date();
+  }
 });
 
 const Contact: Model<IContact> =

@@ -1,3 +1,4 @@
+import { checkContactEligibility } from "./contactEligibilityService";
 import mongoose from "mongoose";
 import Campaign from "../models/Campaign";
 import CampaignRun from "../models/CampaignRun";
@@ -279,7 +280,13 @@ export async function processCampaignRun(runId: string): Promise<void> {
       phoneNumber: recipient.phoneNumber,
     });
 
-    if (suppressed) {
+    // CENTRAL CONTACT ELIGIBILITY CHECK
+    const eligibility = await checkContactEligibility(
+      run.organization.toString(),
+      recipient.phoneNumber,
+    );
+
+    if (suppressed || !eligibility.eligible) {
       await CampaignRunRecipient.updateOne(
         {
           _id: recipient._id,
@@ -289,11 +296,14 @@ export async function processCampaignRun(runId: string): Promise<void> {
         {
           $set: {
             status: "skipped",
+            failureReason: suppressed
+              ? "RECIPIENT_OPTED_OUT"
+              : eligibility.reason,
           },
         },
       );
 
-      console.log("[RECIPIENT SKIPPED - OPTED OUT]", {
+      console.log("[RECIPIENT SKIPPED - NOT ELIGIBLE]", {
         runId: run.id,
         recipientId: recipient.id,
       });
@@ -321,6 +331,7 @@ export async function processCampaignRun(runId: string): Promise<void> {
         {
           $set: {
             status: "skipped",
+            failureReason: "CAMPAIGN_CONSENT_NOT_VALID",
           },
         },
       );
@@ -457,13 +468,30 @@ export async function processCampaignRun(runId: string): Promise<void> {
           optInSource: { $exists: true, $nin: ["", null] },
         });
 
-        if (!latestConsent || !latestMasterConsent || latestSuppression) {
+        const latestEligibility = await checkContactEligibility(
+          run.organization.toString(),
+          claimedRecipient.phoneNumber,
+        );
+
+        if (
+          !latestConsent ||
+          !latestMasterConsent ||
+          latestSuppression ||
+          !latestEligibility.eligible
+        ) {
+          const skipReason = latestSuppression
+            ? "RECIPIENT_OPTED_OUT"
+            : !latestEligibility.eligible
+              ? latestEligibility.reason
+              : !latestConsent
+                ? "CAMPAIGN_CONSENT_NOT_VALID"
+                : "MASTER_CONTACT_CONSENT_NOT_VALID";
           await WhatsAppMessage.updateOne(
             { _id: sendingMessage._id, status: "sending" },
             {
               $set: {
                 status: "failed",
-                failureReason: "Consent withdrawn or recipient suppressed",
+                failureReason: skipReason,
                 statusUpdatedAt: new Date(),
               },
             },
@@ -471,7 +499,7 @@ export async function processCampaignRun(runId: string): Promise<void> {
 
           await CampaignRunRecipient.updateOne(
             { _id: claimedRecipient._id, status: "sending" },
-            { $set: { status: "skipped" } },
+            { $set: { status: "skipped", failureReason: skipReason } },
           );
 
           console.log("[SEND SKIPPED - CONSENT RECHECK]", {

@@ -1,3 +1,4 @@
+import { optOutContact } from "./contactOptOutService.js";
 import { Types } from "mongoose";
 import { createHash } from "node:crypto";
 
@@ -169,6 +170,16 @@ export async function suppressCommunicationAddress(
       : await VoiceSuppression.exists(filter);
 
     if (!existing) throw error;
+  }
+
+  // CENTRAL WHATSAPP SUBSCRIPTION SYNC
+  if (channel === "whatsapp") {
+    await optOutContact(
+      String(organization),
+      normalized,
+      "opted_out",
+      source,
+    );
   }
 }
 

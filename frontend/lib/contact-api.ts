@@ -10,6 +10,11 @@ export interface Contact {
   state?: string;
   name: string;
   optedIn: boolean;
+  subscriptionEnabled?: boolean;
+  subscriptionStartedAt?: string | null;
+  optedOutAt?: string | null;
+  optOutReason?: string;
+  optOutSource?: string;
   consentStatus?: "pending" | "opted_in" | "opted_out";
   optInSource?: string;
   optedInAt?: string | null;

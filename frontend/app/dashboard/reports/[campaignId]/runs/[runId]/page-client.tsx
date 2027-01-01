@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  formatCampaignSkipReason,
+} from "@/lib/campaign-skip-reasons";
+
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -241,7 +246,7 @@ export default function RunRecipientReportPage() {
                   <td className="px-4 py-3">{formatDate(recipient.deliveredAt)}</td>
                   <td className="px-4 py-3">{formatDate(recipient.readAt)}</td>
                   <td className="max-w-xs truncate px-4 py-3 text-red-600" title={recipient.failureReason || ""}>
-                    {recipient.failureReason || "—"}
+                    {formatCampaignSkipReason(recipient.failureReason)}
                   </td>
                 </tr>
               ))}

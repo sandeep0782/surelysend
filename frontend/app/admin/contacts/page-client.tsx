@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  WhatsAppSubscriptionStatus,
+} from "@/components/contacts/whatsapp-subscription-status";
+
+
 import { useEffect, useState } from "react";
 import { contactApi, type Contact } from "@/lib/contact-api";
 import {
@@ -579,7 +584,11 @@ export default function ContactsPage() {
             <tbody>
               {contacts.map((contact) => (
                 <tr key={contact._id} className="border-t">
-                  <td className="px-4 py-3">{contact.name || "—"}</td>
+                  <td className="px-4 py-3">{contact.name || "—"}
+                    <WhatsAppSubscriptionStatus
+                      contact={contact}
+                    />
+                  </td>
                   <td className="px-4 py-3">{contact.phoneNumber}</td>
                   <td className="px-4 py-3">{contact.email || "—"}</td>
                   <td className="px-4 py-3">{contact.gender || "—"}</td>

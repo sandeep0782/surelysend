@@ -1,3 +1,4 @@
+import { checkContactEligibility } from "./contactEligibilityService";
 import mongoose from "mongoose";
 import Campaign from "../models/Campaign";
 import CampaignRun from "../models/CampaignRun";
@@ -196,13 +197,32 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
       }),
     ]);
 
-    if (!consent || !masterConsent || suppressed) {
+    // CENTRAL QR CONTACT ELIGIBILITY
+    const eligibility = await checkContactEligibility(
+      run.organization.toString(),
+      recipient.phoneNumber,
+    );
+
+    const skipReason = suppressed
+      ? "RECIPIENT_OPTED_OUT"
+      : !eligibility.eligible
+        ? eligibility.reason
+        : !consent
+          ? "CAMPAIGN_CONSENT_NOT_VALID"
+          : "MASTER_CONTACT_CONSENT_NOT_VALID";
+
+    if (
+      !consent ||
+      !masterConsent ||
+      suppressed ||
+      !eligibility.eligible
+    ) {
       await CampaignRunRecipient.updateOne(
         { _id: recipient._id, status: "pending" },
         {
           $set: {
             status: "skipped",
-            failureReason: "Consent missing or recipient suppressed",
+            failureReason: skipReason,
           },
         },
       );
@@ -412,7 +432,30 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
         }),
       ]);
 
+      // FINAL CENTRAL CONTACT ELIGIBILITY
+      const finalEligibility = await checkContactEligibility(
+        run.organization.toString(),
+        recipient.phoneNumber,
+      );
+
+      const finalSkipReason = finalSuppression
+        ? "RECIPIENT_OPTED_OUT"
+        : !finalEligibility.eligible
+          ? finalEligibility.reason
+          : !finalAuthorizedPhone
+            ? "QR_RECIPIENT_NOT_AUTHORIZED"
+            : !finalCampaignConsent
+              ? "CAMPAIGN_CONSENT_NOT_VALID"
+              : !finalMasterConsent
+                ? "MASTER_CONTACT_CONSENT_NOT_VALID"
+                : !finalCampaignActive
+                  ? "CAMPAIGN_NOT_ACTIVE"
+                  : !finalRunActive
+                    ? "CAMPAIGN_RUN_NOT_ACTIVE"
+                    : "QR_RECIPIENT_COUNT_INVALID";
+
       if (
+        !finalEligibility.eligible ||
         !finalAuthorizedPhone ||
         !finalCampaignConsent ||
         !finalMasterConsent ||
@@ -431,7 +474,7 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
           {
             $set: {
               status: "skipped",
-              failureReason: "Final QR authorization or consent check failed",
+              failureReason: finalSkipReason,
             },
           },
         );

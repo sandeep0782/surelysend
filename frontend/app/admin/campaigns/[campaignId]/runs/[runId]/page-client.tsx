@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  formatCampaignSkipReason,
+} from "@/lib/campaign-skip-reasons";
+
+
 import { Suspense } from "react";
 
 import { useEffect, useState } from "react";
@@ -319,7 +324,7 @@ function RunDeliveryReportContent({ organizationMode }: { organizationMode: bool
                 <td className="p-3">{formatDate(recipient.deliveredAt)}</td>
                 <td className="p-3">{formatDate(recipient.readAt)}</td>
                 <td className="p-3">
-                  {recipient.failureReason || "—"}
+                  {formatCampaignSkipReason(recipient.failureReason)}
                 </td>
               </tr>
             ))}

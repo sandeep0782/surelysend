@@ -90,9 +90,42 @@ export async function listContacts(req: Request, res: Response) {
       Contact.countDocuments(filter),
     ]);
 
+    // EFFECTIVE WHATSAPP SUBSCRIPTION
+    const suppressions = contacts.length
+      ? await WhatsAppSuppression.find({
+          $or: contacts.map(contact => ({
+            organization: contact.organization,
+            phoneNumber: contact.phoneNumber,
+          })),
+        }).lean()
+      : [];
+
+    const suppressionMap = new Map(
+      suppressions.map(item => [
+        `${item.organization}:${item.phoneNumber}`,
+        item,
+      ])
+    );
+
+    const effectiveContacts = contacts.map(contact => {
+      const suppression = suppressionMap.get(
+        `${contact.organization}:${contact.phoneNumber}`
+      );
+
+      if (!suppression) return contact;
+
+      return {
+        ...contact,
+        subscriptionEnabled: false,
+        optedOutAt: contact.optedOutAt ?? suppression.createdAt,
+        optOutReason: contact.optOutReason || suppression.reason,
+        optOutSource: contact.optOutSource || suppression.source,
+      };
+    });
+
     return res.json({
       success: true,
-      contacts,
+      contacts: effectiveContacts,
       pagination: {
         page,
         limit,
@@ -166,6 +199,12 @@ export async function createContact(req: Request, res: Response) {
     const globalContactId =
       await findOrCreateGlobalContact(phoneNumber);
 
+    // HISTORICAL SUPPRESSION CHECK
+    const suppression = await WhatsAppSuppression.findOne({
+      organization: new Types.ObjectId(organizationId),
+      phoneNumber,
+    }).lean();
+
     const contact = await Contact.create({
       organization: new Types.ObjectId(organizationId),
       globalContactId,
@@ -173,6 +212,11 @@ export async function createContact(req: Request, res: Response) {
       name,
       email: (email ?? "").trim().toLowerCase(),
       emailOptedIn: false,
+      subscriptionEnabled: !suppression,
+      subscriptionStartedAt: new Date(),
+      optedOutAt: suppression?.createdAt ?? null,
+      optOutReason: suppression?.reason ?? "",
+      optOutSource: suppression?.source ?? "",
       gender: gender ?? "",
       city: city ?? "",
       state: state ?? "",
@@ -446,6 +490,18 @@ export async function bulkOptInContacts(req: Request, res: Response) {
       isActive: true,
       optedIn: false,
       consentStatus: { $ne: "opted_out" },
+      subscriptionEnabled: { $ne: false },
+      optedOutAt: null,
+      // EXISTING CONSENT EVIDENCE REQUIRED
+      optInSource: {
+        $type: "string",
+        $regex: /\\S/,
+        $ne: "admin_verified_existing_consent",
+      },
+      optedInAt: {
+        $type: "date",
+        $lte: new Date(),
+      },
     };
 
     if (parsed.data.organizationId) {
@@ -484,12 +540,22 @@ export async function bulkOptInContacts(req: Request, res: Response) {
           isActive: true,
           optedIn: false,
           consentStatus: { $ne: "opted_out" },
+          subscriptionEnabled: { $ne: false },
+          optedOutAt: null,
+          optInSource: {
+            $type: "string",
+            $regex: /\\S/,
+            $ne: "admin_verified_existing_consent",
+          },
+          optedInAt: {
+            $type: "date",
+            $lte: approvedAt,
+          },
         },
         {
           $set: {
             optedIn: true,
             consentStatus: "opted_in",
-            optInSource: "admin_verified_existing_consent",
             consentApprovedAt: approvedAt,
             consentApprovedBy: new Types.ObjectId(req.authUser.id),
             updatedBy: new Types.ObjectId(req.authUser.id),

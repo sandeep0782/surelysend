@@ -4,6 +4,7 @@ import ExcelJS from "exceljs";
 import { parse } from "csv-parse/sync";
 
 import Contact from "../models/Contact";
+import WhatsAppSuppression from "../models/WhatsAppSuppression";
 import { findOrCreateGlobalContact } from "../services/globalContactService";
 
 type ImportRow = {
@@ -191,6 +192,26 @@ export async function importContacts(req: Request, res: Response) {
       globalIds.set(phoneNumber, globalContactId);
     }
 
+    // IMPORT HISTORICAL SUPPRESSION
+    const suppressionMap = new Map<string, {
+      createdAt: Date;
+      reason: string;
+      source: string;
+    }>();
+
+    const phones = [...unique.keys()];
+
+    for (let i = 0; i < phones.length; i += 1000) {
+      const suppressions = await WhatsAppSuppression.find({
+        organization: new Types.ObjectId(organizationId),
+        phoneNumber: { $in: phones.slice(i, i + 1000) },
+      }).lean();
+
+      for (const item of suppressions) {
+        suppressionMap.set(item.phoneNumber, item);
+      }
+    }
+
     const operations = [...unique.values()].map((contact) => ({
       updateOne: {
         filter: {
@@ -201,6 +222,16 @@ export async function importContacts(req: Request, res: Response) {
           $setOnInsert: {
             organization: new Types.ObjectId(organizationId),
             ...contact,
+            // INITIAL CONTACT SUBSCRIPTION
+            subscriptionEnabled:
+              !suppressionMap.has(contact.phoneNumber),
+            subscriptionStartedAt: now,
+            optedOutAt:
+              suppressionMap.get(contact.phoneNumber)?.createdAt ?? null,
+            optOutReason:
+              suppressionMap.get(contact.phoneNumber)?.reason ?? "",
+            optOutSource:
+              suppressionMap.get(contact.phoneNumber)?.source ?? "",
             globalContactId: globalIds.get(contact.phoneNumber),
             isActive: true,
             createdBy: req.authUser?.id,

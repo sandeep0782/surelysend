@@ -21,8 +21,6 @@ import {
 import { Organization } from "../models/Organization";
 import { createHash } from "node:crypto";
 import WhatsAppWebhookEvent from "../models/WhatsAppWebhookEvent";
-import WhatsAppSuppression from "../models/WhatsAppSuppression";
-import CampaignRecipient from "../models/CampaignRecipient";
 
 import { syncWhatsAppDeliveryStatus } from "../services/whatsAppStatusService";
 import WhatsAppMessage from "../models/WhatsAppMessage";
@@ -322,7 +320,6 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
               ? replyContent.button?.text
               : undefined;
 
-      let whatsappOptedOut = false;
 
       if (
         event.organization &&
@@ -345,7 +342,7 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
             ? "STOP"
             : customerReply;
 
-        const result = await processCommunicationOptOutReply({
+        await processCommunicationOptOutReply({
           organizationId: String(event.organization),
           channel: "whatsapp",
           address: message.from,
@@ -353,36 +350,9 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
           reply: normalizedReply,
         });
 
-        if (result.action !== "none") {
-          whatsappOptedOut = Boolean(
-            await WhatsAppSuppression.exists({
-              organization: event.organization,
-              phoneNumber: message.from,
-            })
-          );
-        }
+
       }
 
-      // Preserve existing campaign-recipient revocation.
-      // Do not revoke master contact permission for other channels.
-      if (whatsappOptedOut) {
-        await CampaignRecipient.updateMany(
-          {
-            organization: event.organization,
-            phoneNumber: message.from,
-          },
-          {
-            $set: {
-              optedIn: false,
-            },
-          },
-        );
-
-        console.info("[WHATSAPP OPT-OUT]", {
-          organizationId: String(event.organization),
-          phoneNumber: message.from,
-        });
-      }
     }
 
     if (event.eventType === "status") {

@@ -70,6 +70,9 @@ export async function addCampaignFromContacts(req: Request, res: Response) {
       organization: campaign.organization,
       isActive: true,
       optedIn: true,
+      // SUBSCRIPTION ELIGIBILITY FILTER
+      subscriptionEnabled: { $ne: false },
+      optedOutAt: null,
       $or: [
           {
             optedInAt: { $type: "date", $lte: new Date() },
@@ -275,6 +278,8 @@ export async function addCampaignAudienceSelection(
 
               isActive: true,
               optedIn: true,
+              subscriptionEnabled: { $ne: false },
+              optedOutAt: null,
               consentStatus: { $ne: "opted_out" },
               phoneNumber: /^[1-9]\d{7,14}$/,
 

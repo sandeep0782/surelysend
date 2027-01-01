@@ -1,3 +1,4 @@
+import { checkContactEligibility } from "./contactEligibilityService";
 import Campaign from "../models/Campaign";
 import CampaignRun from "../models/CampaignRun";
 import CampaignRunRecipient from "../models/CampaignRunRecipient";
@@ -321,7 +322,26 @@ export async function processQrCampaignDryRun(runId: string): Promise<void> {
     }),
   ]);
 
-  const eligible = Boolean(consent && masterConsent && !suppressed);
+  // CENTRAL QR CONTACT ELIGIBILITY
+  const eligibility = await checkContactEligibility(
+    run.organization.toString(),
+    recipient.phoneNumber,
+  );
+
+  const eligible = Boolean(
+    consent &&
+    masterConsent &&
+    !suppressed &&
+    eligibility.eligible
+  );
+
+  const skipReason = suppressed
+    ? "RECIPIENT_OPTED_OUT"
+    : !eligibility.eligible
+      ? eligibility.reason
+      : !consent
+        ? "CAMPAIGN_CONSENT_NOT_VALID"
+        : "MASTER_CONTACT_CONSENT_NOT_VALID";
 
   const result = await CampaignRunRecipient.updateOne(
     {
@@ -332,7 +352,7 @@ export async function processQrCampaignDryRun(runId: string): Promise<void> {
     {
       $set: {
         status: eligible ? "simulated" : "skipped",
-        failureReason: eligible ? "" : "Consent missing or recipient suppressed",
+        failureReason: eligible ? "" : skipReason,
       },
     },
   );

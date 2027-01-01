@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  WhatsAppSubscriptionStatus,
+} from "@/components/contacts/whatsapp-subscription-status";
+
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -228,7 +233,11 @@ export default function ContactsClient() {
             <tbody className="divide-y divide-gray-100">
               {contacts.map(contact => (
                 <tr key={contact._id} className="transition hover:bg-gray-50/80">
-                  <td className="px-5 py-4 font-medium text-gray-900">{contact.name || "—"}</td>
+                  <td className="px-5 py-4 font-medium text-gray-900">{contact.name || "—"}
+                    <WhatsAppSubscriptionStatus
+                      contact={contact}
+                    />
+                  </td>
                   <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-gray-700">{contact.phoneNumber}</td>
                   <td className="px-4 py-4 text-gray-600">{contact.email || "—"}</td>
                   <td className="px-4 py-4 text-gray-600">{[contact.city, contact.state].filter(Boolean).join(", ") || "—"}</td>
