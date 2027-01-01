@@ -18,6 +18,10 @@ import {
 } from "@/lib/campaign-recipient-api";
 import { Button } from "@/components/ui/button";
 import { contactApi, type Contact } from "@/lib/contact-api";
+import {
+  hasUsableWhatsAppPermission,
+  isWhatsAppUnsubscribed,
+} from "@/components/contacts/whatsapp-subscription-status";
 
 function CampaignRecipientsContent({
   organizationMode = false,
@@ -60,11 +64,6 @@ function CampaignRecipientsContent({
     : campaignRecipientApi;
   const searchParams = useSearchParams();
   const requestedCampaignId = fixedCampaignId || searchParams.get("campaignId");
-  const [consentContact, setConsentContact] = useState<Contact | null>(null);
-  const [consentSource, setConsentSource] = useState("");
-  const [consentDate, setConsentDate] = useState("");
-  const [savingConsent, setSavingConsent] = useState(false);
-
   const [masterContacts, setMasterContacts] = useState<Contact[]>([]);
   const [contactSearch, setContactSearch] = useState("");
   const [contactPage, setContactPage] = useState(1);
@@ -152,10 +151,6 @@ function CampaignRecipientsContent({
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [name, setName] = useState("");
-  const [optInSource, setOptInSource] = useState("");
-  const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -234,11 +229,16 @@ function CampaignRecipientsContent({
   }, [requestedCampaignId, organizationMode]);
 
   async function loadRecipients(id: string, pageNumber = 1) {
-    const result = await recipientApi.list(id, pageNumber);
-    setRecipients(result.recipients);
-    setTotal(result.pagination.total);
-    setTotalPages(result.pagination.totalPages);
-    setPage(result.pagination.page);
+    setLoading(true);
+    try {
+      const result = await recipientApi.list(id, pageNumber);
+      setRecipients(result.recipients);
+      setTotal(result.pagination.total);
+      setTotalPages(result.pagination.totalPages);
+      setPage(result.pagination.page);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -294,77 +294,10 @@ function CampaignRecipientsContent({
     setContactMessage("");
   }, [campaignId]);
 
-  const eligibleContacts = masterContacts.filter(
-    (c) => c.isActive && c.optedIn &&
-      Boolean(c.optInSource?.trim()) &&
-      c.consentStatus !== "opted_out" &&
-      (
-        (Boolean(c.optedInAt) &&
-          !Number.isNaN(new Date(c.optedInAt || "").getTime()) &&
-          new Date(c.optedInAt || "").getTime() <= Date.now()) ||
-        (c.optInSource === "admin_verified_existing_consent" &&
-          Boolean(c.consentApprovedAt) &&
-          !Number.isNaN(new Date(c.consentApprovedAt || "").getTime()) &&
-          new Date(c.consentApprovedAt || "").getTime() <= Date.now())
-      )
-  );
+  const eligibleContacts = masterContacts.filter(hasUsableWhatsAppPermission);
 
   const allPageSelected = eligibleContacts.length > 0 &&
     eligibleContacts.every((c) => selectedContacts.includes(c._id));
-
-  async function saveContactConsent() {
-    if (!consentContact || !consentSource.trim() || !consentDate) return;
-
-    setSavingConsent(true);
-    setContactError("");
-
-    try {
-      const date = new Date(consentDate);
-
-      if (Number.isNaN(date.getTime()) || date > new Date()) {
-        throw new Error("Enter a valid past consent date");
-      }
-
-      const result = await contactApi.update(consentContact._id, {
-        optedIn: true,
-        optInSource: consentSource.trim(),
-        optedInAt: date.toISOString(),
-      });
-
-      setMasterContacts((previous) =>
-        previous.map((c) =>
-          c._id === consentContact._id ? result.contact : c
-        )
-      );
-
-      setContactMessage("WhatsApp consent updated successfully");
-      setConsentContact(null);
-      setConsentSource("");
-      setConsentDate("");
-    } catch (err) {
-      setContactError(
-        err instanceof Error ? err.message : "Unable to update consent"
-      );
-    } finally {
-      setSavingConsent(false);
-    }
-  }
-
-  const isEligibleMasterContact = (c: Contact) => {
-    if (!c.isActive || !c.optedIn ||
-        c.consentStatus === "opted_out" ||
-        !c.optInSource?.trim()) return false;
-
-    const date =
-      c.optInSource === "admin_verified_existing_consent"
-        ? c.consentApprovedAt
-        : c.optedInAt;
-
-    if (!date) return false;
-
-    const timestamp = new Date(date).getTime();
-    return Number.isFinite(timestamp) && timestamp <= Date.now();
-  };
 
   async function selectAllMasterContacts() {
     if (!campaignId || !canManageRecipients || loadingContacts ||
@@ -396,7 +329,7 @@ function CampaignRecipientsContent({
 
         ids.push(
           ...result.contacts
-            .filter(isEligibleMasterContact)
+            .filter(hasUsableWhatsAppPermission)
             .map((contact) => contact._id)
         );
 
@@ -455,36 +388,6 @@ function CampaignRecipientsContent({
       );
     } finally {
       setAddingContacts(false);
-    }
-  }
-
-  async function addRecipient(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!campaignId || !consent) return;
-
-    setLoading(true);
-    setError("");
-    setMessage("");
-
-    try {
-      await recipientApi.add(campaignId, [{
-        phoneNumber: phoneNumber.trim(),
-        name: name.trim(),
-        optedIn: true,
-        optInSource: optInSource.trim(),
-        optedInAt: new Date().toISOString(),
-      }]);
-
-      setPhoneNumber("");
-      setName("");
-      setOptInSource("");
-      setConsent(false);
-      setMessage("Recipient added successfully.");
-      await loadRecipients(campaignId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to add recipient");
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -642,48 +545,6 @@ function CampaignRecipientsContent({
         )}
       </div>
 
-      {canManageRecipients && consentContact && (
-        <section className="space-y-3 rounded-lg border p-5">
-          <h2 className="font-semibold">Confirm WhatsApp Consent</h2>
-          <p className="text-sm">
-            {consentContact.name} — {consentContact.phoneNumber}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Record consent only if this customer has already agreed
-            to receive WhatsApp messages.
-          </p>
-          <input
-            className="w-full rounded border p-2"
-            placeholder="Consent source (e.g. website signup)"
-            value={consentSource}
-            onChange={(e) => setConsentSource(e.target.value)}
-          />
-          <input
-            type="datetime-local"
-            className="w-full rounded border p-2"
-            value={consentDate}
-            onChange={(e) => setConsentDate(e.target.value)}
-          />
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              disabled={savingConsent || consentSource.trim().length < 2 || !consentDate}
-              onClick={() => void saveContactConsent()}
-            >
-              {savingConsent ? "Saving..." : "Confirm & Save Consent"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setConsentContact(null)}
-            >
-              Cancel
-            </Button>
-          </div>
-        </section>
-      )}
-
-
       {(!organizationMode || organizationCanWrite) &&
         (tenant?.organization._id || selectedCampaign?.organization?._id) && selectedCampaign && (
         <div className="space-y-4">
@@ -695,7 +556,6 @@ function CampaignRecipientsContent({
               setSelectedContacts([]);
               setContactMessage("");
               setContactError("");
-              setConsentContact(null);
             }}
           />
 
@@ -806,7 +666,7 @@ function CampaignRecipientsContent({
                 </th>
                 <th className="p-3">Name</th>
                 <th className="p-3">Phone</th>
-                <th className="p-3">WhatsApp Consent</th>
+                <th className="p-3">Messaging status</th>
               </tr>
             </thead>
             <tbody>
@@ -833,24 +693,11 @@ function CampaignRecipientsContent({
                     <td className="p-3">{contact.name || "—"}</td>
                     <td className="p-3">{contact.phoneNumber}</td>
                     <td className="p-3">
-                      {eligible ? (
-                        "Eligible"
-                      ) : !contact.optedIn && contact.isActive && canManageRecipients ? (
-                        <button
-                          type="button"
-                          className="text-blue-600 underline"
-                          onClick={() => {
-                            setConsentContact(contact);
-                            setConsentSource("");
-                            setConsentDate("");
-                            setContactError("");
-                          }}
-                        >
-                          Not Opted In
-                        </button>
-                      ) : (
-                        "Not eligible"
-                      )}
+                      {isWhatsAppUnsubscribed(contact)
+                        ? "Unsubscribed"
+                        : eligible
+                          ? "Permission recorded"
+                          : "Not eligible"}
                     </td>
                   </tr>
                 );
@@ -893,49 +740,22 @@ function CampaignRecipientsContent({
         </div>
       </section>
 
-      {canManageRecipients && <form onSubmit={addRecipient} className="space-y-4 rounded-lg border p-5">
-        <h2 className="text-lg font-semibold">Add Recipient</h2>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <input
-            className="rounded-md border bg-background p-3"
-            placeholder="Phone: 919876543210"
-            value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
-            pattern="[1-9][0-9]{7,14}"
-            required
-          />
-          <input
-            className="rounded-md border bg-background p-3"
-            placeholder="Contact Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-
-        <input
-          className="w-full rounded-md border bg-background p-3"
-          placeholder="Opt-in source (e.g. Website signup form)"
-          value={optInSource}
-          onChange={(e) => setOptInSource(e.target.value)}
-          minLength={2}
-          required
-        />
-
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-            required
-          />
-          I confirm this recipient has explicitly opted in to WhatsApp messages.
-        </label>
-
-        <Button type="submit" disabled={loading || !campaignId || !consent}>
-          {loading ? "Adding..." : "Add Recipient"}
-        </Button>
-      </form>}
+      {canManageRecipients && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-5">
+          <div>
+            <h2 className="text-lg font-semibold">Add contacts</h2>
+            <p className="text-sm text-muted-foreground">
+              Manage your contact directory, then select contacts for this campaign.
+            </p>
+          </div>
+          <a
+            href={organizationMode ? "/dashboard/contacts" : "/admin/contacts"}
+            className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
+          >
+            Manage Contacts
+          </a>
+        </section>
+      )}
 
       {canManageRecipients && <form
         onSubmit={handleImport}
@@ -948,7 +768,7 @@ function CampaignRecipientsContent({
         <p className="text-sm text-muted-foreground">
           Required columns: phoneNumber, name, optedIn,
           optInSource, optedInAt.
-          Only upload contacts with documented WhatsApp consent.
+          Use a file containing existing, genuine WhatsApp permission records.
         </p>
 
         <Button
@@ -1001,7 +821,6 @@ function CampaignRecipientsContent({
               <th className="p-3">Name</th>
               <th className="p-3">Phone</th>
               <th className="p-3">Status</th>
-              <th className="p-3">Opt-in Source</th>
               <th className="p-3">Added</th>
               {canManageRecipients && <th className="p-3">Actions</th>}
             </tr>
@@ -1030,7 +849,6 @@ function CampaignRecipientsContent({
                   ) : recipient.phoneNumber}
                 </td>
                 <td className="p-3">{recipient.status}</td>
-                <td className="p-3">{recipient.optInSource}</td>
                 <td className="p-3">
                   {new Date(recipient.createdAt).toLocaleDateString()}
                 </td>
@@ -1082,7 +900,7 @@ function CampaignRecipientsContent({
             ))}
             {recipients.length === 0 && (
               <tr>
-                <td colSpan={canManageRecipients ? 6 : 5} className="p-5 text-center text-muted-foreground">
+                <td colSpan={canManageRecipients ? 5 : 4} className="p-5 text-center text-muted-foreground">
                   No recipients found.
                 </td>
               </tr>

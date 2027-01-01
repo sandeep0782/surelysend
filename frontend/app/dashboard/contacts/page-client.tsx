@@ -2,13 +2,14 @@
 
 import {
   WhatsAppSubscriptionStatus,
+  hasUsableWhatsAppPermission,
 } from "@/components/contacts/whatsapp-subscription-status";
 
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  CheckCircle2, ChevronLeft, ChevronRight, Download, FileSpreadsheet,
+  ChevronLeft, ChevronRight, Download, FileSpreadsheet,
   Loader2, Pencil, Plus, RefreshCw, Search, ShieldCheck,
   Trash2, Upload, Users, X,
 } from "lucide-react";
@@ -20,7 +21,6 @@ type Form = {
 };
 const emptyForm: Form = { name: "", phoneNumber: "", email: "", gender: "", city: "", state: "" };
 const pageSizes = [20, 50, 100];
-const consentSources = ["Website Signup", "WhatsApp Chat", "Customer Registration Form", "Checkout Opt-in", "In-store Consent", "Other"];
 const inputClass = "mt-1.5 w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-[#00BF83] focus:ring-2 focus:ring-[#00BF83]/15";
 const secondaryButton = "inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50";
 const primaryButton = "inline-flex items-center justify-center gap-2 rounded-lg bg-[#00A878] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#008F67] disabled:cursor-not-allowed disabled:opacity-50";
@@ -42,10 +42,6 @@ export default function ContactsClient() {
   const [showImport, setShowImport] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [importResult, setImportResult] = useState("");
-  const [consentContact, setConsentContact] = useState<Contact | null>(null);
-  const [consentSource, setConsentSource] = useState("");
-  const [consentDate, setConsentDate] = useState("");
-  const [consentConfirmed, setConsentConfirmed] = useState(false);
   const canWrite = ["organization-admin", "campaign-manager"].includes(role);
 
   useEffect(() => {
@@ -128,32 +124,6 @@ export default function ContactsClient() {
     } finally { setSaving(false); }
   }
 
-  function openConsent(contact: Contact) {
-    setError("");
-    setConsentContact(contact);
-    setConsentSource("");
-    const now = new Date();
-    setConsentDate(new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
-    setConsentConfirmed(false);
-  }
-
-  async function saveConsent() {
-    if (!canWrite || !consentContact || !consentConfirmed || !consentSource.trim()) return;
-    const date = new Date(consentDate);
-    if (!consentDate || Number.isNaN(date.getTime()) || date > new Date()) {
-      setError("Enter a valid consent date that is not in the future.");
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      await contactApi.update(consentContact._id, { optedIn: true, optInSource: consentSource.trim(), optedInAt: date.toISOString() });
-      setConsentContact(null);
-      reload();
-    } catch (err) { setError(err instanceof Error ? err.message : "Unable to record consent"); }
-    finally { setSaving(false); }
-  }
-
   const field = (key: keyof Form, label: string) => (
     <label className="block text-sm font-medium text-gray-700" key={key}>
       {label}
@@ -171,7 +141,7 @@ export default function ContactsClient() {
             <Users className="size-4" /> Organization contacts
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Contacts</h1>
-          <p className="mt-1 text-sm text-gray-500">Manage your contact directory and verified WhatsApp consent.</p>
+          <p className="mt-1 text-sm text-gray-500">Manage your contact directory.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={reload} className={secondaryButton} disabled={loading}>
@@ -201,11 +171,11 @@ export default function ContactsClient() {
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-500">WhatsApp consent</span>
+            <span className="text-sm font-medium text-gray-500">Permission recorded</span>
             <ShieldCheck className="size-5 text-[#00A878]" />
           </div>
-          <div className="mt-2 text-3xl font-semibold tabular-nums text-gray-900">{contacts.filter(contact => contact.optedIn && contact.isActive).length}</div>
-          <p className="mt-1 text-xs text-gray-500">Opted-in contacts on this page only</p>
+          <div className="mt-2 text-3xl font-semibold tabular-nums text-gray-900">{contacts.filter(hasUsableWhatsAppPermission).length}</div>
+          <p className="mt-1 text-xs text-gray-500">Active contacts with usable permission on this page</p>
         </div>
       </div>
 
@@ -225,7 +195,6 @@ export default function ContactsClient() {
                 <th className="px-4 py-3.5">Phone</th>
                 <th className="px-4 py-3.5">Email</th>
                 <th className="px-4 py-3.5">Location</th>
-                <th className="px-4 py-3.5">Consent</th>
                 <th className="px-4 py-3.5">Status</th>
                 {canWrite && <th className="px-5 py-3.5 text-right">Actions</th>}
               </tr>
@@ -241,25 +210,17 @@ export default function ContactsClient() {
                   <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-gray-700">{contact.phoneNumber}</td>
                   <td className="px-4 py-4 text-gray-600">{contact.email || "—"}</td>
                   <td className="px-4 py-4 text-gray-600">{[contact.city, contact.state].filter(Boolean).join(", ") || "—"}</td>
-                  <td className="px-4 py-4">
-                    {contact.optedIn ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"><CheckCircle2 className="size-3.5" /> Opted in</span>
-                    ) : (
-                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">Not opted in</span>
-                    )}
-                  </td>
                   <td className="px-4 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${contact.isActive ? "bg-blue-50 text-blue-700" : "bg-gray-100 text-gray-500"}`}>{contact.isActive ? "Active" : "Inactive"}</span></td>
                   {canWrite && <td className="px-5 py-4">
                     <div className="flex items-center justify-end gap-2">
-                      {!contact.optedIn && contact.isActive && <button type="button" onClick={() => openConsent(contact)} className="rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50">Record consent</button>}
                       <button type="button" onClick={() => startEdit(contact)} aria-label={`Edit ${contact.phoneNumber}`} title="Edit" className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50"><Pencil className="size-4" /></button>
                       {contact.isActive && <button type="button" onClick={() => void removeContact(contact)} aria-label={`Deactivate ${contact.phoneNumber}`} title="Deactivate" className="rounded-lg border border-red-100 p-2 text-red-600 hover:bg-red-50"><Trash2 className="size-4" /></button>}
                     </div>
                   </td>}
                 </tr>
               ))}
-              {!loading && contacts.length === 0 && <tr><td colSpan={canWrite ? 7 : 6} className="px-6 py-16 text-center text-sm text-gray-500">No contacts found. Try another search or add your first contact.</td></tr>}
-              {loading && contacts.length === 0 && <tr><td colSpan={canWrite ? 7 : 6} className="px-6 py-16 text-center text-sm text-gray-500"><Loader2 className="mx-auto mb-2 size-5 animate-spin" /> Loading contacts...</td></tr>}
+              {!loading && contacts.length === 0 && <tr><td colSpan={canWrite ? 6 : 5} className="px-6 py-16 text-center text-sm text-gray-500">No contacts found. Try another search or add your first contact.</td></tr>}
+              {loading && contacts.length === 0 && <tr><td colSpan={canWrite ? 6 : 5} className="px-6 py-16 text-center text-sm text-gray-500"><Loader2 className="mx-auto mb-2 size-5 animate-spin" /> Loading contacts...</td></tr>}
             </tbody>
           </table>
         </div>
@@ -281,7 +242,7 @@ export default function ContactsClient() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 px-5 py-4">
-        <div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#00A878]" /><div><p className="text-sm font-semibold text-gray-900">Consent is required for WhatsApp marketing</p><p className="mt-1 text-xs text-gray-600">Imported and newly added contacts are not automatically opted in. Only record consent actually received from a customer.</p></div></div>
+        <div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#00A878]" /><div><p className="text-sm font-semibold text-gray-900">Messaging eligibility</p><p className="mt-1 text-xs text-gray-600">Only contacts with recorded permission can receive marketing campaigns. Unsubscribed contacts remain blocked.</p></div></div>
         <Link href="/dashboard/campaigns" className="whitespace-nowrap text-sm font-semibold text-[#008F67] hover:underline">View campaigns</Link>
       </div>
 
@@ -299,22 +260,12 @@ export default function ContactsClient() {
           <p className="mb-4 text-sm text-gray-600">Upload an Excel or CSV file to your organization's contact directory.</p>
           <a className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-[#008F67] underline" href={"data:text/csv;charset=utf-8," + encodeURIComponent("Phone Number,Name,Email,Gender,City,State\n")} download="surelysend_contacts_template.csv"><Download className="size-4" /> Download sample CSV</a>
           <label className="block text-sm font-medium text-gray-700">Excel or CSV file<input type="file" accept=".csv,.xlsx" aria-label="Excel or CSV file" onChange={event => setFile(event.target.files?.[0] || null)} className={inputClass} /></label>
-          <div className="mt-3 flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-xs text-gray-600"><FileSpreadsheet className="mt-0.5 size-4 shrink-0" /><span>Use international phone numbers without +. Imported contacts default to no marketing consent.</span></div>
+          <div className="mt-3 flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-xs text-gray-600"><FileSpreadsheet className="mt-0.5 size-4 shrink-0" /><span>Use international phone numbers without +. New contacts must pass messaging eligibility checks before delivery.</span></div>
           {importResult && <p className="mt-3 break-words rounded-lg bg-gray-50 p-3 text-sm text-gray-700" role="status">{importResult}</p>}
           <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setShowImport(false)} className={secondaryButton}>Close</button><button type="button" disabled={!file || saving} onClick={() => void importContacts()} className={primaryButton}>{saving ? "Importing..." : "Import contacts"}</button></div>
         </div>
       </div>}
 
-      {consentContact && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Record WhatsApp consent">
-        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-          <div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-semibold">Record WhatsApp consent</h2><button type="button" onClick={() => setConsentContact(null)} aria-label="Close" className="rounded-lg p-2 hover:bg-gray-100"><X className="size-5" /></button></div>
-          <p className="mb-4 text-sm text-gray-600">{consentContact.name || consentContact.phoneNumber} · {consentContact.phoneNumber}</p>
-          <label className="block text-sm font-medium text-gray-700">Consent source<select className={inputClass} value={consentSource} onChange={event => setConsentSource(event.target.value)}><option value="">Select source</option>{consentSources.map(source => <option key={source} value={source}>{source}</option>)}</select></label>
-          <label className="mt-4 block text-sm font-medium text-gray-700">Consent date and time<input type="datetime-local" className={inputClass} value={consentDate} onChange={event => setConsentDate(event.target.value)} /></label>
-          <label className="mt-4 flex items-start gap-2 text-sm text-gray-700"><input type="checkbox" className="mt-1 accent-[#00A878]" checked={consentConfirmed} onChange={event => setConsentConfirmed(event.target.checked)} /><span>I confirm this customer actually agreed to receive WhatsApp messages.</span></label>
-          <div className="mt-6 flex justify-end gap-2"><button type="button" className={secondaryButton} onClick={() => setConsentContact(null)}>Cancel</button><button type="button" className={primaryButton} disabled={!consentConfirmed || !consentSource || !consentDate || saving} onClick={() => void saveConsent()}>{saving ? "Saving..." : "Save consent"}</button></div>
-        </div>
-      </div>}
     </div>
   );
 }

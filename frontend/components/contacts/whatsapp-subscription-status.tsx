@@ -16,28 +16,46 @@ function formatDate(value?: string | null) {
       });
 }
 
+export function isWhatsAppUnsubscribed(contact: Contact) {
+  return (
+    contact.subscriptionEnabled === false ||
+    contact.consentStatus === "opted_out" ||
+    Boolean(contact.optedOutAt)
+  );
+}
+
+// A local display/selection check only. Server eligibility and suppression
+// checks remain authoritative.
+export function hasUsableWhatsAppPermission(contact: Contact) {
+  if (!contact.isActive || isWhatsAppUnsubscribed(contact) ||
+      !contact.optedIn || !contact.optInSource?.trim()) return false;
+  const date = contact.optInSource === "admin_verified_existing_consent"
+    ? contact.consentApprovedAt
+    : contact.optedInAt;
+  if (!date) return false;
+  const timestamp = new Date(date).getTime();
+  return Number.isFinite(timestamp) && timestamp <= Date.now();
+}
+
 export function WhatsAppSubscriptionStatus({
   contact,
 }: {
   contact: SubscriptionContact;
 }) {
-  const optedOut =
-    contact.subscriptionEnabled === false ||
-    contact.consentStatus === "opted_out" ||
-    Boolean(contact.optedOutAt);
-
-  const initialized =
-    contact.subscriptionEnabled === true;
+  const optedOut = isWhatsAppUnsubscribed(contact);
+  const recorded = hasUsableWhatsAppPermission(contact);
 
   const label = optedOut
-    ? "Opted out"
-    : initialized
-      ? "Subscription enabled"
-      : "Legacy contact";
+    ? "Unsubscribed"
+    : !contact.isActive
+      ? "Inactive"
+      : recorded
+        ? "Permission recorded"
+        : "Not eligible";
 
   const style = optedOut
     ? "bg-red-50 text-red-700"
-    : initialized
+    : recorded
       ? "bg-emerald-50 text-emerald-700"
       : "bg-gray-100 text-gray-600";
 
@@ -66,20 +84,7 @@ export function WhatsAppSubscriptionStatus({
             </div>
           )}
         </div>
-      ) : (
-        <div className="space-y-1 text-gray-500">
-          {contact.subscriptionStartedAt && (
-            <div>
-              Since: {formatDate(contact.subscriptionStartedAt)}
-            </div>
-          )}
-          <div>
-            {contact.optedIn
-              ? "Permission recorded"
-              : "Permission not established"}
-          </div>
-        </div>
-      )}
+      ) : null}
     </div>
   );
 }

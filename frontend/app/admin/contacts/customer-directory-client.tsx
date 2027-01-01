@@ -178,7 +178,7 @@ function Pager({ page, totalPages, total, onChange }: {
   );
 }
 
-function Consent({ value, suppressed = false }: {
+function PermissionStatus({ value, suppressed = false }: {
   value: boolean;
   suppressed?: boolean;
 }) {
@@ -192,7 +192,7 @@ function Consent({ value, suppressed = false }: {
 
   return value ? (
     <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
-      Opted in
+      Permission recorded
     </span>
   ) : (
     <span className="text-xs text-muted-foreground">Not recorded</span>
@@ -720,17 +720,17 @@ function Directory({ org, organizations }: {
                           )}
                       </td>
                       <td className={cell}>
-                        <Consent value={customer.permissions.whatsappOptedIn}
+                        <PermissionStatus value={customer.permissions.whatsappOptedIn}
                           suppressed={customer.suppression?.whatsapp} />
                       </td>
                       <td className={cell}>
-                        <Consent value={
+                        <PermissionStatus value={
                           customer.permissions.masterEmailOptedIn ||
                           customer.permissions.audienceEmailOptedIn
                         } suppressed={customer.suppression?.email} />
                       </td>
                       <td className={cell}>
-                        <Consent value={false}
+                        <PermissionStatus value={false}
                           suppressed={customer.suppression?.voice} />
                       </td>
                       <td className={cell}>
@@ -761,7 +761,7 @@ function Directory({ org, organizations }: {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Recorded consent and unsubscribe status are shown separately.
+            Messaging permission and unsubscribe status are shown separately.
             Final delivery checks and suppression rules still apply.
           </p>
         </>
@@ -1206,7 +1206,7 @@ function PreferencePanel({ org, revision, organizations, onSaved }: {
                   </td>
                   <td className={cell}>
                     {"suppressedAt" in row ? (
-                      <Consent value={false} suppressed />
+                      <PermissionStatus value={false} suppressed />
                     ) : (
                       <span className="rounded-full bg-amber-50 px-2 py-1 text-xs text-amber-800">
                         Review required

@@ -43,16 +43,6 @@ export default function ContactsPage() {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [importResult, setImportResult] = useState("");
-  const [bulkOptInBusy, setBulkOptInBusy] = useState(false);
-  const [bulkOptInResult, setBulkOptInResult] = useState("");
-
-  const [consentTarget, setConsentTarget] = useState<Contact | null>(null);
-  const [consentSource, setConsentSource] = useState("");
-  const [consentDate, setConsentDate] = useState("");
-  const [consentConfirmed, setConsentConfirmed] = useState(false);
-  const [consentSaving, setConsentSaving] = useState(false);
-  const [consentError, setConsentError] = useState("");
-
   const [editing, setEditing] = useState<Contact | null>(null);
   const [deleting, setDeleting] = useState<Contact | null>(null);
   const [editName, setEditName] = useState("");
@@ -187,51 +177,6 @@ export default function ContactsPage() {
       alert(err instanceof Error ? err.message : "Unable to add contact");
     } finally {
       setSaving(false);
-    }
-  }
-
-  function openConsent(contact: Contact) {
-    const now = new Date();
-    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-
-    setConsentTarget(contact);
-    setConsentSource("");
-    setConsentDate(local.toISOString().slice(0, 16));
-    setConsentConfirmed(false);
-    setConsentError("");
-  }
-
-  async function saveConsent() {
-    if (!consentTarget || !consentConfirmed) return;
-
-    setConsentSaving(true);
-    setConsentError("");
-
-    try {
-      const date = new Date(consentDate);
-
-      if (
-        consentSource.trim().length < 2 ||
-        Number.isNaN(date.getTime()) ||
-        date > new Date()
-      ) {
-        throw new Error("Enter a valid consent source and date");
-      }
-
-      await contactApi.update(consentTarget._id, {
-        optedIn: true,
-        optInSource: consentSource.trim(),
-        optedInAt: date.toISOString(),
-      });
-
-      setConsentTarget(null);
-      setRefresh(v => v + 1);
-    } catch (err) {
-      setConsentError(
-        err instanceof Error ? err.message : "Consent update failed"
-      );
-    } finally {
-      setConsentSaving(false);
     }
   }
 
@@ -382,69 +327,6 @@ export default function ContactsPage() {
 
           <button
             type="button"
-            disabled={bulkOptInBusy}
-            title={
-              "Update eligible contacts with existing consent records"
-            }
-            onClick={async () => {
-              const org = organizations.find(
-                o => o._id === organizationId
-              );
-
-              setBulkOptInBusy(true);
-              setBulkOptInResult("");
-
-              try {
-                const response = await fetch(
-                  "/api/proxy/contacts/bulk-opt-in",
-                  {
-                    method: "POST",
-                    credentials: "include",
-                    headers: {
-                      "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                      organizationId,
-                      confirm: true,
-                    }),
-                  }
-                );
-
-                const result = await response.json();
-
-                if (!response.ok || !result.success) {
-                  throw new Error(
-                    result.message || "Bulk opt-in failed"
-                  );
-                }
-
-                setBulkOptInResult(
-                  `Updated: ${result.updated ?? 0} | ` +
-                  `Suppressed excluded: ${
-                    result.excludedSuppressed ?? 0
-                  }`
-                );
-
-                setRefresh(v => v + 1);
-              } catch (err) {
-                setBulkOptInResult(
-                  err instanceof Error
-                    ? err.message
-                    : "Bulk opt-in failed"
-                );
-              } finally {
-                setBulkOptInBusy(false);
-              }
-            }}
-            className="rounded-lg border border-green-600 px-4 py-2 text-sm font-medium text-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {bulkOptInBusy
-              ? "Updating..."
-              : "Mark Verified Pending as Opted In"}
-          </button>
-
-          <button
-            type="button"
             onClick={() => {
               setImportOrganization(organizationId);
               setImportSearch(
@@ -473,13 +355,8 @@ export default function ContactsPage() {
           </button>
         </div>
         <p className="mt-1 text-sm text-gray-500">
-          Manage organization contacts and WhatsApp consent.
+          Manage organization contacts.
         </p>
-        {bulkOptInResult && (
-          <p role="status" className="mt-2 text-sm text-gray-700">
-            {bulkOptInResult}
-          </p>
-        )}
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -576,7 +453,6 @@ export default function ContactsPage() {
                 <th className="px-4 py-3">City</th>
                 <th className="px-4 py-3">State</th>
                 <th className="px-4 py-3">Organization</th>
-                <th className="px-4 py-3">Consent</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Actions</th>
               </tr>
@@ -598,29 +474,6 @@ export default function ContactsPage() {
                     {organizations.find(
   org => org._id === contact.organization
 )?.name || contact.organization}
-                  </td>
-                  <td className="px-4 py-3">
-                    {contact.consentStatus === "opted_out" ? (
-                      <span className="font-medium text-red-600">
-                        Opted Out
-                      </span>
-                    ) : contact.optedIn ? (
-                      <span className="font-medium text-green-700">
-                        Opted In
-                      </span>
-                    ) : contact.isActive ? (
-                      <button
-                        type="button"
-                        className="text-amber-700 underline hover:text-amber-900"
-                        onClick={() => openConsent(contact)}
-                      >
-                        Pending Consent
-                      </button>
-                    ) : (
-                      <span className="text-gray-500">
-                        Pending Consent
-                      </span>
-                    )}
                   </td>
                   <td className="px-4 py-3">
                     {contact.isActive ? "Active" : "Inactive"}
@@ -655,7 +508,7 @@ export default function ContactsPage() {
               ))}
               {!loading && contacts.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-gray-500">
+                  <td colSpan={9} className="px-4 py-10 text-center text-gray-500">
                     No contacts found.
                   </td>
                 </tr>
@@ -702,86 +555,6 @@ export default function ContactsPage() {
           </div>
         </div>
       </div>
-      {consentTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-xl">
-            <h2 className="text-lg font-semibold">
-              Confirm WhatsApp Consent
-            </h2>
-
-            <p className="text-sm text-gray-600">
-              {consentTarget.name || consentTarget.phoneNumber}
-            </p>
-
-            <label className="block text-sm">
-              Consent Source
-              <select
-                className="mt-1 w-full rounded border p-2"
-                value={consentSource}
-                onChange={e => setConsentSource(e.target.value)}
-              >
-                <option value="">Select Consent Source</option>
-                <option value="Website Signup">Website Signup</option>
-                <option value="WhatsApp Chat">WhatsApp Chat</option>
-                <option value="Customer Registration Form">Customer Registration Form</option>
-                <option value="Checkout Opt-in">Checkout Opt-in</option>
-                <option value="In-store Consent">In-store Consent</option>
-                <option value="Other">Other</option>
-              </select>
-            </label>
-
-            <label className="block text-sm">
-              Consent Date & Time
-              <input
-                type="datetime-local"
-                className="mt-1 w-full rounded border p-2"
-                value={consentDate}
-                onChange={e => setConsentDate(e.target.value)}
-              />
-            </label>
-
-            <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={consentConfirmed}
-                onChange={e => setConsentConfirmed(e.target.checked)}
-              />
-              I confirm this customer has actually agreed to receive
-              WhatsApp messages.
-            </label>
-
-            {consentError && (
-              <p className="text-sm text-red-600">{consentError}</p>
-            )}
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={consentSaving}
-                onClick={() => setConsentTarget(null)}
-                className="rounded border px-4 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={
-                  consentSaving ||
-                  !consentConfirmed ||
-                  consentSource.trim().length < 2 ||
-                  !consentDate
-                }
-                onClick={() => void saveConsent()}
-                className="rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50"
-              >
-                {consentSaving ? "Saving..." : "Save Opt-in"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {importing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
@@ -849,7 +622,7 @@ export default function ContactsPage() {
             <p className="mb-3 text-xs text-gray-500">
               Required: phoneNumber. Optional: name, email, gender, city, state.
               Use international phone numbers without +.
-              Imported contacts default to no marketing consent.
+              Adding a contact does not establish messaging permission.
             </p>
 
             {importResult && (
@@ -989,7 +762,7 @@ export default function ContactsPage() {
 
 
             <p className="mb-5 text-xs text-gray-500">
-              Contact will be created without WhatsApp marketing consent.
+              New contacts must pass messaging eligibility checks before delivery.
             </p>
 
             <div className="flex justify-end gap-2">
