@@ -1,3 +1,4 @@
+import { synchronizeCampaignConsent } from "./campaignConsentSyncService";
 import { checkContactEligibility } from "./contactEligibilityService";
 import mongoose from "mongoose";
 import Campaign from "../models/Campaign";
@@ -177,6 +178,14 @@ export async function processQrCampaignLive(runId: string): Promise<void> {
     if (session.session.status !== "connected") return;
 
     const now = new Date();
+
+    // CAMPAIGN CONSENT SYNCHRONIZATION
+    await synchronizeCampaignConsent(
+      String(run.organization),
+      String(campaign._id),
+      String(recipient.recipient),
+      recipient.phoneNumber,
+    );
 
     const [consent, masterConsent, suppressed] = await Promise.all([
       CampaignRecipient.exists({
