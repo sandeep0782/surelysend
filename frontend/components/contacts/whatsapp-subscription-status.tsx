@@ -29,9 +29,11 @@ export function isWhatsAppUnsubscribed(contact: Contact) {
 export function hasUsableWhatsAppPermission(contact: Contact) {
   if (!contact.isActive || isWhatsAppUnsubscribed(contact) ||
       !contact.optedIn || !contact.optInSource?.trim()) return false;
-  const date = contact.optInSource === "admin_verified_existing_consent"
-    ? contact.consentApprovedAt
-    : contact.optedInAt;
+  // A legacy administrative approval is not the original permission evidence.
+  if (contact.optInSource.trim() === "admin_verified_existing_consent") {
+    return false;
+  }
+  const date = contact.optedInAt;
   if (!date) return false;
   const timestamp = new Date(date).getTime();
   return Number.isFinite(timestamp) && timestamp <= Date.now();

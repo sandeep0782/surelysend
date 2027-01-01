@@ -192,7 +192,7 @@ function PermissionStatus({ value, suppressed = false }: {
 
   return value ? (
     <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
-      Permission recorded
+      Permission flag recorded
     </span>
   ) : (
     <span className="text-xs text-muted-foreground">Not recorded</span>
