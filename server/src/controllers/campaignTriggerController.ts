@@ -11,6 +11,66 @@ import WhatsAppSuppression from "../models/WhatsAppSuppression";
 import { getRequiredOrganizationQrSettings } from "../services/organizationQrSettingsService";
 import { getAuthorizedQrTestPhone } from "../services/qrAuthorizedTestService";
 
+export async function getAdminCloudCampaignExecutionPreview(
+  req: Request,
+  res: Response,
+) {
+  if (req.authUser?.role !== "super-admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Campaign execution permission required",
+    });
+  }
+
+  const id = String(req.params.id);
+
+  if (!Types.ObjectId.isValid(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid campaign ID",
+    });
+  }
+
+  try {
+    const campaign = await Campaign.findOne({
+      _id: id,
+      senderType: { $in: ["cloud-api", null] },
+    }).lean();
+
+    if (!campaign) {
+      return res.status(404).json({
+        success: false,
+        message: "Cloud campaign not found",
+      });
+    }
+
+    const account = campaign.whatsAppAccount
+      ? await WhatsAppAccount.exists({
+          _id: campaign.whatsAppAccount,
+          organization: campaign.organization,
+          isActive: true,
+          status: "connected",
+        })
+      : null;
+
+    return res.json({
+      success: true,
+      preview: {
+        mode: process.env.CAMPAIGN_DRY_RUN === "false"
+          ? "live"
+          : "dry_run",
+        canStart: Boolean(account) &&
+          ["draft", "completed", "failed"].includes(campaign.status),
+      },
+    });
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to check campaign execution mode",
+    });
+  }
+}
+
 export async function triggerCampaign(req: Request, res: Response) {
   const campaignId = String(req.params.id);
   const authUser = req.authUser;

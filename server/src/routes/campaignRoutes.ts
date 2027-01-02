@@ -24,7 +24,10 @@ import {
 
 import multer from "multer";
 import { importCampaignRecipients } from "../controllers/campaignImportController";
-import { triggerCampaign } from "../controllers/campaignTriggerController";
+import {
+  triggerCampaign,
+  getAdminCloudCampaignExecutionPreview,
+} from "../controllers/campaignTriggerController";
 import { controlQrCampaign } from "../controllers/qrCampaignControlController";
 import {
   addCampaignFromContacts,
@@ -55,6 +58,11 @@ router.post("/:id/recipients/from-contacts", addCampaignFromContacts);
 router.post(
   "/:id/recipients/audience-selection",
   addCampaignAudienceSelection
+);
+
+router.get(
+  "/:id/execution-preview",
+  getAdminCloudCampaignExecutionPreview,
 );
 
 router.post("/:id/trigger", triggerCampaign);

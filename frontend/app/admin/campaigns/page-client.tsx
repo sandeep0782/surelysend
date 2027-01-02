@@ -293,22 +293,32 @@ export default function CampaignsPage({
   async function handleTrigger(campaign: Campaign) {
     if (triggeringId) return;
 
-    const expectedMode = campaign.senderType === "qr-session"
-      ? undefined
-      : "dry_run" as const;
-
-    const confirmed = window.confirm(
-      expectedMode === "dry_run"
-        ? `DRY RUN: Simulate "${campaign.name || campaign.title}" without sending real messages?`
-        : `Create a new run for "${campaign.name || campaign.title}"?`
-    );
-
-    if (!confirmed) return;
-
     setTriggeringId(campaign._id);
     setError("");
 
     try {
+      let expectedMode: "live" | "dry_run" | undefined;
+
+      if (campaign.senderType !== "qr-session") {
+        const result = await campaignApi.executionPreview(campaign._id);
+
+        if (!result.preview.canStart) {
+          throw new Error("Campaign or sender account is unavailable.");
+        }
+
+        expectedMode = result.preview.mode;
+      }
+
+      const confirmed = window.confirm(
+        expectedMode === "live"
+          ? `LIVE CAMPAIGN: Send real WhatsApp messages to eligible recipients of "${campaign.name || campaign.title}"?`
+          : expectedMode === "dry_run"
+            ? `DRY RUN: Simulate "${campaign.name || campaign.title}" without sending real messages?`
+            : `Create a new run for "${campaign.name || campaign.title}"?`
+      );
+
+      if (!confirmed) return;
+
       const response = await campaignApi.trigger(campaign._id, expectedMode);
 
       setResults((previous) => ({

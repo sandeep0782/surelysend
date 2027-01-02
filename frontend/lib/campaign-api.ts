@@ -133,6 +133,37 @@ export const campaignApi = {
     return result as { success: boolean; status: string };
   },
 
+  async executionPreview(campaignId: string) {
+    const response = await fetch(
+      `${API_URL}/campaigns/${encodeURIComponent(campaignId)}/execution-preview`,
+      {
+        credentials: "include",
+        cache: "no-store",
+      },
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Unable to check execution mode");
+    }
+
+    if (
+      result.preview?.mode !== "live" &&
+      result.preview?.mode !== "dry_run"
+    ) {
+      throw new Error("Invalid campaign execution mode");
+    }
+
+    return result as {
+      success: boolean;
+      preview: {
+        mode: "live" | "dry_run";
+        canStart: boolean;
+      };
+    };
+  },
+
   async trigger(
     campaignId: string,
     expectedMode?: "live" | "dry_run"
