@@ -122,9 +122,6 @@ export async function exportContacts(req: Request, res: Response) {
             organizationNames.get(String(contact.organization)) || ""
           ),
           organization: String(contact.organization),
-          optedIn: contact.optedIn,
-          optInSource: safe(contact.optInSource),
-          optedInAt: contact.optedInAt?.toISOString() ?? "",
           isActive: contact.isActive,
           createdAt: contact.createdAt?.toISOString() ?? "",
         }).commit();
@@ -144,7 +141,7 @@ export async function exportContacts(req: Request, res: Response) {
 
     res.write(
       "\uFEFF" +
-      "name,phoneNumber,email,gender,city,state,organizationName,organizationId,optedIn,optInSource,optedInAt,isActive,createdAt\r\n",
+      "name,phoneNumber,email,gender,city,state,organizationName,organizationId,isActive,createdAt\r\n",
     );
 
     const cursor = Contact.find(filter)
@@ -162,9 +159,6 @@ export async function exportContacts(req: Request, res: Response) {
         contact.state ?? "",
         organizationNames.get(String(contact.organization)) || "",
         contact.organization,
-        contact.optedIn,
-        contact.optInSource,
-        contact.optedInAt?.toISOString() ?? "",
         contact.isActive,
         contact.createdAt?.toISOString() ?? "",
       ];

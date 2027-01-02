@@ -73,17 +73,8 @@ export async function addCampaignFromContacts(req: Request, res: Response) {
       // SUBSCRIPTION ELIGIBILITY FILTER
       subscriptionEnabled: { $ne: false },
       optedOutAt: null,
-      $or: [
-          {
-            optedInAt: { $type: "date", $lte: new Date() },
-          },
-          {
-            optInSource: "admin_verified_existing_consent",
-            consentApprovedAt: { $type: "date", $lte: new Date() },
-            consentStatus: "opted_in",
-          },
-        ],
-        consentStatus: { $ne: "opted_out" },
+      optedInAt: { $type: "date", $lte: new Date() },
+        consentStatus: "opted_in",
       optInSource: { $exists: true, $nin: ["", null] },
     }).lean();
 
@@ -280,7 +271,7 @@ export async function addCampaignAudienceSelection(
               optedIn: true,
               subscriptionEnabled: { $ne: false },
               optedOutAt: null,
-              consentStatus: { $ne: "opted_out" },
+              consentStatus: "opted_in",
               phoneNumber: /^[1-9]\d{7,14}$/,
 
               optInSource: {
@@ -288,22 +279,7 @@ export async function addCampaignAudienceSelection(
                 $nin: ["", null],
               },
 
-              $or: [
-                {
-                  optedInAt: {
-                    $type: "date",
-                    $lte: new Date(),
-                  },
-                },
-                {
-                  optInSource: "admin_verified_existing_consent",
-                  consentApprovedAt: {
-                    $type: "date",
-                    $lte: new Date(),
-                  },
-                  consentStatus: "opted_in",
-                },
-              ],
+              optedInAt: { $type: "date", $lte: new Date() },
             },
           },
           {

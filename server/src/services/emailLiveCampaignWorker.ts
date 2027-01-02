@@ -4,7 +4,9 @@ import { instrumentEmail } from "./emailTrackingService.js";
 import mongoose, { Types, type ClientSession } from "mongoose";
 import { randomUUID } from "node:crypto";
 
-import Contact from "../models/Contact.js";
+import {
+  isEmailRecipientEligible as eligible,
+} from "./emailRecipientEligibilityService.js";
 import { Organization } from "../models/Organization.js";
 import {
   renderEmailMessage,
@@ -15,8 +17,6 @@ import {
   EmailCampaign,
   EmailCampaignRun,
   EmailCampaignRunRecipient,
-  EmailAudienceContact,
-  EmailSuppression,
 } from "../models/EmailCampaignModels.js";
 
 import {
@@ -46,34 +46,6 @@ const counters: Record<ResultStatus, string> = {
   uncertain: "uncertainCount",
   cancelled: "cancelledCount",
 };
-
-async function eligible(row: any, session?: ClientSession) {
-  if (Boolean(row.contact) === Boolean(row.audienceContact)) return false;
-
-  if (await EmailSuppression.exists({
-    organization: row.organization,
-    email: row.email,
-  }).session(session ?? null)) return false;
-
-  if (row.contact) {
-    return Boolean(await Contact.exists({
-      _id: row.contact,
-      organization: row.organization,
-      email: row.email,
-      isActive: true,
-      emailOptedIn: true,
-      consentStatus: { $ne: "opted_out" },
-    }).session(session ?? null));
-  }
-
-  return Boolean(await EmailAudienceContact.exists({
-    _id: row.audienceContact,
-    organization: row.organization,
-    email: row.email,
-    isActive: true,
-    emailOptedIn: true,
-  }).session(session ?? null));
-}
 
 async function releaseLease(
   organization: unknown,
@@ -126,7 +98,7 @@ async function pauseRun(
   }
 }
 
-async function finalizeIfFinished(
+export async function finalizeIfFinished(
   runId: unknown,
   organization: unknown,
   session: ClientSession
@@ -139,6 +111,15 @@ async function finalizeIfFinished(
   }).session(session).lean();
 
   if (!run) return;
+
+  if ((run.uncertainCount || 0) > 0) {
+    await pauseRun(
+      run,
+      "Uncertain SMTP submission requires manual review.",
+      session
+    );
+    return;
+  }
 
   const remaining = await EmailCampaignRunRecipient.countDocuments({
     organization,
@@ -317,12 +298,12 @@ async function claim(runId: unknown, organization: Types.ObjectId) {
     const daily = await EmailCampaignRunRecipient.countDocuments({
       organization,
       sendAttemptAt: { $gte: dailyWindow },
-    }).session(session) + await EmailConversationMessage.countDocuments({ organization, direction: "outgoing", createdAt: { $gte: dailyWindow } }).session(session);
+ }).session(session) + await EmailConversationMessage.countDocuments({ organization, direction: "outgoing", createdAt: { $gte: dailyWindow } }).session(session);
 
     const hourly = await EmailCampaignRunRecipient.countDocuments({
       organization,
       sendAttemptAt: { $gte: hourlyWindow },
-    }).session(session) + await EmailConversationMessage.countDocuments({ organization, direction: "outgoing", createdAt: { $gte: hourlyWindow } }).session(session);
+ }).session(session) + await EmailConversationMessage.countDocuments({ organization, direction: "outgoing", createdAt: { $gte: hourlyWindow } }).session(session);
 
     const campaignDaily = await EmailCampaignRunRecipient.countDocuments({
       organization,
@@ -553,6 +534,54 @@ async function deliver(runId: unknown, organization: Types.ObjectId) {
       : rendered.html + htmlFooter;
 
     const trackedHtml = await instrumentEmail(html, recipient, unsubscribeUrl);
+
+    const currentClaim = await EmailCampaignRunRecipient.exists({
+      _id: recipient._id,
+      organization,
+      run: run._id,
+      status: "processing",
+      claimToken: token,
+    });
+
+    const currentLease = await OrganizationEmailSettings.exists({
+      _id: configuration.settings._id,
+      organization,
+      revision: run.settingsRevision,
+      mailLeaseToken: token,
+      mailLeaseUntil: { $gt: new Date() },
+      liveSendingEnabled: true,
+      connectionStatus: "verified",
+    });
+
+    const currentRun = await EmailCampaignRun.exists({
+      _id: run._id,
+      organization,
+      mode: "live",
+      status: "running",
+    });
+
+    const currentCampaign = await EmailCampaign.exists({
+      _id: run.campaign,
+      organization,
+      executionMode: "live",
+      status: "running",
+    });
+
+    if (
+      !currentClaim ||
+      !currentLease ||
+      !currentRun ||
+      !currentCampaign ||
+      !globalEmailLiveAvailable() ||
+      !await eligible(recipient)
+    ) {
+      await recordResult(
+        run, recipient, token, "skipped",
+        "Authorization or recipient permission withdrawn."
+      );
+      return;
+    }
+
     submitted = true;
 
     const result = await transport.sendMail({

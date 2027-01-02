@@ -30,7 +30,7 @@ export function recordedPermissionFilter(now = new Date()): Record<string, any> 
     optedIn: true,
     optInSource: {
       $type: "string",
-      $regex: /\\S/,
+      $regex: /\S/,
       $nin: ["", "admin_verified_existing_consent"],
     },
     optedInAt: {
@@ -47,7 +47,7 @@ export function activeContactPermissionFilter(
     ...recordedPermissionFilter(now),
     isActive: true,
     subscriptionEnabled: { $ne: false },
-    consentStatus: { $ne: "opted_out" },
+    consentStatus: "opted_in",
     optedOutAt: null,
   };
 }

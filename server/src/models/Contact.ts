@@ -13,6 +13,10 @@ export interface IContact extends Document {
   email?: string;
   emailOptedIn: boolean;
 
+  voiceConsentStatus: "pending" | "opted_in" | "opted_out";
+  voiceConsentSource: string;
+  voiceConsentAt: Date | null;
+
   gender: string;
   city: string;
   state: string;
@@ -22,11 +26,13 @@ export interface IContact extends Document {
   optedOutAt: Date | null;
   optOutReason: string;
   optOutSource: string;
+  consentStatus: string;
+
   optedIn: boolean;
   optInSource: string;
   optedInAt: Date | null;
   consentApprovedAt: Date | null;
-  consentStatus: string;
+
 
   isActive: boolean;
 
@@ -79,6 +85,24 @@ const ContactSchema = new Schema<IContact>(
     emailOptedIn: {
       type: Boolean,
       default: false,
+    },
+
+    voiceConsentStatus: {
+      type: String,
+      enum: ["pending", "opted_in", "opted_out"],
+      default: "pending",
+    },
+
+    voiceConsentSource: {
+      type: String,
+      trim: true,
+      maxlength: 250,
+      default: "",
+    },
+
+    voiceConsentAt: {
+      type: Date,
+      default: null,
     },
 
 
@@ -147,10 +171,12 @@ const ContactSchema = new Schema<IContact>(
       type: Date,
       default: null,
     },
+
     consentApprovedAt: {
       type: Date,
       default: null,
     },
+
     consentStatus: {
       type: String,
       enum: ["pending", "opted_in", "opted_out"],
@@ -197,13 +223,6 @@ ContactSchema.index({
   isActive: 1,
   createdAt: -1,
 });
-
-ContactSchema.index({
-  organization: 1,
-  optedIn: 1,
-  isActive: 1,
-});
-
 
 // CENTRAL CONTACT SUBSCRIPTION INITIALIZATION
 ContactSchema.pre("validate", function () {

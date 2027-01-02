@@ -65,6 +65,68 @@ interface WebhookPayload {
   }>;
 }
 
+
+function isWebhookRecord(
+  value: unknown
+): value is Record<string, unknown> {
+  return Boolean(value) &&
+    typeof value === "object" &&
+    !Array.isArray(value);
+}
+
+function validWebhookPayload(
+  payload: unknown
+): payload is WebhookPayload & {
+  entry: NonNullable<WebhookPayload["entry"]>;
+} {
+  if (
+    !isWebhookRecord(payload) ||
+    payload.object !== "whatsapp_business_account" ||
+    !Array.isArray(payload.entry)
+  ) return false;
+
+  for (const entry of payload.entry) {
+    if (!isWebhookRecord(entry)) return false;
+
+    if (entry.changes === undefined) continue;
+    if (!Array.isArray(entry.changes)) return false;
+
+    for (const change of entry.changes) {
+      if (!isWebhookRecord(change)) return false;
+      if (change.field !== "messages") continue;
+      if (!isWebhookRecord(change.value)) return false;
+
+      for (const kind of ["messages", "statuses"]) {
+        const items = change.value[kind];
+
+        if (items === undefined) continue;
+        if (!Array.isArray(items)) return false;
+
+        for (const item of items) {
+          if (!isWebhookRecord(item)) return false;
+
+          for (const field of ["id", "from", "status", "type"]) {
+            if (
+              item[field] !== undefined &&
+              typeof item[field] !== "string"
+            ) return false;
+          }
+
+          if (
+            item.errors !== undefined &&
+            (
+              !Array.isArray(item.errors) ||
+              !item.errors.every(isWebhookRecord)
+            )
+          ) return false;
+        }
+      }
+    }
+  }
+
+  return true;
+}
+
 const STOP_KEYWORDS = new Set(["STOP", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"]);
 
 function verifySignature(
@@ -184,18 +246,43 @@ export async function verifyMetaAppWebhook(
   }
 }
 
-async function processStoredEvent(eventId: string): Promise<boolean> {
-  // Claim only pending/failed events.
-  // Existing "processing" events require separate
-  // stale-lock recovery, not concurrent execution.
+const WEBHOOK_LOCK_TIMEOUT_MS = 5 * 60 * 1000;
+const WEBHOOK_LOCK_RENEWAL_MS = 30000;
+const WEBHOOK_MAX_ATTEMPTS = 10;
+
+export async function processStoredEvent(eventId: string): Promise<boolean> {
+  // Atomically claim pending, failed or expired events.
   const event = await WhatsAppWebhookEvent.findOneAndUpdate(
     {
       _id: eventId,
       processed: false,
-      $or: [
-        { processingStatus: "pending" },
-        { processingStatus: "failed" },
-        { processingStatus: { $exists: false } },
+      $and: [
+        {
+          $or: [
+            { processingAttempts: { $lt: WEBHOOK_MAX_ATTEMPTS } },
+            { processingAttempts: { $exists: false } },
+          ],
+        },
+        {
+          $or: [
+            { processingStatus: "pending" },
+            { processingStatus: "failed" },
+            { processingStatus: { $exists: false } },
+            {
+              processingStatus: "processing",
+              processingLockedAt: {
+                $lte: new Date(Date.now() - WEBHOOK_LOCK_TIMEOUT_MS),
+              },
+            },
+            {
+              processingStatus: "processing",
+              processingLockedAt: null,
+              updatedAt: {
+                $lte: new Date(Date.now() - WEBHOOK_LOCK_TIMEOUT_MS),
+              },
+            },
+          ],
+        },
       ],
     },
     {
@@ -215,7 +302,63 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
     return false;
   }
 
+  const ownership = {
+    _id: event._id,
+    processingStatus: "processing" as const,
+    processingAttempts: event.processingAttempts,
+    processed: false,
+  };
+
+  let lockLost = false;
+  let renewing = false;
+
+  const heartbeat = setInterval(() => {
+    if (renewing || lockLost) return;
+
+    renewing = true;
+
+    void WhatsAppWebhookEvent.updateOne(
+      ownership,
+      { $set: { processingLockedAt: new Date() } },
+    ).then(result => {
+      if (result.matchedCount === 0) {
+        lockLost = true;
+      }
+    }).catch(() => {
+      console.warn("[WEBHOOK LOCK] Renewal failed", {
+        eventId: String(event._id),
+      });
+    }).finally(() => {
+      renewing = false;
+    });
+  }, WEBHOOK_LOCK_RENEWAL_MS);
+
+  heartbeat.unref();
+
   try {
+    if (
+      event.eventType === "message" ||
+      event.eventType === "status"
+    ) {
+      if (
+        !event.organization ||
+        !event.whatsAppAccount ||
+        !await Organization.exists({
+          _id: event.organization,
+        }) ||
+        !await WhatsAppAccount.exists({
+          _id: event.whatsAppAccount,
+          organization: event.organization,
+          wabaId: event.wabaId,
+          ...(event.phoneNumberId
+            ? { phoneNumberId: event.phoneNumberId }
+            : {}),
+        })
+      ) {
+        throw new Error("WEBHOOK_ACCOUNT_SCOPE_INVALID");
+      }
+    }
+
     if (event.eventType === "message") {
       const message = event.payload as WebhookMessage;
 
@@ -384,11 +527,12 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
       }
     }
 
-    await WhatsAppWebhookEvent.updateOne(
-      {
-        _id: event._id,
-        processingStatus: "processing",
-      },
+    if (lockLost) {
+      throw new Error("WEBHOOK_PROCESSING_LOCK_LOST");
+    }
+
+    const completion = await WhatsAppWebhookEvent.updateOne(
+      ownership,
       {
         $set: {
           processed: true,
@@ -400,18 +544,40 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
       },
     );
 
-    return true;
+    return completion.matchedCount === 1;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 
+    const historicalEvent =
+      Date.now() - new Date(event.createdAt).getTime() >=
+      24 * 60 * 60 * 1000;
+
+    let failureStatus: "failed" | "unmatched" | "blocked" =
+      message === "WEBHOOK_ACCOUNT_SCOPE_INVALID"
+        ? "blocked"
+        : "failed";
+
+    if (
+      historicalEvent &&
+      event.eventType === "status" &&
+      message.startsWith("WhatsApp message not found for Meta ID:")
+    ) {
+      failureStatus = "unmatched";
+    }
+
+    if (
+      historicalEvent &&
+      event.eventType === "message" &&
+      message === "Organization not found."
+    ) {
+      failureStatus = "blocked";
+    }
+
     await WhatsAppWebhookEvent.updateOne(
-      {
-        _id: event._id,
-        processingStatus: "processing",
-      },
+      ownership,
       {
         $set: {
-          processingStatus: "failed",
+          processingStatus: failureStatus,
           processingLockedAt: null,
           processingError: message,
         },
@@ -424,6 +590,8 @@ async function processStoredEvent(eventId: string): Promise<boolean> {
     });
 
     throw error;
+  } finally {
+    clearInterval(heartbeat);
   }
 }
 
@@ -524,7 +692,7 @@ export async function receiveWhatsAppWebhook(
     return;
   }
 
-  let payload: WebhookPayload;
+  let payload: unknown;
 
   try {
     payload = JSON.parse(rawBody.toString("utf8"));
@@ -536,10 +704,7 @@ export async function receiveWhatsAppWebhook(
     return;
   }
 
-  if (
-    payload.object !== "whatsapp_business_account" ||
-    !Array.isArray(payload.entry)
-  ) {
+  if (!validWebhookPayload(payload)) {
     res.status(400).json({
       success: false,
       message: "Invalid WhatsApp webhook payload",

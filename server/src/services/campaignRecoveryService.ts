@@ -7,6 +7,7 @@ export interface CampaignRecoveryReport {
   status: string;
   pending: number;
   sending: number;
+  sendUnknown: number;
   sent: number;
   delivered: number;
   read: number;
@@ -62,13 +63,16 @@ export async function inspectCampaignRunRecovery(
     status: run.status,
     pending: counts.pending || 0,
     sending: counts.sending || 0,
+    sendUnknown: counts.send_unknown || 0,
     sent: counts.sent || 0,
     delivered: counts.delivered || 0,
     read: counts.read || 0,
     failed: counts.failed || 0,
     skipped: counts.skipped || 0,
     requiresReconciliation:
-      (counts.sending || 0) > 0 || run.status === "running",
+      (counts.sending || 0) > 0 ||
+      (counts.send_unknown || 0) > 0 ||
+      run.status === "running",
   };
 }
 
@@ -85,10 +89,10 @@ export async function canSafelyResumeCampaignRun(runId: string): Promise<{
     };
   }
 
-  if (report.requiresReconciliation && report.sending > 0) {
+  if (report.sending > 0 || report.sendUnknown > 0) {
     return {
       canResume: false,
-      reason: `${report.sending} recipients have uncertain sending outcomes.`,
+      reason: `${report.sending + report.sendUnknown} recipients have uncertain sending outcomes.`,
     };
   }
 

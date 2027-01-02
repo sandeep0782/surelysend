@@ -100,7 +100,7 @@ async function main() {
     Array.from({ length: 3 }, (_, i) => ({
       organization,
       name: "Test Contact " + i,
-      phoneNumber: "91900000000" + i,
+ phoneNumber: "91900000000" + i,
       isActive: true,
     }))
   );

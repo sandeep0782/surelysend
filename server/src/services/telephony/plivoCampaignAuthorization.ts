@@ -1,3 +1,4 @@
+import { Organization } from "../../models/Organization.js";
 import { VoiceSuppression } from "../../models/VoiceSuppression.js";
 import VoiceCampaign from "../../models/VoiceCampaign.js";
 import VoiceCampaignRun from "../../models/VoiceCampaignRun.js";
@@ -41,16 +42,28 @@ async function validatePlivoCampaignContact(
     }
   }
 
+  if (!await Organization.exists({
+    _id: input.organizationId,
+    status: "active",
+  }).session(input.session ?? null)) {
+    throw new Error("Organization is inactive or unavailable.");
+  }
+
   const contact = await Contact.findOne({
     _id: input.contactId,
     organization: input.organizationId,
     phoneNumber: destination.slice(1),
     isActive: true,
-    optedIn: true,
     consentStatus: { $ne: "opted_out" },
+    voiceConsentStatus: "opted_in",
+    voiceConsentSource: { $type: "string", $regex: /\S/ },
+    voiceConsentAt: {
+      $type: "date",
+      $lte: new Date(),
+    },
   })
     .session(input.session ?? null)
-    .select("_id organization phoneNumber")
+ .select("_id organization phoneNumber")
     .lean();
 
   if (!contact) {
@@ -139,6 +152,7 @@ export async function canSpeakOnPlivoCampaignCall(input: {
         campaign: input.campaignId,
         run: input.runId,
         contact: input.contactId,
+        phoneNumber: input.toNumber.replace(/^\+/, ""),
         mode: "telephone_live",
         status: "processing",
       }),
@@ -180,11 +194,16 @@ export async function validatePlivoCampaignContacts(input: {
     _id: { $in: ids },
     organization: input.organizationId,
     isActive: true,
-    optedIn: true,
     consentStatus: { $ne: "opted_out" },
+    voiceConsentStatus: "opted_in",
+    voiceConsentSource: { $type: "string", $regex: /\S/ },
+    voiceConsentAt: {
+      $type: "date",
+      $lte: new Date(),
+    },
   })
     .session(input.session ?? null)
-    .select("_id phoneNumber")
+ .select("_id phoneNumber")
     .lean();
 
   if (await VoiceSuppression.exists({

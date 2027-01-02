@@ -8,6 +8,18 @@ import { GoogleGenAI, Modality } from "@google/genai";
 import WebSocket, { WebSocketServer } from "ws";
 
 import VoiceCall from "../../models/VoiceCall.js";
+
+import {
+  recoverCommunicationPreferences,
+} from "../communicationPreferenceRecoveryWorker.js";
+
+import {
+  enqueueCommunicationPreference,
+} from "../communicationPreferenceQueueService.js";
+
+import {
+  detectCommunicationOptOut,
+} from "../communicationOptOutDetectionService.js";
 import VoiceConversation from "../../models/VoiceConversation.js";
 import { processVoiceConversation } from "../voiceConversationProcessor.js";
 import { VoiceAgent } from "../../models/VoiceAgent.js";
@@ -163,6 +175,9 @@ export function attachPlivoGeminiBridge(server: Server) {
 
     let conversationId = "";
     let organizationId = "";
+    let customerPhoneNumber = "";
+    let customerTurn = 0;
+    let preferenceQueue: Promise<void> = Promise.resolve();
     let userText = "";
     let assistantText = "";
 
@@ -172,7 +187,53 @@ export function attachPlivoGeminiBridge(server: Server) {
       timestamp: Date;
     }[] = [];
 
-    function flush() {
+    function processCustomerPreference(reply: string) {
+      if (!organizationId || !customerPhoneNumber || !reply.trim()) {
+        return;
+      }
+
+      const decision = detectCommunicationOptOut(reply, "voice");
+
+      if (decision.action === "none") return;
+
+      const messageId = `voice:${callId}:${++customerTurn}`;
+
+      preferenceQueue = preferenceQueue.then(async () => {
+        try {
+          const preference = {
+            organizationId,
+            channel: "voice" as const,
+            address: customerPhoneNumber,
+            messageId,
+            reply,
+          };
+
+          const queued =
+            await enqueueCommunicationPreference(preference);
+
+          if (queued.queued && queued.jobId) {
+            await recoverCommunicationPreferences(
+              queued.jobId
+            );
+          }
+
+          console.log("[VOICE PREFERENCE]", {
+            callId,
+            queued: queued.queued,
+          });
+        } catch {
+          console.error("[VOICE PREFERENCE] Processing failed.", {
+            callId,
+            messageId,
+          });
+        }
+      });
+    }
+
+    function flush(completedCustomerTurn = false) {
+      if (completedCustomerTurn && userText.trim()) {
+        processCustomerPreference(userText.trim());
+      }
       if (userText.trim()) {
         messages.push({
           role: "user",
@@ -229,6 +290,8 @@ export function attachPlivoGeminiBridge(server: Server) {
       try {
         ws.close();
       } catch {}
+
+      await preferenceQueue;
 
       if (conversationId) {
         try {
@@ -337,6 +400,10 @@ export function attachPlivoGeminiBridge(server: Server) {
 
           conversationId = String(call.conversation || "");
           organizationId = String(call.organization);
+
+          customerPhoneNumber = String(
+            call.toNumber || ""
+          ).replace(/^\+/, "");
 
           const ai = new GoogleGenAI({
             apiKey: process.env.GEMINI_API_KEY!,
@@ -467,8 +534,10 @@ export function attachPlivoGeminiBridge(server: Server) {
                     }
                   }
 
-                  if (content.turnComplete || content.interrupted) {
-                    flush();
+                  if (content.turnComplete) {
+                    flush(true);
+                  } else if (content.interrupted) {
+                    flush(false);
                   }
                 } catch {
                   void cleanup();

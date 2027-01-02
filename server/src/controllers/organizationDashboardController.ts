@@ -76,7 +76,7 @@ export async function getOrganizationDashboard(req: Request, res: Response) {
           },
         ]),
         Campaign.find({ organization })
-          .select("name status senderType sentCount deliveredCount failedCount createdAt")
+ .select("name status senderType sentCount deliveredCount failedCount createdAt")
           .sort({ createdAt: -1 })
           .limit(5)
           .lean(),

@@ -41,7 +41,7 @@ export const defaultProductFieldMapping: Record<string, string> = {
   productUrl: "productUrl",
   salesQuantity: "salesQuantity",
   status: "publishStatus",
-  sourceCreatedAt: "createdAt",
+ sourceCreatedAt: "createdAt",
   sourceUpdatedAt: "updatedAt",
 };
 

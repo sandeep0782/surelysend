@@ -465,7 +465,7 @@ export default function ContactsPage() {
                       contact={contact}
                     />
                   </td>
-                  <td className="px-4 py-3">{contact.phoneNumber}</td>
+ <td className="px-4 py-3">{contact.phoneNumber}</td>
                   <td className="px-4 py-3">{contact.email || "—"}</td>
                   <td className="px-4 py-3">{contact.gender || "—"}</td>
                   <td className="px-4 py-3">{contact.city || "—"}</td>

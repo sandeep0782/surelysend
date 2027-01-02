@@ -313,7 +313,7 @@ function UserDetailsContent({ params }: PageProps) {
           </div>
 
           <div className="grid gap-5 md:grid-cols-3">
-            <DetailRow label="Created" value={formatDate(user.createdAt)} />
+ <DetailRow label="Created" value={formatDate(user.createdAt)} />
             <DetailRow
               label="Last Updated"
               value={formatDate(user.updatedAt)}

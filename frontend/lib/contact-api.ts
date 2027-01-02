@@ -9,17 +9,16 @@ export interface Contact {
   city?: string;
   state?: string;
   name: string;
-  optedIn: boolean;
+  isActive: boolean;
+
   subscriptionEnabled?: boolean;
-  subscriptionStartedAt?: string | null;
+  consentStatus?: "pending" | "opted_in" | "opted_out";
+  optedIn?: boolean;
+  optInSource?: string;
+  optedInAt?: string | null;
   optedOutAt?: string | null;
   optOutReason?: string;
   optOutSource?: string;
-  consentStatus?: "pending" | "opted_in" | "opted_out";
-  optInSource?: string;
-  optedInAt?: string | null;
-  consentApprovedAt?: string | null;
-  isActive: boolean;
   createdAt: string;
 }
 
@@ -106,9 +105,6 @@ export const contactApi = {
       gender?: string;
       city?: string;
       state?: string;
-      optedIn?: boolean;
-      optInSource?: string;
-      optedInAt?: string;
     },
   ) {
     return request<{ success: boolean; contact: Contact }>(

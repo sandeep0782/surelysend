@@ -601,7 +601,7 @@ async function listAvailableContacts(req: Request, res: Response) {
 
     const [contacts, total] = await Promise.all([
       Contact.find(filter)
-        .select("_id name phoneNumber city state")
+ .select("_id name phoneNumber city state")
         .sort({ createdAt: -1, _id: -1 })
         .skip((Number(page) - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
@@ -676,7 +676,7 @@ async function addVoiceRecipients(req: Request, res: Response) {
         _id: { $in: contactIds },
         organization,
         isActive: true,
-      }).select("_id name phoneNumber")
+ }).select("_id name phoneNumber voiceConsentStatus voiceConsentSource voiceConsentAt")
         .session(session).lean();
 
       if (contacts.length !== contactIds.length) {
@@ -725,7 +725,9 @@ async function addVoiceRecipients(req: Request, res: Response) {
               contact: contact._id,
               name: contact.name || "",
               phoneNumber: contact.phoneNumber,
-              voiceConsentStatus: "pending",
+              voiceConsentStatus: contact.voiceConsentStatus || "pending",
+              voiceConsentSource: contact.voiceConsentSource || "",
+              voiceConsentAt: contact.voiceConsentAt || null,
               status: "pending",
               addedBy: req.authUser!.id,
             },
@@ -808,7 +810,7 @@ async function listVoiceRecipients(req: Request, res: Response) {
 
     const [recipients, total] = await Promise.all([
       VoiceCampaignRecipient.find(filter)
-        .select("_id contact name phoneNumber status skipReason createdAt")
+ .select("_id contact name phoneNumber status skipReason createdAt")
         .sort({ createdAt: -1, _id: -1 })
         .skip((Number(page) - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)

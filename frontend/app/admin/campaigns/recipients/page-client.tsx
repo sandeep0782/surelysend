@@ -462,9 +462,6 @@ function CampaignRecipientsContent({
     const headers = [
       "phoneNumber",
       "name",
-      "optedIn",
-      "optInSource",
-      "optedInAt",
     ];
 
     const csv = headers.join(",") + "\n";
@@ -766,8 +763,6 @@ function CampaignRecipientsContent({
         </h2>
 
         <p className="text-sm text-muted-foreground">
-          Required columns: phoneNumber, name, optedIn,
-          optInSource, optedInAt.
           Use a file containing existing, genuine WhatsApp permission records.
         </p>
 

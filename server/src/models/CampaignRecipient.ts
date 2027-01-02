@@ -24,9 +24,9 @@ export interface ICampaignRecipient extends Document {
 
   // Evidence of permission to receive WhatsApp messages.
   optedIn: boolean;
-  optInSource?: string;
-  optedInAt?: Date | null;
-  consentApprovedAt?: Date | null;
+  optInSource: string;
+  optedInAt: Date | null;
+  consentApprovedAt: Date | null;
 
   status: CampaignRecipientStatus;
 
@@ -73,10 +73,8 @@ const CampaignRecipientSchema =
         maxlength: 150,
         default: "",
       },
-
       optedIn: {
         type: Boolean,
-        required: true,
         default: false,
       },
 
@@ -91,6 +89,7 @@ const CampaignRecipientSchema =
         type: Date,
         default: null,
       },
+
       consentApprovedAt: {
         type: Date,
         default: null,
@@ -169,7 +168,6 @@ CampaignRecipientSchema.index({
 // Find recipients eligible for future sending.
 CampaignRecipientSchema.index({
   campaign: 1,
-  optedIn: 1,
   status: 1,
 });
 

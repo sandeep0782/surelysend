@@ -567,8 +567,8 @@ scoped.get("/contacts", handle(async (req, res) => {
     {
       $match: {
         organization: org,
-        emailOptedIn: true,
         isActive: true,
+        emailOptedIn: true,
         email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
         ...(source === "shared"
           ? { consentStatus: { $ne: "opted_out" } }
@@ -655,8 +655,6 @@ scoped.post("/audience/import", handle(async (req, res) => {
             $setOnInsert: {
               ...item,
               organization: org,
-              emailOptedIn: true,
-              optedInAt: new Date(),
               consentSource: data.consentSource,
               isActive: true,
               createdBy: actor(req),
@@ -1340,7 +1338,7 @@ const templateInputSchema = z.object({
 }).strict();
 
 const senderFields =
-  "_id name fromName fromEmail provider verificationStatus enabled createdAt";
+ "_id name fromName fromEmail provider verificationStatus enabled createdAt";
 
 scoped.get("/senders", handle(async (req, res) => {
   const page = pageNumber(req);

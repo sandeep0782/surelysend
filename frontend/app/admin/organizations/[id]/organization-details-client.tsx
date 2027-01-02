@@ -12,7 +12,7 @@ export default function OrganizationDetailsPage() {
     { label: "Phone number", value: organization.phone, icon: Phone },
     { label: "Website", value: organization.website, icon: Globe },
     { label: "Business address", value: organization.address, icon: MapPin },
-    { label: "Created", value: organization.createdAt ? new Date(organization.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "", icon: CalendarDays },
+ { label: "Created", value: organization.createdAt ? new Date(organization.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "", icon: CalendarDays },
   ];
   return (
     <section className="rounded-xl border border-slate-200 bg-white">

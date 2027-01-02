@@ -12,7 +12,9 @@ export type WebhookProcessingStatus =
   | "pending"
   | "processing"
   | "processed"
-  | "failed";
+  | "failed"
+  | "unmatched"
+  | "blocked";
 
 export interface IWhatsAppWebhookEvent extends Document {
   organization?: Types.ObjectId;
@@ -81,7 +83,14 @@ const schema = new Schema<IWhatsAppWebhookEvent>(
 
     processingStatus: {
       type: String,
-      enum: ["pending", "processing", "processed", "failed"],
+      enum: [
+        "pending",
+        "processing",
+        "processed",
+        "failed",
+        "unmatched",
+        "blocked",
+      ],
       default: "pending",
       index: true,
     },

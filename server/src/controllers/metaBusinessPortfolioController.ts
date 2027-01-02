@@ -176,7 +176,7 @@ export async function saveMetaPortfolio(
       token,
     );
 
-    if (typeof phoneNumberId !== "string" || !/^\d+$/.test(phoneNumberId)) {
+ if (typeof phoneNumberId !== "string" || !/^\d+$/.test(phoneNumberId)) {
       res.status(400).json({
         success: false,
         message: "Select a valid WhatsApp phone number before saving.",

@@ -293,8 +293,14 @@ export default function CampaignsPage({
   async function handleTrigger(campaign: Campaign) {
     if (triggeringId) return;
 
+    const expectedMode = campaign.senderType === "qr-session"
+      ? undefined
+      : "dry_run" as const;
+
     const confirmed = window.confirm(
-      `Create a new run for "${campaign.name || campaign.title}"?`
+      expectedMode === "dry_run"
+        ? `DRY RUN: Simulate "${campaign.name || campaign.title}" without sending real messages?`
+        : `Create a new run for "${campaign.name || campaign.title}"?`
     );
 
     if (!confirmed) return;
@@ -303,7 +309,7 @@ export default function CampaignsPage({
     setError("");
 
     try {
-      const response = await campaignApi.trigger(campaign._id);
+      const response = await campaignApi.trigger(campaign._id, expectedMode);
 
       setResults((previous) => ({
         ...previous,

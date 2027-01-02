@@ -4,9 +4,6 @@ export interface CampaignRecipient {
   _id: string;
   phoneNumber: string;
   name: string;
-  optedIn: boolean;
-  optInSource: string;
-  optedInAt: string;
   status: string;
   createdAt: string;
   sentAt?: string | null;
@@ -18,9 +15,6 @@ export interface CampaignRecipient {
 export interface NewCampaignRecipient {
   phoneNumber: string;
   name?: string;
-  optedIn: true;
-  optInSource: string;
-  optedInAt: string;
 }
 
 async function request<T>(

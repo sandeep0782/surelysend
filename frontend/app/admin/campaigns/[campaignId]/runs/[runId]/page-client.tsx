@@ -301,7 +301,7 @@ function RunDeliveryReportContent({ organizationMode }: { organizationMode: bool
             {!loading && recipients.map((recipient) => (
               <tr key={recipient._id} className="border-t">
                 <td className="p-3">{recipient.name || "—"}</td>
-                <td className="p-3">{recipient.phoneNumber}</td>
+ <td className="p-3">{recipient.phoneNumber}</td>
                 <td className="p-3">
                   <span
                     className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${

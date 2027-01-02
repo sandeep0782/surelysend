@@ -179,7 +179,7 @@ export default function ActivityLogs() {
       ];
 
       const rows = allLogs.map((log) => [
-        new Date(log.createdAt).toLocaleString("en-IN", {
+ new Date(log.createdAt).toLocaleString("en-IN", {
           timeZone: "Asia/Kolkata",
           dateStyle: "medium",
           timeStyle: "short",
@@ -381,7 +381,7 @@ export default function ActivityLogs() {
                 logs.map((log) => (
                   <tr key={log._id} className="border-b last:border-0">
                     <td className="whitespace-nowrap px-4 py-3">
-                      {new Date(log.createdAt).toLocaleString("en-IN", {
+ {new Date(log.createdAt).toLocaleString("en-IN", {
                         timeZone: "Asia/Kolkata",
                         dateStyle: "medium",
                         timeStyle: "short",

@@ -49,10 +49,10 @@ export async function listCommunicationSuppressions(
   const phoneProjection = (channel: string) => ({
     _id: 1,
     channel: { $literal: channel },
-    address: "$phoneNumber",
+ address: "$phoneNumber",
     reason: 1,
     source: 1,
-    suppressedAt: "$createdAt",
+ suppressedAt: "$createdAt",
   });
 
   const pipeline = [
@@ -158,7 +158,7 @@ export async function listCommunicationPreferenceReviews(
     CommunicationPreferenceEvent.find(filter)
       .select(
         "channel address messageId requestedScope " +
-        "reason appliedChannels unresolvedChannels createdAt"
+ "reason appliedChannels unresolvedChannels createdAt"
       )
       .sort({ createdAt: -1, _id: -1 })
       .skip((options.page - 1) * options.limit)

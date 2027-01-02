@@ -72,7 +72,7 @@ async function resolveAddresses(
     const contacts = await Contact.find({
       organization,
       email,
-    }).select("phoneNumber").limit(2).lean();
+ }).select("phoneNumber").limit(2).lean();
 
     if (
       contacts.length === 1 &&
@@ -96,7 +96,7 @@ async function resolveAddresses(
       const matching = await Contact.find({
         organization,
         email: candidate,
-      }).select("phoneNumber").limit(2).lean();
+ }).select("phoneNumber").limit(2).lean();
 
       if (
         matching.length === 1 &&

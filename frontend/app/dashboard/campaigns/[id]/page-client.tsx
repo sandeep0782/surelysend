@@ -95,6 +95,11 @@ export default function OrganizationCampaignDetailsPage() {
     }
 
     const mode = previewResult.preview.mode;
+
+    if (mode !== "live" && mode !== "dry_run") {
+      setStartError("Invalid campaign execution mode.");
+      return;
+    }
     const confirmed = window.confirm(
       mode === "live"
         ? "LIVE CAMPAIGN: This will queue real WhatsApp messages to eligible recipients. Continue?"
@@ -111,6 +116,8 @@ export default function OrganizationCampaignDetailsPage() {
         {
           method: "POST",
           credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ expectedMode: mode }),
         }
       );
 

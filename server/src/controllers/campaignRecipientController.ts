@@ -380,8 +380,15 @@ export async function updateCampaignRecipient(req: Request, res: Response) {
       });
     }
 
+    if (recipient.phoneNumber !== parsed.data.phoneNumber) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Add the new phone number as a separate campaign recipient.",
+      });
+    }
+
     recipient.name = parsed.data.name;
-    recipient.phoneNumber = parsed.data.phoneNumber;
 
     await recipient.save();
 

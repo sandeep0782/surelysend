@@ -314,24 +314,6 @@ export async function updateContact(req: Request, res: Response) {
       });
     }
 
-    const updateData = { ...parsed.data };
-    if (updateData.email !== undefined) {
-      updateData.email = updateData.email.trim().toLowerCase();
-    }
-
-    if (updateData.optedIn === false) {
-      updateData.optInSource = "";
-    }
-
-    if (updateData.phoneNumber !== undefined) {
-      const globalContactId =
-        await findOrCreateGlobalContact(
-          updateData.phoneNumber
-        );
-
-      Object.assign(updateData, { globalContactId });
-    }
-
     const ownOrganization = req.authUser?.organizationId;
 
     if (
@@ -344,14 +326,94 @@ export async function updateContact(req: Request, res: Response) {
       });
     }
 
+    const contactFilter = {
+      _id: new Types.ObjectId(String(req.params.id)),
+      organization:
+        req.authUser?.role === "super-admin"
+          ? { $type: "objectId" as const }
+          : new Types.ObjectId(ownOrganization!),
+      isActive: true,
+    };
+
+    const existing = await Contact.findOne(contactFilter).lean();
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Contact not found",
+      });
+    }
+
+    const updateData = { ...parsed.data };
+
+    if (updateData.email !== undefined) {
+      updateData.email =
+        updateData.email.trim().toLowerCase();
+    }
+
+    const emailChanged =
+      updateData.email !== undefined &&
+      updateData.email !==
+        (existing.email ?? "").trim().toLowerCase();
+
+    const phoneChanged =
+      updateData.phoneNumber !== undefined &&
+      updateData.phoneNumber !== existing.phoneNumber;
+
+    if (emailChanged) {
+      Object.assign(updateData, {
+        emailOptedIn: false,
+      });
+    } else {
+      delete updateData.email;
+    }
+
+    if (phoneChanged && updateData.optedIn === true) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Update the phone number before recording new permission",
+      });
+    }
+
+    if (phoneChanged) {
+      const globalContactId =
+        await findOrCreateGlobalContact(
+          updateData.phoneNumber!
+        );
+
+      Object.assign(updateData, {
+        globalContactId,
+        optedIn: false,
+        optInSource: "",
+        optedInAt: null,
+        consentApprovedAt: null,
+        voiceConsentStatus: "pending",
+        voiceConsentSource: "",
+        voiceConsentAt: null,
+      });
+    } else {
+      delete updateData.phoneNumber;
+    }
+
+    if (updateData.optedIn === false) {
+      Object.assign(updateData, {
+        optInSource: "",
+        optedInAt: null,
+        consentApprovedAt: null,
+        consentStatus:
+          existing.consentStatus === "opted_out"
+            ? "opted_out"
+            : "pending",
+      });
+    }
+
     const contact = await Contact.findOneAndUpdate(
       {
-        _id: req.params.id,
-        organization:
-          req.authUser?.role === "super-admin"
-            ? { $type: "objectId" }
-            : new Types.ObjectId(ownOrganization!),
-        isActive: true,
+        ...contactFilter,
+        organization: existing.organization,
+        phoneNumber: existing.phoneNumber,
+        updatedAt: existing.updatedAt,
       },
       {
         $set: {
@@ -359,13 +421,17 @@ export async function updateContact(req: Request, res: Response) {
           updatedBy: req.authUser?.id,
         },
       },
-      { returnDocument: "after", runValidators: true },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
     );
 
     if (!contact) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: "Contact not found",
+        message:
+          "Contact was modified concurrently. Refresh and try again.",
       });
     }
 

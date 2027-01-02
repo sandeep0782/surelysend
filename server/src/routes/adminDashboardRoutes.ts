@@ -32,7 +32,7 @@ async function campaignSummary(name: string, channel: string) {
       status: { $in: ["running", "scheduled", "active"] },
     }),
     model.find()
-      .select("name organization status createdAt")
+ .select("name organization status createdAt")
       .sort({ createdAt: -1 })
       .limit(5)
       .lean(),

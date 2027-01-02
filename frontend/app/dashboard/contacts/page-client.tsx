@@ -76,7 +76,7 @@ export default function ContactsClient() {
   const startAdd = () => { setError(""); setForm(emptyForm); setEditing(null); setShowForm(true); };
   const startEdit = (contact: Contact) => {
     setError("");
-    setForm({ name: contact.name || "", phoneNumber: contact.phoneNumber, email: contact.email || "", gender: contact.gender || "", city: contact.city || "", state: contact.state || "" });
+ setForm({ name: contact.name || "", phoneNumber: contact.phoneNumber, email: contact.email || "", gender: contact.gender || "", city: contact.city || "", state: contact.state || "" });
     setEditing(contact._id);
     setShowForm(true);
   };
@@ -207,14 +207,14 @@ export default function ContactsClient() {
                       contact={contact}
                     />
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-gray-700">{contact.phoneNumber}</td>
+ <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-gray-700">{contact.phoneNumber}</td>
                   <td className="px-4 py-4 text-gray-600">{contact.email || "—"}</td>
                   <td className="px-4 py-4 text-gray-600">{[contact.city, contact.state].filter(Boolean).join(", ") || "—"}</td>
                   <td className="px-4 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${contact.isActive ? "bg-blue-50 text-blue-700" : "bg-gray-100 text-gray-500"}`}>{contact.isActive ? "Active" : "Inactive"}</span></td>
                   {canWrite && <td className="px-5 py-4">
                     <div className="flex items-center justify-end gap-2">
-                      <button type="button" onClick={() => startEdit(contact)} aria-label={`Edit ${contact.phoneNumber}`} title="Edit" className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50"><Pencil className="size-4" /></button>
-                      {contact.isActive && <button type="button" onClick={() => void removeContact(contact)} aria-label={`Deactivate ${contact.phoneNumber}`} title="Deactivate" className="rounded-lg border border-red-100 p-2 text-red-600 hover:bg-red-50"><Trash2 className="size-4" /></button>}
+ <button type="button" onClick={() => startEdit(contact)} aria-label={`Edit ${contact.phoneNumber}`} title="Edit" className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50"><Pencil className="size-4" /></button>
+ {contact.isActive && <button type="button" onClick={() => void removeContact(contact)} aria-label={`Deactivate ${contact.phoneNumber}`} title="Deactivate" className="rounded-lg border border-red-100 p-2 text-red-600 hover:bg-red-50"><Trash2 className="size-4" /></button>}
                     </div>
                   </td>}
                 </tr>
@@ -249,7 +249,7 @@ export default function ContactsClient() {
       {showForm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label={editing ? "Edit contact" : "Add contact"}>
         <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
           <div className="mb-5 flex items-center justify-between"><div><h2 className="text-lg font-semibold text-gray-900">{editing ? "Edit contact" : "Add contact"}</h2><p className="mt-1 text-xs text-gray-500">Contacts belong to your organization.</p></div><button type="button" onClick={() => setShowForm(false)} aria-label="Close" className="rounded-lg p-2 hover:bg-gray-100"><X className="size-5" /></button></div>
-          <div className="grid gap-4 sm:grid-cols-2">{field("name", "Name")}{field("phoneNumber", "Phone number (no +)")}{field("email", "Email")}{field("gender", "Gender")}{field("city", "City")}{field("state", "State")}</div>
+ <div className="grid gap-4 sm:grid-cols-2">{field("name", "Name")}{field("phoneNumber", "Phone number (no +)")}{field("email", "Email")}{field("gender", "Gender")}{field("city", "City")}{field("state", "State")}</div>
           <div className="mt-6 flex justify-end gap-2"><button type="button" className={secondaryButton} onClick={() => setShowForm(false)}>Cancel</button><button type="button" className={primaryButton} disabled={saving} onClick={() => void saveContact()}>{saving ? "Saving..." : "Save contact"}</button></div>
         </div>
       </div>}

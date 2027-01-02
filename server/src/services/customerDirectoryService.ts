@@ -546,9 +546,9 @@ export async function listCustomerDirectory(
 
       suppression: {
         whatsapp: suppressedWhatsApp.has(
-          String(master?.phoneNumber || "")
-        ) || master?.consentStatus === "opted_out",
+          String(master?.phoneNumber || ""),
 
+          ),
         email: Boolean(
           (masterEmail && suppressedEmails.has(masterEmail)) ||
           (audienceEmail && suppressedEmails.has(audienceEmail))
@@ -560,11 +560,7 @@ export async function listCustomerDirectory(
       },
 
       permissions: {
-        whatsappOptedIn: Boolean(
-          master?.isActive &&
-          master?.optedIn &&
-          master?.consentStatus === "opted_in"
-        ),
+        whatsappOptedIn: Boolean(master?.isActive),
         masterEmailOptedIn: Boolean(
           master?.isActive && master?.emailOptedIn
         ),

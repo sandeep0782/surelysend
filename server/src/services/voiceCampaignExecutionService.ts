@@ -201,7 +201,7 @@ export async function queueVoiceCampaignExecution({
       organization,
       campaign: campaignId,
     })
-      .select("_id contact name phoneNumber")
+ .select("_id contact name phoneNumber")
       .sort({ _id: 1 })
       .limit(10001).session(session)
       .lean();

@@ -78,7 +78,7 @@ export async function listCampaignRunRecipients(
     const [recipients, total] = await Promise.all([
       CampaignRunRecipient.find(filter)
         .select(
-          "phoneNumber name status metaMessageId sentAt deliveredAt readAt failureReason createdAt"
+ "phoneNumber name status metaMessageId sentAt deliveredAt readAt failureReason createdAt"
         )
         .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)

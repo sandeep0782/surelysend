@@ -50,8 +50,8 @@ async function main() {
         $match: {
           $expr: {
             $ne: [
-              "$phoneNumber",
-              { $arrayElemAt: ["$global.phoneNumber", 0] },
+ "$phoneNumber",
+ { $arrayElemAt: ["$global.phoneNumber", 0] },
             ],
           },
         },

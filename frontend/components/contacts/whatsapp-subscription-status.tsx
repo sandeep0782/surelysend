@@ -27,10 +27,17 @@ export function isWhatsAppUnsubscribed(contact: Contact) {
 // A local display/selection check only. Server eligibility and suppression
 // checks remain authoritative.
 export function hasUsableWhatsAppPermission(contact: Contact) {
-  if (!contact.isActive || isWhatsAppUnsubscribed(contact) ||
-      !contact.optedIn || !contact.optInSource?.trim()) return false;
+  if (
+    !contact.isActive ||
+    isWhatsAppUnsubscribed(contact) ||
+    !/^[1-9]\d{7,14}$/.test(contact.phoneNumber) ||
+    contact.optedIn !== true ||
+    contact.consentStatus !== "opted_in"
+  ) return false;
   // A legacy administrative approval is not the original permission evidence.
-  if (contact.optInSource.trim() === "admin_verified_existing_consent") {
+  const source = contact.optInSource?.trim();
+
+  if (!source || source === "admin_verified_existing_consent") {
     return false;
   }
   const date = contact.optedInAt;

@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import mongoose, { Types } from "mongoose";
 
 import Campaign from "../models/Campaign";
+import WhatsAppAccount from "../models/WhatsAppAccount";
 import CampaignRun from "../models/CampaignRun";
 import CampaignRecipient from "../models/CampaignRecipient";
 import CampaignRunRecipient from "../models/CampaignRunRecipient";
@@ -25,6 +26,18 @@ export async function triggerCampaign(req: Request, res: Response) {
     return res.status(400).json({
       success: false,
       message: "Invalid campaign ID",
+    });
+  }
+
+  if (![
+    "super-admin",
+    "organization-admin",
+    "campaign-manager",
+    "viewer",
+  ].includes(authUser.role)) {
+    return res.status(403).json({
+      success: false,
+      message: "Campaign execution permission required",
     });
   }
 
@@ -84,7 +97,20 @@ export async function triggerCampaign(req: Request, res: Response) {
         return null;
       }
 
-      if (isOrganizationUser) {
+      if (campaign.senderType !== "qr-session") {
+        const account = await WhatsAppAccount.findOne({
+          _id: campaign.whatsAppAccount,
+          organization: campaign.organization,
+          isActive: true,
+          status: "connected",
+        }).session(session).lean();
+
+        if (!account) {
+          throw new Error("CAMPAIGN_SENDER_UNAVAILABLE");
+        }
+      }
+
+      if (isOrganizationUser || campaign.senderType !== "qr-session") {
         const expectedMode = req.body?.expectedMode;
 
         console.log("[CAMPAIGN MODE CHECK]", {
@@ -116,14 +142,8 @@ export async function triggerCampaign(req: Request, res: Response) {
         campaign: campaign._id,
         organization: campaign.organization,
         optedIn: true,
-        $or: [
-          { optedInAt: { $type: "date", $lte: new Date() } },
-          {
-            optInSource: "admin_verified_existing_consent",
-            consentApprovedAt: { $type: "date", $lte: new Date() },
-          },
-        ],
-        optInSource: { $exists: true, $nin: ["", null] },
+        optedInAt: { $type: "date", $lte: new Date() },
+        optInSource: { $type: "string", $regex: /\S/, $nin: ["admin_verified_existing_consent"] },
       })
         .session(session)
         .lean();
@@ -131,33 +151,26 @@ export async function triggerCampaign(req: Request, res: Response) {
       // Check current Master Contacts consent and suppression.
       const phoneNumbers = recipients.map((r) => r.phoneNumber);
 
-      const [contacts, suppressions] = await Promise.all([
-        Contact.find({
+      const contacts = await Contact.find({
           organization: campaign.organization,
           phoneNumber: { $in: phoneNumbers },
           optedIn: true,
           isActive: true,
-          $or: [
-            { optedInAt: { $type: "date", $lte: new Date() } },
-            {
-              optInSource: "admin_verified_existing_consent",
-              consentApprovedAt: { $type: "date", $lte: new Date() },
-              consentStatus: "opted_in",
-            },
-          ],
-          consentStatus: { $ne: "opted_out" },
-          optInSource: { $exists: true, $nin: ["", null] },
+          subscriptionEnabled: { $ne: false },
+          optedOutAt: null,
+          optedInAt: { $type: "date", $lte: new Date() },
+          consentStatus: "opted_in",
+          optInSource: { $type: "string", $regex: /\S/, $nin: ["admin_verified_existing_consent"] },
         })
           .session(session)
-          .lean(),
+          .lean();
 
-        WhatsAppSuppression.find({
+      const suppressions = await WhatsAppSuppression.find({
           organization: campaign.organization,
           phoneNumber: { $in: phoneNumbers },
         })
           .session(session)
-          .lean(),
-      ]);
+          .lean();
 
       const allowedNumbers = new Set(
         contacts.map((contact) => contact.phoneNumber),
@@ -331,6 +344,16 @@ export async function triggerCampaign(req: Request, res: Response) {
         success: false,
         message:
           "Campaign execution mode changed or was not confirmed. Refresh and confirm again.",
+      });
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "CAMPAIGN_SENDER_UNAVAILABLE"
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Campaign sender account unavailable",
       });
     }
 

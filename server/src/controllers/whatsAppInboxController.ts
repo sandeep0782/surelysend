@@ -101,7 +101,7 @@ export async function listInboxConversations(
       ...(req.query.repliedOnly === "true" ? [{ $match: { receivedCount: { $gt: 0 } } }] : []),
       {
         $sort: {
-          "lastMessage.createdAt": -1,
+ "lastMessage.createdAt": -1,
         },
       },
       { $limit: 100 },
@@ -120,7 +120,7 @@ export async function listInboxConversations(
             messageType: "$lastMessage.messageType",
             direction: "$lastMessage.direction",
             status: "$lastMessage.status",
-            createdAt: "$lastMessage.createdAt",
+ createdAt: "$lastMessage.createdAt",
           },
         },
       },
@@ -131,7 +131,7 @@ export async function listInboxConversations(
     const contacts = await Contact.find({
       organization: account.organization,
       phoneNumber: { $in: conversations.map(item => item.contactWaId) },
-    }).select("phoneNumber name").lean();
+ }).select("phoneNumber name").lean();
     const names = new Map(contacts.map(contact => [contact.phoneNumber, contact.name?.trim()]));
     res.json({
       success: true,
@@ -179,7 +179,7 @@ export async function getInboxMessages(
       .select(
         "recipient sender direction messageType textBody " +
         "templateName templateLanguage status metaMessageId " +
-        "receivedAt agentReadAt createdAt mediaMimeType mediaFilename",
+ "receivedAt agentReadAt createdAt mediaMimeType mediaFilename",
       )
       .sort({ createdAt: -1, _id: -1 })
       .limit(limit)

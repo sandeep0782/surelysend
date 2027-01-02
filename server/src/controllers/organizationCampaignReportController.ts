@@ -102,7 +102,7 @@ export async function getOrganizationCampaignReport(req: Request, res: Response)
         $match: {
           "run.organization": organization,
           "run.mode": "live",
-          "run.createdAt": { $gte: start, $lte: end },
+ "run.createdAt": { $gte: start, $lte: end },
           $expr: { $eq: ["$campaign", "$run.campaign"] },
         },
       },
@@ -147,7 +147,7 @@ export async function getOrganizationCampaignReport(req: Request, res: Response)
       _id: { $in: campaignIds },
       organization,
     })
-      .select("name status senderType createdAt")
+ .select("name status senderType createdAt")
       .lean();
 
     const campaignMap = new Map(

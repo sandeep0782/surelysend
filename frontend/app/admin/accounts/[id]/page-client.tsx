@@ -479,7 +479,7 @@ function AccountDetailsContent({ params }: PageProps) {
               value={account.wabaId}
             />
 
-            <DetailRow label="Phone Number ID" value={account.phoneNumberId} />
+ <DetailRow label="Phone Number ID" value={account.phoneNumberId} />
 
             <DetailRow
               label="Token Expiration"
@@ -547,7 +547,7 @@ function AccountDetailsContent({ params }: PageProps) {
           />
 
           <div className="grid gap-5 sm:grid-cols-3">
-            <DetailRow label="Created" value={formatDate(account.createdAt)} />
+ <DetailRow label="Created" value={formatDate(account.createdAt)} />
 
             <DetailRow
               label="Last Updated"

@@ -40,7 +40,7 @@ export async function listOrganizationCampaigns(
         .select(
           "name description senderType status scheduledAt " +
           "totalRecipients sentCount deliveredCount readCount failedCount " +
-          "createdAt updatedAt"
+ "createdAt updatedAt"
         )
         .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
@@ -379,7 +379,7 @@ export async function listOrganizationCampaignRecipients(
     const [recipients, total] = await Promise.all([
       CampaignRecipient.find(filter)
         .select(
-          "phoneNumber name optedIn optInSource optedInAt status createdAt"
+ "phoneNumber name status createdAt"
         )
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)

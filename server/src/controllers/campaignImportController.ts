@@ -167,7 +167,7 @@ export async function importCampaignRecipients(req: Request, res: Response) {
     for (const row of rows) {
       const phoneNumber = String(row.phoneNumber ?? "").trim();
 
-      if (!/^[1-9]\\d{7,14}$/.test(phoneNumber)) continue;
+      if (!/^[1-9]\d{7,14}$/.test(phoneNumber)) continue;
 
       const consented = valid.get(phoneNumber);
 

@@ -84,7 +84,7 @@ async function main() {
         recipient: new Types.ObjectId(),
         contact: new Types.ObjectId(),
         name: "Test Contact " + index,
-        phoneNumber: "91900000000" + index,
+ phoneNumber: "91900000000" + index,
         mode: "dry_run",
         provider: "gemini",
         status: "pending",

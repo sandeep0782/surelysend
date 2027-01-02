@@ -133,12 +133,19 @@ export const campaignApi = {
     return result as { success: boolean; status: string };
   },
 
-  async trigger(campaignId: string) {
+  async trigger(
+    campaignId: string,
+    expectedMode?: "live" | "dry_run"
+  ) {
     const response = await fetch(
       `${API_URL}/campaigns/${encodeURIComponent(campaignId)}/trigger`,
       {
         method: "POST",
         credentials: "include",
+        ...(expectedMode ? {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ expectedMode }),
+        } : {}),
       },
     );
 

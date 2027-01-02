@@ -1,3 +1,5 @@
+import { startCommunicationPreferenceRecoveryWorker } from "./services/communicationPreferenceRecoveryWorker.js";
+import { startWhatsAppWebhookRecoveryWorker } from "./services/whatsAppWebhookRecoveryWorker.js";
 import emailEngagementPublicRoutes from "./routes/emailEngagementPublicRoutes.js";
 import { startEmailMailboxWorker } from "./services/emailMailboxService.js";
 import organizationWorkspaceRoutes from "./routes/organizationWorkspaceRoutes.js";
@@ -199,6 +201,8 @@ app.use((_req, res) => {
 async function startServer() {
   try {
     await connectDB();
+    startCommunicationPreferenceRecoveryWorker();
+    startWhatsAppWebhookRecoveryWorker();
   startProductIntegrationSyncWorker();
 
     // Allow API-only development and maintenance processes.

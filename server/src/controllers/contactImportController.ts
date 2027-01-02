@@ -278,6 +278,7 @@ export async function importContacts(req: Request, res: Response) {
         {
           $set: {
             email: contact.email,
+            emailOptedIn: false,
           },
         }
       );

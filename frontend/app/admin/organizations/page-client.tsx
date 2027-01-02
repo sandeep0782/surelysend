@@ -201,7 +201,7 @@ export default function OrganizationsPage() {
         status: org.status ?? "inactive",
         metaPortfolioConnected: org.metaPortfolioConnected ?? false,
         whatsappStatus: org.whatsappStatus ?? "disconnected",
-        createdAt: org.createdAt ?? "",
+ createdAt: org.createdAt ?? "",
       }));
 
       setOrganizations(mapped);

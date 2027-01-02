@@ -124,7 +124,7 @@ export async function exportOrganizationRunRecipients(
 
     const cursor = CampaignRunRecipient.find(filter)
       .select(
-        "name phoneNumber status sentAt deliveredAt readAt failureReason"
+ "name phoneNumber status sentAt deliveredAt readAt failureReason"
       )
       .sort({ _id: 1 })
       .lean()

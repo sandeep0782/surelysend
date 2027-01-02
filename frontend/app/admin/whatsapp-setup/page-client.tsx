@@ -209,7 +209,7 @@ export default function WhatsAppSetupPage({
     setDiscovery(result);
     setSendingToken("");
     const found = result.whatsappAccounts.flatMap(w => w.phoneNumbers);
-    setPhoneId(found.length === 1 ? found[0].phoneNumberId : "");
+ setPhoneId(found.length === 1 ? found[0].phoneNumberId : "");
     setNotice("Meta business details retrieved. Select the number to register.");
   }
   async function connect(id: string, current: App) {
@@ -308,7 +308,7 @@ export default function WhatsAppSetupPage({
           </select>
         </Field>
         {account && <>
-          <p className="text-sm text-slate-700">Status: <strong>{account.status}</strong> · WABA: {account.wabaId} · Phone ID: {account.phoneNumberId}</p>
+ <p className="text-sm text-slate-700">Status: <strong>{account.status}</strong> · WABA: {account.wabaId} · Phone ID: {account.phoneNumberId}</p>
           {account.status !== "connected" && <details className="rounded-lg border p-3">
             <summary className="cursor-pointer text-sm font-medium">Use a separate sending token (optional)</summary>
             <div className="mt-3"><Field label="Sending token"><input className={input} type="password" autoComplete="new-password" disabled={locked} value={sendingToken} onChange={e => setSendingToken(e.target.value)} /></Field></div>

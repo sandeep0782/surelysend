@@ -156,7 +156,7 @@ const fields = [
   ["productUrl", "Product URL", "productUrl"],
   ["salesQuantity", "Sales quantity", "salesQuantity"],
   ["status", "Published status", "publishStatus"],
-  ["sourceCreatedAt", "Created date", "createdAt"],
+ ["sourceCreatedAt", "Created date", "createdAt"],
   ["sourceUpdatedAt", "Updated date", "updatedAt"],
 ];
 

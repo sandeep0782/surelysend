@@ -22,14 +22,14 @@ async function main() {
 
   try {
     const cursor = Contact.find({})
-      .select("_id phoneNumber globalContactId")
+ .select("_id phoneNumber globalContactId")
       .lean()
       .cursor();
 
     for await (const contact of cursor) {
       processed++;
 
-      const phone = String(contact.phoneNumber ?? "").trim();
+ const phone = String(contact.phoneNumber ?? "").trim();
 
       if (!/^[1-9]\d{7,14}$/.test(phone)) {
         invalid++;

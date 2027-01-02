@@ -37,7 +37,7 @@ export async function getOrganizationCampaignDrilldown(
       _id: new Types.ObjectId(campaignId),
       organization,
     })
-      .select("name status senderType createdAt")
+ .select("name status senderType createdAt")
       .lean();
 
     if (!campaign) {
@@ -53,7 +53,7 @@ export async function getOrganizationCampaignDrilldown(
       mode: "live",
     })
       .sort({ createdAt: -1 })
-      .select("_id status createdAt startedAt completedAt totalRecipients")
+ .select("_id status createdAt startedAt completedAt totalRecipients")
       .lean();
 
     const runIds = runs.map((run) => run._id);

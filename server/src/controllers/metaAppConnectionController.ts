@@ -45,7 +45,7 @@ const PUBLIC_FIELDS = [
   "webhookVerifiedAt",
   "discoveryTokenUpdatedAt",
   "isActive",
-  "createdAt",
+ "createdAt",
   "updatedAt",
 ].join(" ");
 

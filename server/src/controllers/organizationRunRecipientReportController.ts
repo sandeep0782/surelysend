@@ -62,7 +62,7 @@ export async function getOrganizationRunRecipients(
       campaign: campaignObjectId,
       organization,
       mode: "live",
-    }).select("_id status createdAt").lean();
+ }).select("_id status createdAt").lean();
 
     if (!run) {
       return res.status(404).json({
@@ -120,7 +120,7 @@ export async function getOrganizationRunRecipients(
 
     const recipients = await CampaignRunRecipient.find(filter)
       .select(
-        "phoneNumber name status sentAt deliveredAt readAt failureReason createdAt"
+ "phoneNumber name status sentAt deliveredAt readAt failureReason createdAt"
       )
       .sort({ createdAt: 1, _id: 1 })
       .skip((page - 1) * limit)

@@ -1,6 +1,6 @@
+import CampaignRunRecipient from "../models/CampaignRunRecipient";
 import CampaignRecipient from "../models/CampaignRecipient";
 import { Types } from "mongoose";
-import Contact from "../models/Contact";
 import WhatsAppSuppression from "../models/WhatsAppSuppression";
 
 export async function optOutContact(
@@ -13,7 +13,7 @@ export async function optOutContact(
     throw new Error("Invalid organization ID");
   }
 
-  const phone = phoneNumber.replace(/\D/g, "");
+ const phone = phoneNumber.replace(/\D/g, "");
 
   if (!/^[1-9]\d{7,14}$/.test(phone)) {
     throw new Error("Invalid phone number");
@@ -24,7 +24,6 @@ export async function optOutContact(
     phoneNumber: phone,
   };
 
-  const now = new Date();
 
   const suppression = await WhatsAppSuppression.findOneAndUpdate(
     filter,
@@ -36,32 +35,38 @@ export async function optOutContact(
     },
     {
       upsert: true,
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     },
   );
 
-  await Contact.updateMany(
-    filter,
+  // WhatsApp-specific unsubscribe is stored in
+  // WhatsAppSuppression. Shared contact permissions
+  // must remain unchanged for unrelated channels.
+
+  await CampaignRecipient.updateMany(
+    {
+      ...filter,
+      status: { $in: ["pending", "queued"] },
+    },
     {
       $set: {
-        // WhatsApp-specific subscription status.
-        // Preserve shared email and voice permissions.
-        subscriptionEnabled: false,
-        optedOutAt: suppression?.createdAt ?? now,
-        optOutReason: suppression?.reason ?? reason,
-        optOutSource: suppression?.source ?? source,
+        status: "skipped",
+        failureReason: "RECIPIENT_OPTED_OUT",
       },
     },
   );
 
 
-  // SYNCHRONIZE CAMPAIGN RECIPIENT OPT-OUT
-  await CampaignRecipient.updateMany(
-    filter,
+  await CampaignRunRecipient.updateMany(
+    {
+      ...filter,
+      status: { $in: ["pending", "queued"] },
+    },
     {
       $set: {
-        optedIn: false,
+        status: "skipped",
+        failureReason: "RECIPIENT_OPTED_OUT",
       },
     },
   );
@@ -71,24 +76,4 @@ export async function optOutContact(
     phoneNumber: phone,
     status: "opted_out",
   };
-}
-
-export function isOptOutMessage(message: string): boolean {
-  const text = message
-    .trim()
-    .toLowerCase()
-    .replace(/[.!?]+$/, "")
-    .replace(/\s+/g, " ");
-
-  return [
-    "stop",
-    "unsubscribe",
-    "opt out",
-    "remove me",
-    "don't send messages",
-    "do not send messages",
-    "please stop",
-    "मैसेज मत भेजो",
-    "મેસેજ મોકલશો નહીં",
-  ].includes(text);
 }

@@ -9,8 +9,10 @@ import { Organization } from "../models/Organization.js";
 import { decryptEmailCredential } from "./emailCredentialService.js";
 import { requireLiveEmailConfiguration } from "./emailLiveConfiguration.js";
 import { createOrganizationSmtpTransport, isPublicIPv4 } from "./emailSmtpService.js";
-import Contact from "../models/Contact.js";
-import { EmailAudienceContact } from "../models/EmailCampaignModels.js";
+import {
+  isEmailRecipientEligible,
+} from "./emailRecipientEligibilityService.js";
+
 import { Types } from "mongoose";
 export function mailboxHost(smtpHost: string) {
   // Operator-supplied SMTP-to-IMAP mapping, never arbitrary tenant URLs.
@@ -146,9 +148,9 @@ export async function replyToEmail(organization: Types.ObjectId, recipientId: st
   if (!incoming) throw new Error("No inbound reply");
   // Retain the same independent email opt-in and suppression checks as campaigns.
   if (await EmailSuppression.exists({ organization, email: recipient.email })) throw new Error("Recipient suppressed");
-  const eligible = recipient.contact ? await Contact.exists({ _id: recipient.contact, organization, email: recipient.email, isActive: true, emailOptedIn: true, consentStatus: { $ne: "opted_out" } }) :
-    await EmailAudienceContact.exists({ _id: recipient.audienceContact, organization, email: recipient.email, isActive: true, emailOptedIn: true });
-  if (!eligible) throw new Error("Recipient not eligible");
+  if (!await isEmailRecipientEligible(recipient)) {
+    throw new Error("Recipient not eligible");
+  }
   const host = mailboxHost(config.settings.smtpHost);
   if (!host || !await EmailEngagementSettings.exists({ organization, mailboxEnabled: true, mailboxKey: host + ":" + mailbox })) throw new Error("Mailbox disabled");
   // Shared SMTP lease and pacing; count campaign attempts and inbox replies.
@@ -161,12 +163,14 @@ export async function replyToEmail(organization: Types.ObjectId, recipientId: st
   try {
     for (const [since, limit] of [[day, config.settings.dailySendLimit], [hour, config.settings.hourlySendLimit]] as const) {
       const count = await EmailCampaignRunRecipient.countDocuments({ organization, sendAttemptAt: { $gte: since } }) +
-        await EmailConversationMessage.countDocuments({ organization, direction: "outgoing", createdAt: { $gte: since } });
+ await EmailConversationMessage.countDocuments({ organization, direction: "outgoing", createdAt: { $gte: since } });
       if (count >= limit) throw new Error("Sending limit reached");
     }
     const transport = await createOrganizationSmtpTransport(config.settings, String(organization));
     try {
-      if (await EmailSuppression.exists({ organization, email: recipient.email })) throw new Error("Recipient suppressed");
+      if (!await isEmailRecipientEligible(recipient)) {
+        throw new Error("Recipient permission withdrawn");
+      }
       const messageId = "<" + randomUUID() + "@surelysend.com>";
       const subject = ("Re: " + incoming.subject.replace(/^Re:\s*/i, "")).replace(/[\r\n]/g," ").slice(0,250);
       const row = await EmailConversationMessage.create({ organization, recipient: recipient._id, mailbox, messageId, direction: "outgoing", subject, text: body, address: recipient.email, receivedAt: now, status: "processing", actor });

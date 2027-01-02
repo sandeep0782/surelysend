@@ -1,3 +1,7 @@
+
+import { Organization } from "../models/Organization";
+import { optOutContact } from "../services/contactOptOutService";
+
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 
@@ -8,6 +12,14 @@ export async function suppressWhatsAppNumber(
   res: Response,
 ): Promise<void> {
   try {
+    if (req.authUser?.role !== "super-admin") {
+      res.status(403).json({
+        success: false,
+        message: "Suppression access denied",
+      });
+      return;
+    }
+
     const { organizationId, phoneNumber, reason } = req.body;
 
     if (
@@ -22,12 +34,20 @@ export async function suppressWhatsAppNumber(
     }
 
     if (
-      typeof phoneNumber !== "string" ||
+ typeof phoneNumber !== "string" ||
       !/^[1-9]\d{7,14}$/.test(phoneNumber)
     ) {
       res.status(400).json({
         success: false,
-        message: "Valid phoneNumber is required",
+ message: "Valid phoneNumber is required",
+      });
+      return;
+    }
+
+    if (!await Organization.exists({ _id: organizationId })) {
+      res.status(404).json({
+        success: false,
+        message: "Organization not found",
       });
       return;
     }
@@ -55,6 +75,13 @@ export async function suppressWhatsAppNumber(
         returnDocument: "after",
         runValidators: true,
       },
+    );
+
+    await optOutContact(
+      organizationId,
+      phoneNumber,
+      safeReason,
+      "super-admin"
     );
 
     res.status(200).json({

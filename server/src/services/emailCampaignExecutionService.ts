@@ -46,9 +46,16 @@ export async function runDryEmailCampaign(
       requestId: requestId,
     }).session(session).lean();
 
-    if (previous) return previous;
+    if (previous) {
+      if (previous.mode !== "dry_run") {
+        throw new EmailCampaignExecutionError(
+          409, "Request belongs to another execution mode."
+        );
+      }
+      return previous;
+    }
 
-    if (scheduled && !await Organization.exists({
+    if (!await Organization.exists({
       _id: org,
       status: "active",
     }).session(session)) {

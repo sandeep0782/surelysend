@@ -363,7 +363,7 @@ export default function VoiceCampaignContacts({
                     <td className="px-4 py-3">
                       <input
                         type="checkbox"
-                        aria-label={"Select " + (contact.name || contact.phoneNumber)}
+ aria-label={"Select " + (contact.name || contact.phoneNumber)}
                         checked={selected.includes(contact._id)}
                         disabled={saving}
                         onChange={() => toggle(contact._id)}
@@ -372,7 +372,7 @@ export default function VoiceCampaignContacts({
                     </td>
 
                     <td className="px-4 py-3">{contact.name || "Unnamed"}</td>
-                    <td className="px-4 py-3">+{contact.phoneNumber}</td>
+ <td className="px-4 py-3">+{contact.phoneNumber}</td>
                     <td className="px-4 py-3">
                       {[contact.city, contact.state].filter(Boolean).join(", ") || "-"}
                     </td>
@@ -382,7 +382,7 @@ export default function VoiceCampaignContacts({
                 recipients.map(recipient => (
                   <tr key={recipient._id}>
                     <td className="px-4 py-3">{recipient.name || "Unnamed"}</td>
-                    <td className="px-4 py-3">+{recipient.phoneNumber}</td>
+ <td className="px-4 py-3">+{recipient.phoneNumber}</td>
 
                     <td className="px-4 py-3">
                       <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs capitalize">
@@ -395,7 +395,7 @@ export default function VoiceCampaignContacts({
                         <button
                           type="button"
                           disabled={saving}
-                          aria-label={"Remove " + (recipient.name || recipient.phoneNumber)}
+ aria-label={"Remove " + (recipient.name || recipient.phoneNumber)}
                           onClick={() => void removeContact(recipient)}
                           className={buttonClass}
                         >

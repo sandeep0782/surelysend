@@ -54,9 +54,6 @@ type Customer = {
     voice: boolean;
   };
   permissions: {
-    whatsappOptedIn: boolean;
-    masterEmailOptedIn: boolean;
-    audienceEmailOptedIn: boolean;
   };
   groups: Array<{
     _id: string;
@@ -711,7 +708,7 @@ function Directory({ org, organizations }: {
                           {organizationName(customer)}
                         </span>
                       </td>
-                      <td className={cell}>{customer.phoneNumber || "—"}</td>
+ <td className={cell}>{customer.phoneNumber || "—"}</td>
                       <td className={cell}>
                         {customer.email || customer.masterEmail || customer.audienceEmail || "—"}
                         {customer.masterEmail && customer.audienceEmail &&
@@ -720,13 +717,13 @@ function Directory({ org, organizations }: {
                           )}
                       </td>
                       <td className={cell}>
-                        <PermissionStatus value={customer.permissions.whatsappOptedIn}
+                        <PermissionStatus value={readRecordedPermission(customer.permissions, "whatsappOptedIn")}
                           suppressed={customer.suppression?.whatsapp} />
                       </td>
                       <td className={cell}>
                         <PermissionStatus value={
-                          customer.permissions.masterEmailOptedIn ||
-                          customer.permissions.audienceEmailOptedIn
+                          readRecordedPermission(customer.permissions, "masterEmailOptedIn") ||
+                          readRecordedPermission(customer.permissions, "audienceEmailOptedIn")
                         } suppressed={customer.suppression?.email} />
                       </td>
                       <td className={cell}>
@@ -1374,5 +1371,17 @@ export default function CustomerDirectoryClient() {
         />
       )}
     </div>
+  );
+}
+
+
+function readRecordedPermission(
+  value: unknown,
+  key: string
+): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as Record<string, unknown>)[key] === true
   );
 }

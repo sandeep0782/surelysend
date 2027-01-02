@@ -1,4 +1,3 @@
-import { synchronizeCampaignConsent } from "./campaignConsentSyncService";
 import { checkContactEligibility } from "./contactEligibilityService";
 import mongoose from "mongoose";
 import Campaign from "../models/Campaign";
@@ -315,20 +314,14 @@ export async function processCampaignRun(runId: string): Promise<void> {
     let claimed;
 
     // CAMPAIGN CONSENT SYNCHRONIZATION
-    await synchronizeCampaignConsent(
-      String(run.organization),
-      String(campaign._id),
-      String(recipient.recipient),
-      recipient.phoneNumber,
-    );
 
     const consent = await CampaignRecipient.findOne({
       _id: recipient.recipient,
       organization: run.organization,
       campaign: campaign._id,
       optedIn: true,
-      optedInAt: { $ne: null, $lte: new Date() },
-      optInSource: { $exists: true, $nin: ["", null] },
+      optedInAt: { $type: "date", $lte: new Date() },
+      optInSource: { $type: "string", $regex: /\S/, $nin: ["admin_verified_existing_consent"] },
     });
 
     if (!consent || consent.phoneNumber !== recipient.phoneNumber) {
@@ -459,8 +452,8 @@ export async function processCampaignRun(runId: string): Promise<void> {
           campaign: campaign._id,
           phoneNumber: claimedRecipient.phoneNumber,
           optedIn: true,
-          optedInAt: { $ne: null, $lte: new Date() },
-          optInSource: { $exists: true, $nin: ["", null] },
+          optedInAt: { $type: "date", $lte: new Date() },
+          optInSource: { $type: "string", $regex: /\S/, $nin: ["admin_verified_existing_consent"] },
         });
 
         const latestSuppression = await WhatsAppSuppression.exists({
@@ -471,7 +464,6 @@ export async function processCampaignRun(runId: string): Promise<void> {
         const latestMasterConsent = await Contact.exists({
           organization: run.organization,
           phoneNumber: claimedRecipient.phoneNumber,
-          optedIn: true,
           isActive: true,
           optedInAt: { $ne: null, $lte: new Date() },
           optInSource: { $exists: true, $nin: ["", null] },
@@ -677,7 +669,7 @@ export async function processCampaignRun(runId: string): Promise<void> {
   const pendingCount = await CampaignRunRecipient.countDocuments({
     campaignRun: run._id,
     status: {
-      $in: ["pending", "queued", "sending"],
+      $in: ["pending", "queued", "sending", "send_unknown"],
     },
   });
 

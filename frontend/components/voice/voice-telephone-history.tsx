@@ -330,7 +330,7 @@ export default function VoiceTelephoneHistory({
                               <td className="px-4 py-3.5">{call.organizationName || "Unknown organization"}</td>
                             </>
                           )}
-                          <td className="px-4 py-3.5 text-slate-600">{date(call.createdAt)}</td>
+ <td className="px-4 py-3.5 text-slate-600">{date(call.createdAt)}</td>
                           <td className="px-4 py-3.5">
                             <span className={`${badgeClass} ${statusStyle(call.status)}`}>
                               {label(call.status)}
@@ -401,7 +401,7 @@ export default function VoiceTelephoneHistory({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="text-xl font-bold">{conversation?.contactName || detail.call.toNumber}</h3>
-                      <p className="mt-1 text-sm text-slate-500">{detail.call.toNumber} · {date(detail.call.createdAt)}</p>
+ <p className="mt-1 text-sm text-slate-500">{detail.call.toNumber} · {date(detail.call.createdAt)}</p>
                     </div>
                     <span className={`${badgeClass} ${statusStyle(detail.call.status)}`}>
                       {label(detail.call.status)}

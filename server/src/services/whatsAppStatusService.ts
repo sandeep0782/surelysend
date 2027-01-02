@@ -66,6 +66,7 @@ export async function syncWhatsAppDeliveryStatus(
       const message = await WhatsAppMessage.findOne({
         whatsAppAccount: accountId,
         metaMessageId: status.id,
+        direction: { $ne: "incoming" },
       }).session(session);
 
       if (!message) {
@@ -176,6 +177,8 @@ export async function syncWhatsAppDeliveryStatus(
       // --------------------------------------------------
 
       const recipient = await CampaignRunRecipient.findOne({
+        organization: message.organization,
+        campaign: message.campaign,
         campaignRun: message.campaignRun,
         metaMessageId: status.id,
       }).session(session);
@@ -221,6 +224,8 @@ export async function syncWhatsAppDeliveryStatus(
       // --------------------------------------------------
 
       const sentCount = await CampaignRunRecipient.countDocuments({
+        organization: message.organization,
+        campaign: message.campaign,
         campaignRun: message.campaignRun,
         status: {
           $in: ["sent", "delivered", "read"],
@@ -228,6 +233,8 @@ export async function syncWhatsAppDeliveryStatus(
       }).session(session);
 
       const deliveredCount = await CampaignRunRecipient.countDocuments({
+        organization: message.organization,
+        campaign: message.campaign,
         campaignRun: message.campaignRun,
         status: {
           $in: ["delivered", "read"],
@@ -235,17 +242,25 @@ export async function syncWhatsAppDeliveryStatus(
       }).session(session);
 
       const readCount = await CampaignRunRecipient.countDocuments({
+        organization: message.organization,
+        campaign: message.campaign,
         campaignRun: message.campaignRun,
         status: "read",
       }).session(session);
 
       const failedCount = await CampaignRunRecipient.countDocuments({
+        organization: message.organization,
+        campaign: message.campaign,
         campaignRun: message.campaignRun,
         status: "failed",
       }).session(session);
 
       await CampaignRun.updateOne(
-        { _id: message.campaignRun },
+        {
+          _id: message.campaignRun,
+          organization: message.organization,
+          campaign: message.campaign,
+        },
         {
           $set: {
             sentCount,
@@ -262,6 +277,7 @@ export async function syncWhatsAppDeliveryStatus(
       // --------------------------------------------------
 
       const campaignSent = await CampaignRunRecipient.countDocuments({
+        organization: message.organization,
         campaign: message.campaign,
         status: {
           $in: ["sent", "delivered", "read"],
@@ -269,6 +285,7 @@ export async function syncWhatsAppDeliveryStatus(
       }).session(session);
 
       const campaignDelivered = await CampaignRunRecipient.countDocuments({
+        organization: message.organization,
         campaign: message.campaign,
         status: {
           $in: ["delivered", "read"],
@@ -276,17 +293,22 @@ export async function syncWhatsAppDeliveryStatus(
       }).session(session);
 
       const campaignRead = await CampaignRunRecipient.countDocuments({
+        organization: message.organization,
         campaign: message.campaign,
         status: "read",
       }).session(session);
 
       const campaignFailed = await CampaignRunRecipient.countDocuments({
+        organization: message.organization,
         campaign: message.campaign,
         status: "failed",
       }).session(session);
 
       await Campaign.updateOne(
-        { _id: message.campaign },
+        {
+          _id: message.campaign,
+          organization: message.organization,
+        },
         {
           $set: {
             sentCount: campaignSent,

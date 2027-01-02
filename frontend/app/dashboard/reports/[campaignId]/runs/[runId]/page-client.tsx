@@ -238,7 +238,7 @@ export default function RunRecipientReportPage() {
               {report?.recipients.map((recipient) => (
                 <tr key={recipient.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">{recipient.name || "—"}</td>
-                  <td className="px-4 py-3">{recipient.phoneNumber}</td>
+ <td className="px-4 py-3">{recipient.phoneNumber}</td>
                   <td className="px-4 py-3 capitalize">
                     {recipient.status.replaceAll("_", " ")}
                   </td>

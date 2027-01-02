@@ -795,7 +795,7 @@ router.get(
         telephonyProvider: "plivo",
         simulated: false,
       }).select(
-        "toNumber fromNumber status dispatchStatus durationSeconds billableSeconds providerCost currency billingStatus billingReconciledAt createdAt endedAt campaign conversation errorMessage"
+ "toNumber fromNumber status dispatchStatus durationSeconds billableSeconds providerCost currency billingStatus billingReconciledAt createdAt endedAt campaign conversation errorMessage"
       ).lean();
 
       if (!call) {
@@ -811,7 +811,7 @@ router.get(
             channel: "phone",
             direction: "outbound",
           }).select(
-            "contactName phoneNumber status messages summary outcome sentiment followUpRequired followUpReason keyPoints analysisStatus analysisModel analyzedAt durationSeconds"
+ "contactName phoneNumber status messages summary outcome sentiment followUpRequired followUpReason keyPoints analysisStatus analysisModel analyzedAt durationSeconds"
           ).lean()
         : null;
 

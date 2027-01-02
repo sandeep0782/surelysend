@@ -282,7 +282,7 @@ export default function DashboardPage() {
                     {item.status?.replace(/_/g, " ")}
                   </td>
                   <td className="px-4 py-3 text-gray-500">
-                    {new Date(item.createdAt).toLocaleDateString("en-IN")}
+ {new Date(item.createdAt).toLocaleDateString("en-IN")}
                   </td>
                 </tr>
               ))}

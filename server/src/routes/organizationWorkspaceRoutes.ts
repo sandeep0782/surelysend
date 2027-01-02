@@ -51,7 +51,7 @@ router.get("/team", async (req,res) => {
   const page = Math.max(1,Math.min(10000,parseInt(String(req.query.page),10)||1));
   const filter = {organization:req.authUser!.organizationId};
   const [users,total] = await Promise.all([
-    User.find(filter).select("name email role status createdAt").sort({createdAt:-1,_id:-1}).skip((page-1)*25).limit(25).lean(),
+ User.find(filter).select("name email role status createdAt").sort({createdAt:-1,_id:-1}).skip((page-1)*25).limit(25).lean(),
     User.countDocuments(filter)
   ]);
   res.json({success:true,data:{users,total,page,pageSize:25}});
@@ -82,7 +82,7 @@ router.patch("/team/:id", async (req,res) => {
 });
 router.get("/activity", async(req,res) => {
   if(req.authUser?.role!=="organization-admin"){res.status(403).json({success:false,message:"Organization Admin access required."});return;}
-  const rows=await ActivityLog.find({"changes.organizationId":req.authUser.organizationId,action:/^organization\./}).select("actor action resourceType resourceId description createdAt").populate("actor","name").sort({createdAt:-1}).limit(100).lean();
+ const rows=await ActivityLog.find({"changes.organizationId":req.authUser.organizationId,action:/^organization\./}).select("actor action resourceType resourceId description createdAt").populate("actor","name").sort({createdAt:-1}).limit(100).lean();
   res.json({success:true,data:rows});
 });
 router.use((err:unknown,_req:import("express").Request,res:import("express").Response,_next:import("express").NextFunction)=>{

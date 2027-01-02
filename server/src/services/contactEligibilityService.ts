@@ -1,4 +1,4 @@
-import { readPermissionEvidence } from "./contactPermissionEvidence";
+
 import { Types } from "mongoose";
 import Contact from "../models/Contact";
 import WhatsAppSuppression from "../models/WhatsAppSuppression";
@@ -11,7 +11,7 @@ export async function checkContactEligibility(
     return { eligible: false, reason: "INVALID_ORGANIZATION" };
   }
 
-  const phone = phoneNumber.replace(/\D/g, "");
+ const phone = phoneNumber.replace(/\D/g, "");
 
   if (!/^[1-9]\d{7,14}$/.test(phone)) {
     return { eligible: false, reason: "INVALID_PHONE" };
@@ -46,10 +46,24 @@ export async function checkContactEligibility(
     return { eligible: false, reason: "RECIPIENT_OPTED_OUT" };
   }
 
-  const validConsent = readPermissionEvidence(contact);
 
-  if (!validConsent) {
-    return { eligible: false, reason: "CONSENT_NOT_ESTABLISHED" };
+  const now = Date.now();
+
+  const validPermission =
+    contact.optedIn === true &&
+    contact.consentStatus === "opted_in" &&
+    Boolean(contact.optInSource?.trim()) &&
+    contact.optInSource?.trim() !== "admin_verified_existing_consent" &&
+    Boolean(
+      contact.optedInAt &&
+      new Date(contact.optedInAt).getTime() <= now
+    );
+
+  if (!validPermission) {
+    return {
+      eligible: false,
+      reason: "CONSENT_NOT_ESTABLISHED",
+    };
   }
 
   return { eligible: true, reason: "" };
