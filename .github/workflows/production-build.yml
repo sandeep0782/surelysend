@@ -1,0 +1,179 @@
+name: SurelySend Production Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: surelysend-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  production-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    env:
+      NODE_VERSION: "22"
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            server/package-lock.json
+
+      - name: Verify environment
+        run: |
+          node -v
+          npm -v
+          uname -m
+
+      - name: Install backend dependencies
+        working-directory: server
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: "1"
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Backend TypeScript validation
+        working-directory: server
+        run: npx tsc --noEmit
+
+      - name: Backend regression tests
+        working-directory: server
+        run: npm run test:preferences
+
+      - name: Compile production backend
+        working-directory: server
+        run: npm run build:production
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Build standalone frontend
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+        run: |
+          if [ -z "$NEXT_PUBLIC_API_URL" ]; then
+            echo "Configure NEXT_PUBLIC_API_URL in repository variables."
+            exit 1
+          fi
+
+          npm run build
+
+      - name: Prepare frontend package
+        run: |
+          mkdir -p release/frontend
+
+          cp -a frontend/.next/standalone/. release/frontend/
+
+          mkdir -p release/frontend/.next/static
+          mkdir -p release/frontend/public
+
+          cp -a frontend/.next/static/. release/frontend/.next/static/
+          cp -a frontend/public/. release/frontend/public/
+
+          test -f release/frontend/server.js
+
+      - name: Prepare backend package
+        run: |
+          mkdir -p release/server
+
+          cp server/package.json release/server/
+          cp server/package-lock.json release/server/
+          cp -a server/dist release/server/
+
+          cd release/server
+
+          MONGOMS_DISABLE_POSTINSTALL=1 \
+          npm ci --omit=dev --no-audit --no-fund
+
+          test -f dist/index.js
+          node --check dist/index.js
+
+          test ! -d dist/tests
+          test ! -d node_modules/typescript
+          test ! -d node_modules/mongodb-memory-server
+
+      - name: Verify frontend startup
+        run: |
+          cd release/frontend
+
+          HOSTNAME=127.0.0.1 PORT=3100 \
+          NODE_ENV=production node server.js \
+            > /tmp/surelysend-frontend.log 2>&1 &
+
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3100/ > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          for route in \
+            / \
+            /login \
+            /pricing \
+            /tools \
+            /tools/emi-calculator \
+            /tools/pdf-merge \
+            /tools/pdf-split \
+            /tools/qr-code-generator \
+            /dashboard \
+            /admin/dashboard \
+            /robots.txt \
+            /sitemap.xml \
+            /ads.txt \
+            /tools-assets/pdfjs/pdf.worker.min.mjs
+          do
+            curl -fsS --max-time 15 \
+              "http://127.0.0.1:3100$route" > /dev/null
+
+            echo "PASS: $route"
+          done
+
+      - name: Generate release artifacts
+        run: |
+          mkdir -p artifacts
+
+          echo "$GITHUB_SHA" > release/frontend/RELEASE_COMMIT
+          echo "$GITHUB_SHA" > release/server/RELEASE_COMMIT
+
+          tar -czf artifacts/frontend-linux-x64.tar.gz \
+            -C release frontend
+
+          tar -czf artifacts/backend-linux-x64.tar.gz \
+            -C release server
+
+          cd artifacts
+          sha256sum *.tar.gz > SHA256SUMS
+
+          echo "===== RELEASE SIZE ====="
+          du -sh ../release/frontend
+          du -sh ../release/server
+          ls -lh
+
+      - name: Upload production artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: surelysend-production-${{ github.sha }}
+          path: artifacts/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
