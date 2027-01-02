@@ -124,12 +124,17 @@ export default function VoiceCallHistory({
   const [detailRefresh, setDetailRefresh] = useState(0);
   const [syncing, setSyncing] = useState(false);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [organizationId, globalAdmin, page, status, refresh];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    setLoading(true);
+    setError("");
+  }
   useEffect(() => {
     const controller = new AbortController();
     let disposed = false;
-
-    setLoading(true);
-    setError("");
 
     (globalAdmin
       ? listAllAdminVoiceCalls(page, controller.signal, status)
@@ -162,14 +167,21 @@ export default function VoiceCallHistory({
     ? selectedCall?.organization
     : organizationId;
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [selectedOrganizationId, selectedId, detailRefresh];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    if (Boolean(selectedId && selectedOrganizationId)) {
+    setDetailLoading(true);
+    setDetailError("");
+    }
+  }
   useEffect(() => {
     if (!selectedId || !selectedOrganizationId) return;
 
     const controller = new AbortController();
     let disposed = false;
-
-    setDetailLoading(true);
-    setDetailError("");
 
     getVoiceCall(
       selectedOrganizationId,

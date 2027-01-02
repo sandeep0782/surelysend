@@ -93,7 +93,7 @@ export default function Page() {
             </section>
             <section className={body}>
               <h2 className={heading}>Calculation methodology and limitations</h2>
-              <p>The calculator supports fixed annual nominal rates from 0% to 60%, a positive principal up to ₹100 crore, and 1 to 600 whole monthly periods. It uses a monthly reducing balance, equal-length repayment periods, fees paid separately, and optional extra principal payments starting with the first EMI. The final repayment is limited to the remaining principal plus accrued interest. Internally, amounts are calculated without rounding each month's instalment; displayed amounts are rounded to paise.</p>
+              <p>The calculator supports fixed annual nominal rates from 0% to 60%, a positive principal up to ₹100 crore, and 1 to 600 whole monthly periods. It uses a monthly reducing balance, equal-length repayment periods, fees paid separately, and optional extra principal payments starting with the first EMI. The final repayment is limited to the remaining principal plus accrued interest. Internally, amounts are calculated without rounding each month&apos;s instalment; displayed amounts are rounded to paise.</p>
               <p>It does not model changes in rates, daily interest, moratoriums, irregular payments, a lump sum at a future date, flat-rate loans, taxes or penalties that have not been entered as upfront charges. Results are illustrative financial planning estimates, not an offer, eligibility assessment or personalised financial advice.</p>
             </section>
             <section className={body}>

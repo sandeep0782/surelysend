@@ -73,9 +73,13 @@ export default function VoiceConversationHistory({
   const [detailRefresh, setDetailRefresh] = useState(0);
   const retryBusy = useRef(false);
 
-  useEffect(() => {
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [selectedOrganizationId, selectedId];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
     setRetryError("");
-  }, [selectedOrganizationId, selectedId]);
+  }
 
   async function retryAnalysis() {
     if (!selectedId || retryBusy.current ||
@@ -123,12 +127,17 @@ export default function VoiceConversationHistory({
     };
   }, [selectedId]);
 
-  useEffect(() => {
-    let ignore = false;
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [organizationId, globalAdmin, page, refresh];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
     setLoading(true);
     setError("");
     setData(null);
+  }
+  useEffect(() => {
+    let ignore = false;
 
     (globalAdmin
       ? getAllAdminVoiceConversations(page)
@@ -150,19 +159,21 @@ export default function VoiceConversationHistory({
     return () => { ignore = true; };
   }, [organizationId, globalAdmin, page, refresh]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs4 = [selectedOrganizationId, selectedId, detailRefresh];
+  const [previousResetInputs4, setPreviousResetInputs4] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs4 === null || resetInputs4.some((value, index) => !Object.is(value, previousResetInputs4[index]))) {
+    setPreviousResetInputs4(resetInputs4);
+    setSelected(null); setDetailError(""); setDetailLoading(Boolean(selectedId && /^[a-f0-9]{24}$/i.test(selectedOrganizationId)));
+  }
   useEffect(() => {
     let ignore = false;
 
-    setSelected(null);
-    setDetailError("");
-
     if (!selectedId ||
         !/^[a-f0-9]{24}$/i.test(selectedOrganizationId)) {
-      setDetailLoading(false);
+
       return;
     }
-
-    setDetailLoading(true);
 
     getVoiceConversation(selectedOrganizationId, selectedId)
       .then(result => {
@@ -182,15 +193,17 @@ export default function VoiceConversationHistory({
     return () => { ignore = true; };
   }, [selectedOrganizationId, selectedId, detailRefresh]);
 
+  const selectedConversationId = selected?._id;
+  const selectedConversationStatus = selected?.status;
+  const selectedAnalysisStatus = selected?.analysisStatus;
   useEffect(() => {
     if (
       !selectedId ||
       !/^[a-f0-9]{24}$/i.test(selectedOrganizationId) ||
-      !selected ||
-      selected._id !== selectedId ||
-      selected.status !== "completed" ||
+      selectedConversationId !== selectedId ||
+      selectedConversationStatus !== "completed" ||
       !["pending", "processing"].includes(
-        selected.analysisStatus || "pending"
+        selectedAnalysisStatus || "pending"
       )
     ) return;
 
@@ -237,9 +250,9 @@ export default function VoiceConversationHistory({
   }, [
     selectedOrganizationId,
     selectedId,
-    selected?._id,
-    selected?.status,
-    selected?.analysisStatus,
+    selectedConversationId,
+    selectedConversationStatus,
+    selectedAnalysisStatus,
   ]);
 
   const conversations = data?.conversations ?? [];

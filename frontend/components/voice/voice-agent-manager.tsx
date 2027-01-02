@@ -60,12 +60,20 @@ export default function VoiceAgentManager({
   const [organizationsLoading, setOrganizationsLoading] = useState(false);
   const [organizationsError, setOrganizationsError] = useState("");
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [globalAdmin, refresh];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    if (globalAdmin) {
+    setOrganizationsLoading(true);
+    setOrganizationsError("");
+    }
+  }
   useEffect(() => {
     if (!globalAdmin) return;
 
     let ignore = false;
-    setOrganizationsLoading(true);
-    setOrganizationsError("");
 
     organizationApi.list()
       .then(items => {
@@ -108,10 +116,17 @@ export default function VoiceAgentManager({
     return () => onLockChange?.(false);
   }, [formOpen, saving, telephoneAgent, historyAgent, onLockChange]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [page, refresh, organizationId, globalAdmin];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    setLoading(true);
+  }
   useEffect(() => {
     const controller = new AbortController();
     let ignore = false;
-    setLoading(true);
+
     (globalAdmin
       ? listAllAdminVoiceAgents(page, controller.signal)
       : listVoiceAgents(page, controller.signal, organizationId))

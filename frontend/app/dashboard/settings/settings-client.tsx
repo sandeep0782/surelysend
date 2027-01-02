@@ -31,8 +31,16 @@ export default function SettingsPage(){
   const [notice,setNotice]=useState("");
   const [create,setCreate]=useState(false);
   const [form,setForm]=useState({name:"",email:"",password:"",role:"campaign-manager"});
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [tab,page,version,isAdmin];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    setLoading(true);
+    setError("");
+  }
   useEffect(()=>{
-    const controller=new AbortController();setLoading(true);setError("");
+    const controller=new AbortController();
     const options={signal:controller.signal};
     const task=tab==="team"&&isAdmin
       ?request<{users:Member[];total:number}>("/team?page="+page,options).then(data=>{if(!controller.signal.aborted){setMembers(data.users);setTotal(data.total);}})

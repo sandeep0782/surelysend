@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
@@ -117,8 +118,8 @@ export default function JpgToPngConverterPage() {
                 <button type="button" onClick={reset} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50"><X size={16} /> Remove</button>
               </div>
               <div className="grid gap-5 sm:grid-cols-2">
-                <div className="overflow-hidden rounded-xl border border-slate-200"><div className="bg-slate-100 px-4 py-2 text-sm font-semibold">Original JPG</div><div className="flex h-64 items-center justify-center bg-slate-50 p-3">{originalUrl && <img src={originalUrl} alt="Original JPG preview" className="max-h-full max-w-full object-contain" />}</div><p className="px-4 py-3 text-sm text-slate-600">{formatBytes(file.size)}</p></div>
-                <div className="overflow-hidden rounded-xl border border-slate-200"><div className="bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800">Converted PNG</div><div className="flex h-64 items-center justify-center bg-slate-50 p-3">{result ? <img src={result.url} alt="Converted PNG preview" className="max-h-full max-w-full object-contain" /> : <div className="text-center text-slate-400"><ImageIcon className="mx-auto mb-2" size={32} /><p className="text-sm">Your PNG preview will appear here</p></div>}</div><p className="px-4 py-3 text-sm text-slate-600">{result ? `${formatBytes(result.size)} · ${result.width} × ${result.height} px` : "Not converted yet"}</p></div>
+                <div className="overflow-hidden rounded-xl border border-slate-200"><div className="bg-slate-100 px-4 py-2 text-sm font-semibold">Original JPG</div><div className="flex h-64 items-center justify-center bg-slate-50 p-3">{originalUrl && <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }} src={originalUrl} alt="Original JPG preview" className="max-h-full max-w-full object-contain" />}</div><p className="px-4 py-3 text-sm text-slate-600">{formatBytes(file.size)}</p></div>
+                <div className="overflow-hidden rounded-xl border border-slate-200"><div className="bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800">Converted PNG</div><div className="flex h-64 items-center justify-center bg-slate-50 p-3">{result ? <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }} src={result.url} alt="Converted PNG preview" className="max-h-full max-w-full object-contain" /> : <div className="text-center text-slate-400"><ImageIcon className="mx-auto mb-2" size={32} /><p className="text-sm">Your PNG preview will appear here</p></div>}</div><p className="px-4 py-3 text-sm text-slate-600">{result ? `${formatBytes(result.size)} · ${result.width} × ${result.height} px` : "Not converted yet"}</p></div>
               </div>
               <div className="mt-6 flex flex-wrap gap-3">
                 <button type="button" onClick={convert} disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"><ArrowRight size={18} /> {busy ? "Converting…" : result ? "Convert Again" : "Convert to PNG"}</button>

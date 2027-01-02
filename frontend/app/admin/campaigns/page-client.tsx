@@ -1,7 +1,7 @@
 "use client";
+import { useClientClock } from "@/lib/use-client-clock";
 import CampaignPagination from "@/components/admin/campaign-pagination";
 import { RefreshCw } from "lucide-react";
-
 
 import { Plus } from "lucide-react";
 
@@ -15,8 +15,6 @@ import {
   Trash2,
   Loader2,
   Send,
-  CheckCircle2,
-  Users,
   Pause,
   Play,
   Square,
@@ -28,7 +26,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { campaignApi, type Campaign } from "@/lib/campaign-api";
 import { organizationCampaignApi } from "@/lib/organization-campaign-api";
-import { whatsAppQrApi } from "@/lib/whatsapp-qr-api";
 
 const PAGE_SIZE = 10;
 
@@ -37,12 +34,6 @@ interface Pagination {
   limit: number;
   total: number;
   totalPages: number;
-}
-
-interface TriggerResult {
-  runId: string;
-  runNumber: number;
-  totalRecipients: number;
 }
 
 export default function CampaignsPage({
@@ -91,15 +82,7 @@ export default function CampaignsPage({
   });
 
   const [page, setPage] = useState(1);
-  const [nowMs, setNowMs] = useState<number | null>(null);
-
-  useEffect(() => {
-    setNowMs(Date.now());
-    const timer = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const nowMs = useClientClock();
 
   function nextSendLabel(campaign: Campaign): string {
     if (campaign.status === "completed") return "Completed";
@@ -131,35 +114,37 @@ export default function CampaignsPage({
   const [deletingId, setDeletingId] = useState("");
   const [controllingId, setControllingId] = useState("");
   const [error, setError] = useState("");
-  const [results, setResults] = useState<
-    Record<string, TriggerResult>
-  >({});
 
-  const loadCampaigns = useCallback(async (targetPage: number) => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const response = organizationMode
-        ? await organizationCampaignApi.list(targetPage, PAGE_SIZE)
-        : await campaignApi.list(targetPage, PAGE_SIZE);
-
-      setCampaigns(response.campaigns);
-      setPagination(response.pagination);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load campaigns"
-      );
-    } finally {
-      setLoading(false);
-    }
+  const fetchCampaigns = useCallback((targetPage: number, active: () => boolean = () => true) => {
+    return (organizationMode
+      ? organizationCampaignApi.list(targetPage, PAGE_SIZE)
+      : campaignApi.list(targetPage, PAGE_SIZE))
+      .then((response: Awaited<ReturnType<typeof campaignApi.list>>) => {
+        if (!active()) return;
+        setCampaigns(response.campaigns);
+        setPagination(response.pagination);
+      }).catch((err: unknown) => {
+        if (active()) setError(err instanceof Error ? err.message : "Unable to load campaigns");
+      }).finally(() => { if (active()) setLoading(false); });
   }, [organizationMode]);
 
+  function loadCampaigns(targetPage: number) {
+    setLoading(true);
+    setError("");
+    return fetchCampaigns(targetPage);
+  }
+
+  const [loadedScope, setLoadedScope] = useState<{ page: number; organizationMode: boolean } | null>(null);
+  if (loadedScope?.page !== page || loadedScope.organizationMode !== organizationMode) {
+    setLoadedScope({ page, organizationMode });
+    setLoading(true);
+    setError("");
+  }
   useEffect(() => {
-    void loadCampaigns(page);
-  }, [page, loadCampaigns]);
+    let active = true;
+    void fetchCampaigns(page, () => active);
+    return () => { active = false; };
+  }, [page, fetchCampaigns]);
 
   // Refresh campaign statuses every 5 seconds while runs are active.
   useEffect(() => {
@@ -167,11 +152,13 @@ export default function CampaignsPage({
       return;
     }
 
+    let active = true;
     const interval = window.setInterval(async () => {
       try {
         const response = organizationMode
           ? await organizationCampaignApi.list(page, PAGE_SIZE)
           : await campaignApi.list(page, PAGE_SIZE);
+        if (!active) return;
         setCampaigns(response.campaigns);
         setPagination(response.pagination);
       } catch (error) {
@@ -179,85 +166,8 @@ export default function CampaignsPage({
       }
     }, 5000);
 
-    return () => window.clearInterval(interval);
-  }, [campaigns, page]);
-
-  async function handleQrSingleSend(campaign: Campaign) {
-    if (triggeringId) return;
-
-    setError("");
-
-    try {
-      const result = await campaignApi.getCampaign(campaign._id);
-      const details = result.campaign;
-
-      if (details.senderType !== "qr-session") {
-        throw new Error("This is not a QR campaign.");
-      }
-
-      const connectionId =
-        typeof details.whatsAppQrConnection === "string"
-          ? details.whatsAppQrConnection
-          : details.whatsAppQrConnection?._id;
-      const organizationId = details.organization?._id;
-
-      if (!connectionId || !organizationId) {
-        throw new Error("QR connection or organization is missing.");
-      }
-
-      const message = details.messageText?.trim() || "";
-      const imageUrl = details.headerImageUrl?.trim() || "";
-
-      if (!message && !imageUrl) {
-        throw new Error("Campaign has no message or image.");
-      }
-
-      const to = window.prompt(
-        "Enter ONE recipient number with country code (digits only):"
-      );
-
-      if (to === null) return;
-
-      const recipient = to.trim();
-
-      if (!/^[1-9][0-9]{7,14}$/.test(recipient)) {
-        throw new Error("Enter a valid number with country code, without + or spaces.");
-      }
-
-      const confirmed = window.confirm(
-        `Send this QR campaign message to ${recipient} only?`
-      );
-
-      if (!confirmed) return;
-
-      setTriggeringId(campaign._id);
-
-      const response = imageUrl
-        ? await whatsAppQrApi.sendImage(
-            connectionId,
-            recipient,
-            imageUrl,
-            message,
-            organizationId
-          )
-        : await whatsAppQrApi.sendTest(
-            connectionId,
-            recipient,
-            message,
-            organizationId
-          );
-
-      window.alert(
-        `Message submitted to ${recipient}. Status: ${response.status}`
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "QR message sending failed."
-      );
-    } finally {
-      setTriggeringId("");
-    }
-  }
+    return () => { active = false; window.clearInterval(interval); };
+  }, [campaigns, page, organizationMode]);
 
   async function handleOrganizationTrigger(campaign: Campaign) {
     if (triggeringId) return;
@@ -321,15 +231,6 @@ export default function CampaignsPage({
 
       const response = await campaignApi.trigger(campaign._id, expectedMode);
 
-      setResults((previous) => ({
-        ...previous,
-        [campaign._id]: {
-          runId: response.runId,
-          runNumber: response.runNumber,
-          totalRecipients: response.totalRecipients,
-        },
-      }));
-
       await loadCampaigns(page);
       window.alert(`Run #${response.runNumber} started successfully`);
     } catch (err) {
@@ -342,7 +243,6 @@ export default function CampaignsPage({
       setTriggeringId("");
     }
   }
-
 
   async function handleControl(
     campaign: Campaign,
@@ -415,8 +315,6 @@ export default function CampaignsPage({
             disabled={loading}
             className="ss-campaign-refresh"
           ><RefreshCw size={16} /> Refresh</button>
-
-
 
           {(!organizationMode || canManageOrganizationCampaigns) && (
             <Link
@@ -539,7 +437,6 @@ export default function CampaignsPage({
                             </Link>
                           )}
 
-
                         {(!organizationMode || canManageOrganizationCampaigns) &&
                           campaign.senderType === "qr-session" &&
                           ["running", "paused"].includes(campaign.status) && (
@@ -630,7 +527,6 @@ export default function CampaignsPage({
                           )}
                         </Button>}
 
-
                         {organizationMode && canManageOrganizationCampaigns && canTrigger(campaign.status) && (
                           <Button
                             type="button"
@@ -648,7 +544,6 @@ export default function CampaignsPage({
                             )}
                           </Button>
                         )}
-
 
                         {(!organizationMode || canManageOrganizationCampaigns) &&
                           campaign.status === "draft" && (
@@ -685,8 +580,6 @@ export default function CampaignsPage({
                             <Ban className="h-4 w-4 text-red-600" />
                           </span>
                         )}
-
-
 
                       </div>
                     </td>

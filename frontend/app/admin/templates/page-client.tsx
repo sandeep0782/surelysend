@@ -22,60 +22,60 @@ export default function TemplatesPage() {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
 
-  const loadAccounts = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const result = tenant ? await fetch("/api/proxy/organization-inbox/accounts",{credentials:"same-origin",cache:"no-store"}).then(async response=>{
-        const data=await response.json();
-        if(!response.ok) throw new Error(data.message || "Unable to load accounts.");
-        return data as {accounts:WhatsAppAccount[]};
-      }) : await whatsAppAccountApi.list();
-      const connected = result.accounts.filter(
-        (account) => account.status === "connected" && account.isActive
-      );
+  useEffect(() => {
+    let active = true;
+    const task = tenant ? fetch("/api/proxy/organization-inbox/accounts",{credentials:"same-origin",cache:"no-store"}).then(async response=>{
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.message || "Unable to load accounts.");
+      return data as {accounts:WhatsAppAccount[]};
+    }) : whatsAppAccountApi.list();
+    task.then((result: { accounts: WhatsAppAccount[] }) => {
+      if (!active) return;
+      const connected = result.accounts.filter(account => account.status === "connected" && account.isActive);
       setAccounts(connected);
-      setAccountId((previous) =>
-        connected.some((account) => account._id === previous)
-          ? previous
-          : connected[0]?._id || ""
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load accounts");
-    } finally {
-      setLoading(false);
-    }
+      setAccountId(previous => connected.some(account => account._id === previous) ? previous : connected[0]?._id || "");
+    }).catch((err: unknown) => {
+      if (active) setError(err instanceof Error ? err.message : "Unable to load accounts");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [tenant]);
 
-  useEffect(() => {
-    void loadAccounts();
-  }, [loadAccounts]);
-
-  const loadTemplates = useCallback(async () => {
-    if (!accountId) {
-      setTemplates([]);
-      return;
+  const [accountScope, setAccountScope] = useState<readonly unknown[] | null>(null);
+  const scope = [tenant, accountId];
+  if (accountScope === null || scope.some((value,index) => !Object.is(value, accountScope[index]))) {
+    setAccountScope(scope);
+    setTemplates([]);
+    setSelected(null);
+    setError("");
+    setLoading(Boolean(accountId) || accountScope === null);
+    if (accountScope !== null && accountScope[0] !== tenant) {
+      setAccounts([]);
+      setAccountId("");
+      setLoading(true);
     }
+  }
+  const fetchTemplates = useCallback((active: () => boolean = () => true) => {
+    if (!accountId) return Promise.resolve();
+    return getApprovedWhatsAppTemplates(accountId).then((result: Awaited<ReturnType<typeof getApprovedWhatsAppTemplates>>) => {
+      if (active()) setTemplates(result.templates);
+    }).catch((err: unknown) => {
+      if (active()) setError(err instanceof Error ? err.message : "Unable to load templates");
+    }).finally(() => { if (active()) setLoading(false); });
+  }, [accountId]);
 
+  function loadTemplates() {
+    if (!accountId) return;
     setLoading(true);
     setError("");
     setTemplates([]);
     setSelected(null);
-
-    try {
-      const result = await getApprovedWhatsAppTemplates(accountId);
-      setTemplates(result.templates);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load templates");
-    } finally {
-      setLoading(false);
-    }
-  }, [accountId]);
-
+    return fetchTemplates();
+  }
   useEffect(() => {
-    void loadTemplates();
-  }, [loadTemplates]);
+    let active = true;
+    void fetchTemplates(() => active);
+    return () => { active = false; };
+  }, [fetchTemplates]);
 
   const filtered = useMemo(() => {
     const term = search.toLowerCase().trim();

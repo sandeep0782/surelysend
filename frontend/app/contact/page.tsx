@@ -85,7 +85,7 @@ export default function ContactPage() {
             <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
               Have a question about SurelySend, WhatsApp, email marketing, AI voice calling,
               our free tools, or a potential partnership?
-              We'd be glad to hear from you.
+              We&apos;d be glad to hear from you.
             </p>
           </header>
 
@@ -98,11 +98,11 @@ export default function ContactPage() {
               </p>
 
               <h2 className="text-2xl font-bold tracking-tight text-slate-950">
-                Let's start a conversation.
+                Let&apos;s start a conversation.
               </h2>
 
               <p className="mt-4 text-sm leading-7 text-slate-600">
-                Whether you're exploring our platform or need
+                Whether you&apos;re exploring our platform or need
                 assistance with an existing account, you can
                 reach out using the details below.
               </p>

@@ -79,14 +79,19 @@ export default function OrganizationEmailSettings({
   const [notice, setNotice] = useState("");
   const [version, setVersion] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [organizationId, version];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
     setError("");
     setForm(null);
     setDirty(false);
     setPassword("");
     setClearPassword(false);
+  }
+  useEffect(() => {
+    const controller = new AbortController();
 
     requestSettings(organizationId, {
       signal: controller.signal,
@@ -147,7 +152,6 @@ export default function OrganizationEmailSettings({
       setVerifying(false);
     }
   }
-
 
   async function sendTestEmail() {
     if (
@@ -363,7 +367,6 @@ export default function OrganizationEmailSettings({
                   <option value={465}>465 — TLS</option>
                 </select>
               </label>
-
 
               <label className="space-y-1.5 text-sm font-medium">
                 <span>SMTP Password</span>

@@ -84,20 +84,31 @@ export function CampaignAudiencePicker({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [organizationId];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
     setSelected([]);
     setPage(1);
     setSearch("");
-  }, [organizationId]);
+  }
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [organizationId, mode, page, search];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    if (mode === "groups") {
+    setLoading(true);
+    setError("");
+    setGroups(null);
+    }
+  }
   useEffect(() => {
     if (mode !== "groups") return;
 
     const controller = new AbortController();
-
-    setLoading(true);
-    setError("");
-    setGroups(null);
 
     const query = new URLSearchParams({
       page: String(page),
@@ -163,7 +174,7 @@ export function CampaignAudiencePicker({
               All Eligible Contacts
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Add the organization's eligible {channel === "email"
+              Add the organization&apos;s eligible {channel === "email"
                 ? "email"
                 : channel === "whatsapp"
                   ? "WhatsApp"

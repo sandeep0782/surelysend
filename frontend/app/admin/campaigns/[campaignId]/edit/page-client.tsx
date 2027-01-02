@@ -87,7 +87,6 @@ function EditCampaignContent({ organizationMode }: { organizationMode: boolean }
         setMessageText(campaign.messageText ?? "");
         setProductUrl(campaign.productUrl ?? "");
 
-
         const [accountResult, qrResult] = await Promise.all([
           organizationMode
             ? fetch("/api/proxy/organization-inbox/accounts", {
@@ -142,19 +141,25 @@ function EditCampaignContent({ organizationMode }: { organizationMode: boolean }
     return () => {
       active = false;
     };
-  }, [campaignId]);
+  }, [campaignId, organizationMode]);
 
-  useEffect(() => {
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [whatsAppAccount];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
     setTemplates([]);
     setTemplatesError("");
+    setTemplatesLoading(Boolean(whatsAppAccount));
+  }
+  useEffect(() => {
 
     if (!whatsAppAccount) {
-      setTemplatesLoading(false);
+
       return;
     }
 
     let active = true;
-    setTemplatesLoading(true);
 
     getApprovedWhatsAppTemplates(whatsAppAccount)
       .then((result) => {

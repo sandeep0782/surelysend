@@ -40,7 +40,7 @@ export default function Page() {
               <li><strong>Choose SIP projection or goal planner.</strong> Use the first to find a hypothetical future balance from a monthly contribution. Use the second to calculate the starting monthly contribution for a target amount.</li>
               <li><strong>Set an annual return assumption and time horizon.</strong> The rate represents effective annual growth under the model, not a current mutual fund return or guaranteed future rate.</li>
               <li><strong>Enter any existing corpus and annual step-up.</strong> A starting balance grows from the first day. A step-up increases the monthly SIP at every investment anniversary.</li>
-              <li><strong>Account for inflation and contribution timing.</strong> Choose whether payments are made at the beginning or end of each month. If your goal is stated at today's prices, the goal planner increases it by the assumed inflation rate.</li>
+              <li><strong>Account for inflation and contribution timing.</strong> Choose whether payments are made at the beginning or end of each month. If your goal is stated at today&apos;s prices, the goal planner increases it by the assumed inflation rate.</li>
               <li><strong>Review the sensitivity table and download your schedule.</strong> Compare lower and higher assumed returns, check the final-year contribution, and see year-by-year estimates rather than relying only on the final number.</li>
             </ol>
           </section>
@@ -66,7 +66,7 @@ export default function Page() {
               FV = P × ((1 + r)<sup>n</sup> − 1) ÷ r
             </div>
             <p>If the rate is zero, FV equals P × n. Beginning-of-month contributions multiply the fixed-contribution formula by (1 + r). An initial corpus grows separately over the full period.</p>
-            <p>For a step-up plan, monthly contributions change each year. The calculator simulates each month instead of assuming a single constant contribution. The annual step-up is applied before the first payment of years two, three and onward. For end-of-month contributions, the closing balance equals the opening balance multiplied by (1 + r), plus that month's contribution.</p>
+            <p>For a step-up plan, monthly contributions change each year. The calculator simulates each month instead of assuming a single constant contribution. The annual step-up is applied before the first payment of years two, three and onward. For end-of-month contributions, the closing balance equals the opening balance multiplied by (1 + r), plus that month&apos;s contribution.</p>
             <p>Estimated gains or losses equal the projected closing balance minus the entered initial corpus and all contributions. No intermediate balance is rounded for calculation. Rounding is used only for display and CSV output. Other calculators may use the nominal rate R ÷ 1,200 rather than the effective-rate conversion above.</p>
           </section>
           <section className={body}>
@@ -91,13 +91,13 @@ export default function Page() {
               ["Projected gain","₹5,09,650","₹6,62,841"],
               ["Final monthly SIP","₹5,000","₹11,790"],
             ].map(([name,a,b]) => <tr key={name}><th scope="row" className={th}>{name}</th><td className={td}>{a}</td><td className={td}>{b}</td></tr>)}</tbody></table></div>
-            <p>The larger balance is not all extra investment gain: total contributions are also higher by about ₹3.56 lakh. A step-up plan may require a much greater monthly budget later, so the schedule displays the actual contribution at each investment year. The tool's comparison keeps the initial SIP and annual return identical.</p>
+            <p>The larger balance is not all extra investment gain: total contributions are also higher by about ₹3.56 lakh. A step-up plan may require a much greater monthly budget later, so the schedule displays the actual contribution at each investment year. The tool&apos;s comparison keeps the initial SIP and annual return identical.</p>
           </section>
           <section className={body}>
             <h2 className={heading}>Goal planning: today’s ₹25 lakh is not tomorrow’s ₹25 lakh</h2>
             <p>Suppose a hypothetical expense costs ₹25,00,000 today and is expected in 10 years. At 6% assumed annual inflation, its estimated future cost is ₹44,77,119, using the relationship:</p>
-            <div className="overflow-x-auto rounded-xl bg-slate-50 p-4 text-center font-semibold text-slate-900">Future target = Today's cost × (1 + inflation rate)<sup>years</sup></div>
-            <p>Under the same illustrative 12% annual return, end-of-month contributions, no starting corpus and no step-up, the required monthly SIP is approximately ₹20,174 when the target is stated in today's money. If the desired amount is instead a fixed future ₹25 lakh, the calculated contribution is ₹11,265. Both contributions are rounded up to a whole rupee.</p>
+            <div className="overflow-x-auto rounded-xl bg-slate-50 p-4 text-center font-semibold text-slate-900">Future target = Today&apos;s cost × (1 + inflation rate)<sup>years</sup></div>
+            <p>Under the same illustrative 12% annual return, end-of-month contributions, no starting corpus and no step-up, the required monthly SIP is approximately ₹20,174 when the target is stated in today&apos;s money. If the desired amount is instead a fixed future ₹25 lakh, the calculated contribution is ₹11,265. Both contributions are rounded up to a whole rupee.</p>
             <p>The goal planner uses the value of a ₹1 monthly contribution under the selected assumptions as a growth factor, subtracts the projected existing corpus from the future target, then divides the remaining gap by that factor. Inflation may vary by household and category of expense; a target is an estimate, not a known future price.</p>
           </section>
           <section className={body}>
@@ -116,7 +116,7 @@ export default function Page() {
           <section className={body}>
             <h2 className={heading}>SIP, lump sum and real purchasing power</h2>
             <p>A lump sum is exposed to market movements from the beginning, whereas each SIP contribution starts at a different time. A starting balance entered in this calculator receives the full duration of modelled growth; future contributions grow only after they are deposited. Comparing those approaches without keeping total amounts and deposit timing in view can be misleading.</p>
-            <p>The inflation-adjusted balance is computed as the nominal balance divided by (1 + annual inflation rate) raised to the elapsed years. For monthly rows the exponent is elapsed months divided by 12. The resulting amount expresses today's approximate purchasing power, not actual spendable redemption proceeds.</p>
+            <p>The inflation-adjusted balance is computed as the nominal balance divided by (1 + annual inflation rate) raised to the elapsed years. For monthly rows the exponent is elapsed months divided by 12. The resulting amount expresses today&apos;s approximate purchasing power, not actual spendable redemption proceeds.</p>
           </section>
           <section className={body}>
             <h2 className={heading}>Costs, risks and limitations</h2>
@@ -129,7 +129,7 @@ export default function Page() {
               <li>Monthly contribution timing is simplified to the first or last instant of each month. Actual trading days and processing delays can affect investment outcomes.</li>
             </ul>
             <p>SurelySend provides this calculator for educational illustration. It does not recommend, distribute or sell mutual fund schemes through this tool. Validate any inputs and seek independently qualified assistance where needed.</p>
-            <p>Further reading: <a className={link} href="https://investor.sebi.gov.in/calculators/sip_calculator.html" target="_blank" rel="noopener noreferrer">SEBI Investor — SIP calculator and illustration disclaimer</a> and <a className={link} href="https://investor.sebi.gov.in/investment-thingsbeforeinv.html" target="_blank" rel="noopener noreferrer">SEBI Investor — factors to consider before investing</a>. The examples above are original calculations using SurelySend's explicit assumptions.</p>
+            <p>Further reading: <a className={link} href="https://investor.sebi.gov.in/calculators/sip_calculator.html" target="_blank" rel="noopener noreferrer">SEBI Investor — SIP calculator and illustration disclaimer</a> and <a className={link} href="https://investor.sebi.gov.in/investment-thingsbeforeinv.html" target="_blank" rel="noopener noreferrer">SEBI Investor — factors to consider before investing</a>. The examples above are original calculations using SurelySend&apos;s explicit assumptions.</p>
           </section>
           <section className={body}>
             <h2 className={heading}>Frequently asked questions</h2>

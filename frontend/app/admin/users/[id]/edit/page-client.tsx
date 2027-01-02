@@ -85,18 +85,13 @@ function EditUserContent({ params }: PageProps) {
 
   const isSuperAdmin = form.role === "super-admin";
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const [userResult, organizationResult] = await Promise.all([
+  const fetchLoadData = useCallback((active: () => boolean = () => true) => {
+    return (Promise.all([
         userApi.get(id),
         organizationApi.list(),
-      ]);
-
+      ])).then(async ([userResult, organizationResult]) => {
+      if (!active()) return;
       const loadedUser = userResult.user;
-
       setUser(loadedUser);
       setForm({
         name: loadedUser.name,
@@ -105,22 +100,33 @@ function EditUserContent({ params }: PageProps) {
         role: loadedUser.role,
         organization: getOrganizationId(loadedUser),
       });
-
       setOrganizations(organizationResult);
-    } catch (err) {
+    }).catch(err => {
+      if (!active()) return;
       setError(
         err instanceof Error
           ? err.message
           : "Unable to load user information.",
       );
-    } finally {
+    }).finally(() => {
+      if (!active()) return;
       setLoading(false);
-    }
+    });
   }, [id]);
 
+  const [previousLoadDataInputs, setPreviousLoadDataInputs] = useState<readonly unknown[] | null>(null);
+  const loadDataInputs = [id];
+  if (previousLoadDataInputs === null || loadDataInputs.some((value,index) => !Object.is(value, previousLoadDataInputs[index]))) {
+    setPreviousLoadDataInputs(loadDataInputs);
+    setLoading(true);
+    setError("");
+  }
+
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    let active = true;
+    void fetchLoadData(() => active);
+    return () => { active = false; };
+  }, [fetchLoadData]);
 
   function updateField<K extends keyof FormState>(
     field: K,

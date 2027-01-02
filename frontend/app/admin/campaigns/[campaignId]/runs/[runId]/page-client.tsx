@@ -4,7 +4,6 @@ import {
   formatCampaignSkipReason,
 } from "@/lib/campaign-skip-reasons";
 
-
 import { Suspense } from "react";
 
 import { useEffect, useState } from "react";
@@ -16,7 +15,6 @@ import { organizationCampaignApi } from "@/lib/organization-campaign-api";
 import {
   campaignRunReportApi,
   type RunRecipient,
-  type DeliveryStatus,
 } from "@/lib/campaign-run-report-api";
 
 const statuses = [
@@ -82,7 +80,7 @@ function RunDeliveryReportContent({ organizationMode }: { organizationMode: bool
     return () => {
       active = false;
     };
-  }, [campaignId, runId, page, status, debouncedPhone, refreshKey]);
+  }, [campaignId, runId, page, status, debouncedPhone, refreshKey, organizationMode]);
 
   const [exporting, setExporting] = useState(false);
 
@@ -162,7 +160,7 @@ function RunDeliveryReportContent({ organizationMode }: { organizationMode: bool
     return () => {
       active = false;
     };
-  }, [campaignId, runId, refreshKey]);
+  }, [campaignId, runId, refreshKey, organizationMode]);
 
   function formatDate(value?: string | null) {
     return value ? new Date(value).toLocaleString() : "—";

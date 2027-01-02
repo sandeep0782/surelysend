@@ -79,7 +79,7 @@ export default function SurelySendFooter() {
             >
               Better conversations?{" "}
               <span className="text-emerald-400">
-                You're in the right place.
+                You&apos;re in the right place.
               </span>
             </h2>
 

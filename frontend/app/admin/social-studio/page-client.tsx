@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import PreviewImage from "next/image";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Camera, Sparkles, CalendarClock, RefreshCw, ImagePlus, Link2 } from "lucide-react";
 
 type Config = { oauthConfigured:boolean; mediaConfigured:boolean; liveEnabled:boolean; aiConfigured:boolean; csrf:string; callbackOrigin:string; organizations:{_id:string;name:string}[] };
@@ -95,12 +96,19 @@ function Workspace({config,org}:{config:Config;org:string}) {
   const run=async(fn:()=>Promise<void>)=>{setBusy(true);setError("");setNotice("");try{await fn();}catch(e){setError(message(e));}finally{setBusy(false);}};
   const mutate=<T,>(path:string,body:Record<string,unknown>)=>api<T>(prefix+path,body,config.csrf);
   const active=accounts.filter(a=>a.eligible);
-  const [callbackMatches,setCallbackMatches]=useState(false);
-  useEffect(()=>setCallbackMatches(config.callbackOrigin===window.location.origin),[config.callbackOrigin]);
+  const origin = useSyncExternalStore(subscribeOrigin, readOrigin, serverOrigin);
+  const callbackMatches = origin !== "" && config.callbackOrigin === origin;
   const name=(id:string)=>accounts.find(a=>a._id===id)?.username||"Unknown account";
   const target=posts.find(p=>p._id===scheduleId);
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [prefix,scheduleId];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    setPreview(null);
+  }
   useEffect(()=>{
-    setPreview(null);if(!scheduleId)return;
+    if(!scheduleId)return;
     let current=true;
     void api<{_id:string;caption:string;imageBase64:string}>(prefix+"/posts/"+scheduleId+"/preview").then(p=>{if(current)setPreview(p);}).catch(e=>{if(current)setError(message(e));});
     return ()=>{current=false;};
@@ -143,7 +151,7 @@ function Workspace({config,org}:{config:Config;org:string}) {
         <h2 className="mb-4 font-semibold">Post preview</h2>
         <div className="overflow-hidden rounded-xl border border-slate-200">
           <div className="flex items-center gap-3 p-3"><div className="flex size-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-900"><Camera size={20}/></div><span className="text-sm font-medium">{selected?"@"+name(selected):"Instagram account"}</span></div>
-          {image?<img src={image} alt="Generated Instagram post preview" className="aspect-[4/5] w-full object-contain"/>:<div className="flex aspect-[4/5] items-center justify-center bg-slate-50 text-sm text-slate-400">Your creative appears here</div>}
+          {image?<PreviewImage unoptimized width={800} height={1000} style={{ width: "100%", height: "auto" }} src={image} alt="Generated Instagram post preview" className="aspect-[4/5] w-full object-contain"/>:<div className="flex aspect-[4/5] items-center justify-center bg-slate-50 text-sm text-slate-400">Your creative appears here</div>}
           <div className="min-h-16 whitespace-pre-wrap break-words p-4 text-sm text-slate-700">{caption||"Your caption will appear here."}</div>
         </div>
       </section>
@@ -152,7 +160,7 @@ function Workspace({config,org}:{config:Config;org:string}) {
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Publishing queue & history</h2><p className="mt-1 text-sm text-slate-500">Times shown in IST. Latest 100 posts for the selected organization.</p></div><button className={secondary} disabled={busy} onClick={()=>void run(reload)}><RefreshCw size={15}/> Refresh</button></div>
       {!config.liveEnabled&&<p className="my-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Live publishing is off. You can create drafts; scheduling requires verified server configuration and the live switch.</p>}
       {target&&<div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 space-y-3"><p className="font-medium">Schedule for @{name(target.account)}</p>
-        {preview?._id===target._id?<div className="flex flex-wrap gap-4"><img className="w-32 rounded-lg border border-emerald-200" alt="Saved creative to be published" src={"data:image/jpeg;base64,"+preview.imageBase64}/><p className="max-w-lg whitespace-pre-wrap break-words text-sm">{preview.caption}</p></div>:<p className="text-sm">Loading saved creative for review…</p>}
+        {preview?._id===target._id?<div className="flex flex-wrap gap-4"><PreviewImage unoptimized width={0} height={0} style={{ width: "8rem", height: "auto" }} className="w-32 rounded-lg border border-emerald-200" alt="Saved creative to be published" src={"data:image/jpeg;base64,"+preview.imageBase64}/><p className="max-w-lg whitespace-pre-wrap break-words text-sm">{preview.caption}</p></div>:<p className="text-sm">Loading saved creative for review…</p>}
         <label className="block text-sm">Publishing date & time (IST)<input className={input+" mt-1"} type="datetime-local" value={when} onChange={e=>setWhen(e.target.value)}/></label>
         <div className="flex gap-2"><button className={primary} disabled={busy||!when||!config.liveEnabled||preview?._id!==target._id} onClick={()=>void run(async()=>{const date=new Date(when+":00+05:30");if(!Number.isFinite(date.getTime()))throw new Error("Choose a valid date.");if(!window.confirm("Publish this post to @"+name(target.account)+" on "+ist(date.toISOString())+" IST?"))return;await mutate("/posts/"+target._id+"/schedule",{scheduledAt:date.toISOString(),confirm:true});setScheduleId("");setWhen("");await reload();setNotice("Post scheduled. Keep the SurelySend server running.");})}><CalendarClock size={16}/> Confirm schedule</button><button className={secondary} onClick={()=>setScheduleId("")}>Close</button></div>
       </div>}
@@ -165,6 +173,10 @@ function Workspace({config,org}:{config:Config;org:string}) {
     </section>
   </div>;
 }
+function subscribeOrigin() { return () => {}; }
+const readOrigin = () => window.location.origin;
+const serverOrigin = () => "";
+
 export default function SocialStudio() {
   const [config,setConfig]=useState<Config|null>(null),[org,setOrg]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const callbackHandled=useRef(false);

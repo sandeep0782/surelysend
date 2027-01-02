@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import type { ApprovedWhatsAppTemplate } from "@/lib/whatsapp-account-api";
 
 interface Props {
@@ -182,7 +183,7 @@ export default function TemplatePreview({
         {hasImageHeader && (
           <div className="mb-3">
             {headerImageUrl ? (
-              <img
+              <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }}
                 key={headerImageUrl}
                 src={headerImageUrl}
                 alt="WhatsApp template header"

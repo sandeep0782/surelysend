@@ -1,7 +1,5 @@
 "use client";
 
-
-
 import {
   useCallback,
   useEffect,
@@ -76,9 +74,16 @@ export default function WhatsAppInboxPage() {
   }, []);
 
   // Fetch current approved definitions once per sender, not on every poll.
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [accountId];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    setTemplateCatalog({ account: "", items: [] });
+  }
   useEffect(() => {
     let active = true;
-    setTemplateCatalog({ account: "", items: [] });
+
     if (accountId) getApprovedWhatsAppTemplates(accountId)
       .then(data => { if (active) setTemplateCatalog({ account: accountId, items: data.templates || [] }); })
       .catch(() => {});
@@ -144,68 +149,56 @@ export default function WhatsAppInboxPage() {
   }, []);
 
   const loadConversations = useCallback(
-    async (id: string, silent = false) => {
-      if (!id) return;
-
-      try {
-        if (!silent) setLoading(true);
-        const data = await inboxApi.conversations(id);
-
+    (id: string, silent = false) => {
+      if (!id) return Promise.resolve();
+      return inboxApi.conversations(id).then((data: Awaited<ReturnType<typeof inboxApi.conversations>>) => {
         if (accountRef.current !== id) return;
-
         setConversations(data.conversations || []);
         setError("");
-      } catch (err) {
+      }).catch((err: unknown) => {
         if (accountRef.current === id) setError(getError(err));
-      } finally {
-        if (!silent) setLoading(false);
-      }
-    },
-    [],
+      }).finally(() => {
+        if (!silent && accountRef.current === id) setLoading(false);
+      });
+    }, [],
   );
 
   const loadMessages = useCallback(
-    async (id: string, contact: string, silent = false) => {
-      if (!id || !contact) return;
-
-      try {
-        if (!silent) setLoadingMessages(true);
-
-        const data = await inboxApi.messages(id, contact);
-
-        if (
-          accountRef.current !== id ||
-          selectedRef.current !== contact
-        ) return;
-
+    (id: string, contact: string, silent = false) => {
+      if (!id || !contact) return Promise.resolve();
+      return inboxApi.messages(id, contact).then(async (data: Awaited<ReturnType<typeof inboxApi.messages>>) => {
+        if (accountRef.current !== id || selectedRef.current !== contact) return;
         setMessages(data.messages || []);
         setClock(Date.now());
         if (!silent) setError("");
-        // New inbound messages received while a chat is open should also be read.
         if (canSend && document.visibilityState === "visible" &&
             (data.messages || []).some(m => m.direction === "incoming" && !m.agentReadAt)) {
           await inboxApi.markRead(id, contact);
           void loadConversations(id, true);
         }
-      } catch (err) {
-        if (
-          accountRef.current === id &&
-          selectedRef.current === contact
-        ) setError(getError(err));
-      } finally {
-        if (!silent) setLoadingMessages(false);
-      }
-    },
-    [canSend, loadConversations],
+
+      }).catch((err: unknown) => {
+        if (accountRef.current === id && selectedRef.current === contact) setError(getError(err));
+      }).finally(() => {
+        if (!silent && accountRef.current === id && selectedRef.current === contact) setLoadingMessages(false);
+      });
+    }, [canSend, loadConversations],
   );
 
-  useEffect(() => {
-    accountRef.current = accountId;
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs6 = [accountId];
+  const [previousResetInputs6, setPreviousResetInputs6] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs6 === null || resetInputs6.some((value, index) => !Object.is(value, previousResetInputs6[index]))) {
+    setPreviousResetInputs6(resetInputs6);
+    if (accountId) setLoading(true);
     setConversations([]);
     setSelectedContact("");
     setMessages([]);
     setDraft("");
     setNotice("");
+  }
+  useEffect(() => {
+    accountRef.current = accountId;
 
     if (!accountId) return;
 
@@ -218,12 +211,19 @@ export default function WhatsAppInboxPage() {
     return () => clearInterval(interval);
   }, [accountId, loadConversations]);
 
-  useEffect(() => {
-    selectedRef.current = selectedContact;
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs7 = [accountId, selectedContact, canSend];
+  const [previousResetInputs7, setPreviousResetInputs7] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs7 === null || resetInputs7.some((value, index) => !Object.is(value, previousResetInputs7[index]))) {
+    setPreviousResetInputs7(resetInputs7);
+    setLoadingMessages(Boolean(accountId && selectedContact));
     setMessages([]);
     setDraft("");
     setNotice("");
     setTemplateOpen(false);
+  }
+  useEffect(() => {
+    selectedRef.current = selectedContact;
 
     if (!accountId || !selectedContact) return;
 
@@ -357,8 +357,10 @@ export default function WhatsAppInboxPage() {
             aria-label="Refresh conversations"
             title="Refresh"
             onClick={() => {
+              if (accountId) setLoading(true);
               void loadConversations(accountId);
               if (selectedContact) {
+                setLoadingMessages(true);
                 void loadMessages(accountId, selectedContact);
               }
             }}

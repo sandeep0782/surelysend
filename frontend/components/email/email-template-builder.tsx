@@ -9,7 +9,6 @@ import { EmailCatalogRefresh } from "./email-catalog-refresh";
 
 import { EmailProductCollectionPicker } from "./email-product-collection-picker";
 
-
 import { useState } from "react";
 import { EmailMediaPicker } from "./email-media-picker";
 import {
@@ -68,7 +67,6 @@ function safeUrl(value: string) {
     return "";
   }
 }
-
 
 function professionalColor(
   value: string | undefined,
@@ -337,7 +335,6 @@ export function buildMarketingHtml(blocks: EmailDesignBlock[]) {
       i++;
     }
 
-    const width = Math.floor(100 / columns);
     const pixelWidth = Math.floor(560 / columns);
 
     const cards = group.map(product =>

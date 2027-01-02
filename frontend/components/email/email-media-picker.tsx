@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import { useState } from "react";
 import { Upload, Images } from "lucide-react";
 import { emailRequest } from "@/lib/email-campaign-api";
@@ -125,7 +126,7 @@ export function EmailMediaPicker({
                   setOpen(false);
                 }}
               >
-                <img
+                <PreviewImage unoptimized width={400} height={400} style={{ width: "100%", height: "auto" }}
                   src={image.url}
                   alt="Select marketing image"
                   loading="lazy"

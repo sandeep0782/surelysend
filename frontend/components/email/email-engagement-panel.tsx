@@ -8,15 +8,36 @@ const primary = button + " bg-[#00A878] text-white border-[#00A878]";
 export default function EmailEngagementPanel({organizationId, canWrite, canConfigure, settingsMode}:{organizationId:string; canWrite:boolean; canConfigure:boolean; settingsMode:boolean}) {
  const [settings,setSettings]=useState<Settings|null>(null), [rows,setRows]=useState<Message[]>([]), [page,setPage]=useState(1), [total,setTotal]=useState(0);
  const [recipient,setRecipient]=useState(""), [thread,setThread]=useState<Message[]>([]), [body,setBody]=useState(""), [error,setError]=useState(""), [busy,setBusy]=useState(false), [revision,refresh]=useState(0);
- useEffect(()=>{
-  const c=new AbortController(); setError("");
-  if(settingsMode) emailRequest<Settings>(organizationId,"/engagement/settings",{signal:c.signal}).then(setSettings).catch(e=>{if(!c.signal.aborted)setError(e.message)});
-  else emailRequest<{messages:Message[];total:number}>(organizationId,"/engagement/inbox?page="+page,{signal:c.signal}).then(d=>{setRows(d.messages);setTotal(d.total)}).catch(e=>{if(!c.signal.aborted)setError(e.message)});
+ const [previousOrganization, setPreviousOrganization] = useState(organizationId);
+ if (previousOrganization !== organizationId) {
+  setPreviousOrganization(organizationId); setSettings(null); setRows([]); setTotal(0);
+  setRecipient(""); setThread([]); setBody(""); setPage(1);
+ }
+ // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [organizationId,settingsMode,page,revision];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    setError("");
+  }
+  useEffect(()=>{
+  const c=new AbortController();
+  if(settingsMode) emailRequest<Settings>(organizationId,"/engagement/settings",{signal:c.signal}).then((d: Settings)=>{if(!c.signal.aborted)setSettings(d)}).catch(e=>{if(!c.signal.aborted)setError(e.message)});
+  else emailRequest<{messages:Message[];total:number}>(organizationId,"/engagement/inbox?page="+page,{signal:c.signal}).then((d: {messages:Message[];total:number})=>{if(!c.signal.aborted){setRows(d.messages);setTotal(d.total)}}).catch(e=>{if(!c.signal.aborted)setError(e.message)});
   return ()=>c.abort();
  },[organizationId,settingsMode,page,revision]);
- useEffect(()=>{
-  if(!recipient) return; const c=new AbortController(); setThread([]);
-  emailRequest<{messages:Message[]}>(organizationId,"/engagement/inbox/"+recipient,{signal:c.signal}).then(d=>setThread(d.messages)).catch(e=>{if(!c.signal.aborted)setError(e.message)});
+ // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [organizationId,recipient,revision];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    if (Boolean(recipient)) {
+    setThread([]);
+    }
+  }
+  useEffect(()=>{
+  if(!recipient) return; const c=new AbortController();
+  emailRequest<{messages:Message[]}>(organizationId,"/engagement/inbox/"+recipient,{signal:c.signal}).then((d: {messages:Message[]})=>{if(!c.signal.aborted)setThread(d.messages)}).catch(e=>{if(!c.signal.aborted)setError(e.message)});
   return ()=>c.abort();
  },[organizationId,recipient,revision]);
  async function save(){if(!settings)return;setBusy(true);setError("");try{

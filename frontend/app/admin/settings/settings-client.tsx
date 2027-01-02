@@ -6,7 +6,6 @@ import { FileText, Plug, ChevronRight } from "lucide-react";
 import { Mail as EmailSettingsIcon } from "lucide-react";
 import OrganizationEmailSettings from "@/components/email/organization-email-settings";
 
-
 import {
   qrTestRecipientApi,
   type QrTestRecipient,
@@ -44,7 +43,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 
 const tabs = [
   { id: "general", label: "General", icon: Settings },
@@ -135,7 +133,6 @@ function isValidQrSettings(settings: QrCampaignSettings): boolean {
   );
 }
 
-
 type EligibleTestContact = {
   contactId: string;
   name: string;
@@ -189,13 +186,19 @@ function QrTestRecipientSettings() {
       (userRole === "super-admin" && /^[a-fA-F0-9]{24}$/.test(query))
     );
 
-  useEffect(() => {
-    let active = true;
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [query];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
     setLoading(true);
     setRecipient(null);
     setContacts([]);
     setSelectedId("");
     setError("");
+  }
+  useEffect(() => {
+    let active = true;
 
     qrTestRecipientApi.get(query || undefined)
       .then(value => {
@@ -374,8 +377,6 @@ function QrTestRecipientSettings() {
   );
 }
 
-
-
 function WhatsAppConnectionsSettings({
   selectedOrganizationId,
 }: {
@@ -527,16 +528,21 @@ export default function SettingsPage() {
     "loading" | "connected" | "disconnected" | "pending" | "unknown"
   >("loading");
   const [connectionRefreshKey, setConnectionRefreshKey] = useState(0);
-  const [lastHealthyCheck, setLastHealthyCheck] = useState("");
   const [connectedPhone, setConnectedPhone] = useState("");
   const [connectionLastChecked, setConnectionLastChecked] = useState("");
 
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs5 = [settingsRole, selectedSettingsOrganization, connectionRefreshKey];
+  const [previousResetInputs5, setPreviousResetInputs5] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs5 === null || resetInputs5.some((value, index) => !Object.is(value, previousResetInputs5[index]))) {
+    setPreviousResetInputs5(resetInputs5);
+    if (settingsRole) { if (settingsRole === "super-admin" && !selectedSettingsOrganization) setConnectionStatus("unknown"); else { setConnectionStatus("loading"); setConnectedPhone(""); setConnectionLastChecked(""); } }
+  }
   useEffect(() => {
     if (!settingsRole) return;
 
     if (settingsRole === "super-admin" && !selectedSettingsOrganization) {
-      setConnectionStatus("unknown");
+
       return;
     }
 
@@ -602,13 +608,6 @@ export default function SettingsPage() {
         );
 
         if (connected) {
-          setLastHealthyCheck(
-            new Date().toLocaleTimeString("en-IN", {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-            })
-          );
           setConnectionStatus("connected");
         } else if (pending) {
           setConnectionStatus("pending");
@@ -622,10 +621,6 @@ export default function SettingsPage() {
       }
     }
 
-    setConnectionStatus("loading");
-    setConnectedPhone("");
-    setConnectionLastChecked("");
-    setLastHealthyCheck("");
     void refreshConnection();
 
     const interval = setInterval(() => {
@@ -637,7 +632,6 @@ export default function SettingsPage() {
       clearInterval(interval);
     };
   }, [settingsRole, selectedSettingsOrganization, connectionRefreshKey]);
-
 
   useEffect(() => {
     let active = true;
@@ -1273,10 +1267,10 @@ export default function SettingsPage() {
               </div>
 
               <div className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted">
-                <a href="/admin/organizations">
+                <Link href="/admin/organizations">
                   Manage Organizations
                   <ExternalLink className="ml-2 h-4 w-4" />
-                </a>
+                </Link>
               </div>
             </Section>
           )}
@@ -1336,10 +1330,10 @@ export default function SettingsPage() {
               </div>
 
               <div className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted">
-                <a href="/admin/organizations">
+                <Link href="/admin/organizations">
                   Manage Organizations
                   <ExternalLink className="ml-2 h-4 w-4" />
-                </a>
+                </Link>
               </div>
             </Section>
           )}

@@ -117,7 +117,6 @@ export async function connectGeminiVoiceAgent(
   let speaking = false;
   let listening = false;
 
-  let timer: ReturnType<typeof setTimeout>;
   let restartTimer: ReturnType<typeof setTimeout>;
   let controller: AbortController | null = null;
 
@@ -351,7 +350,7 @@ export async function connectGeminiVoiceAgent(
     }
   }
 
-  timer = setTimeout(() => {
+  const timer = setTimeout(() => {
     disconnect();
     onEvent({ type: "connection.timeout" });
   }, 300000);

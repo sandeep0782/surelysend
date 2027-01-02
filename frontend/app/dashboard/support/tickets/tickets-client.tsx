@@ -54,18 +54,24 @@ export default function OrganizationTicketsClient() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadTickets = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const result = await getSupportTickets();
+  const fetchLoadTickets = useCallback((active: () => boolean = () => true) => {
+    return (getSupportTickets()).then(async (result: Awaited<ReturnType<typeof getSupportTickets>>) => {
+      if (!active()) return;
       setTickets(result.tickets);
-    } catch (err) {
+    }).catch((err: unknown) => {
+      if (!active()) return;
       setError(err instanceof Error ? err.message : "Failed to load tickets");
-    } finally {
+    }).finally(() => {
+      if (!active()) return;
       setLoading(false);
-    }
+    });
   }, []);
+
+  function loadTickets() {
+    setLoading(true);
+    setError("");
+    return fetchLoadTickets();
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -102,8 +108,10 @@ export default function OrganizationTicketsClient() {
   }, []);
 
   useEffect(() => {
-    void loadTickets();
-  }, [loadTickets]);
+    let active = true;
+    void fetchLoadTickets(() => active);
+    return () => { active = false; };
+  }, [fetchLoadTickets]);
 
   async function openTicket(id: string) {
     try {

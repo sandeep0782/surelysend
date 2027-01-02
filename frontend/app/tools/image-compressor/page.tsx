@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
@@ -22,19 +23,16 @@ export default function ImageCompressor() {
   const fileInput = useRef<HTMLInputElement>(null);
   const outputUrlRef = useRef("");
 
-  useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setSourceUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  useEffect(() => () => {
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+  }, [sourceUrl]);
   useEffect(() => () => { if (outputUrlRef.current) URL.revokeObjectURL(outputUrlRef.current); }, []);
 
   function chooseFile(next: File | undefined) {
     setError("");
     if (outputUrlRef.current) { URL.revokeObjectURL(outputUrlRef.current); outputUrlRef.current = ""; }
     setResult(null);
-    if (!next) { setFile(null); return; }
+    if (!next) { setFile(null); setSourceUrl(""); return; }
     if (!["image/jpeg", "image/png", "image/webp"].includes(next.type)) {
       setError("Please select a JPG, PNG or WebP image."); return;
     }
@@ -42,6 +40,7 @@ export default function ImageCompressor() {
       setError("Maximum input file size is 25 MB."); return;
     }
     setFile(next);
+    setSourceUrl(URL.createObjectURL(next));
   }
 
   async function compress() {
@@ -115,7 +114,7 @@ export default function ImageCompressor() {
             <button type="button" onClick={compress} disabled={!file || busy || !(Number(maxWidth) >= 1 && Number(maxWidth) <= 12000)} className="w-full rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Compressing…" : "Compress Image"}</button>
           </section>
           <section className="space-y-5 lg:col-span-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="mb-4 font-bold text-slate-900">Image Preview</h2>{sourceUrl ? <div className="space-y-4"><div><p className="mb-2 text-xs font-semibold text-slate-500">Original</p><img src={sourceUrl} alt="Original uploaded image" className="max-h-64 w-full rounded-lg bg-slate-100 object-contain" /></div>{result && <div><p className="mb-2 text-xs font-semibold text-slate-500">Compressed</p><img src={result.url} alt="Compressed image" className="max-h-64 w-full rounded-lg bg-slate-100 object-contain" /></div>}</div> : <div className="flex h-52 items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-400">Your image will appear here</div>}</div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="mb-4 font-bold text-slate-900">Image Preview</h2>{sourceUrl ? <div className="space-y-4"><div><p className="mb-2 text-xs font-semibold text-slate-500">Original</p><PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }} src={sourceUrl} alt="Original uploaded image" className="max-h-64 w-full rounded-lg bg-slate-100 object-contain" /></div>{result && <div><p className="mb-2 text-xs font-semibold text-slate-500">Compressed</p><PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }} src={result.url} alt="Compressed image" className="max-h-64 w-full rounded-lg bg-slate-100 object-contain" /></div>}</div> : <div className="flex h-52 items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-400">Your image will appear here</div>}</div>
             {result && <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm"><h2 className="mb-4 font-bold text-slate-900">Compression Results</h2><div className="grid grid-cols-2 gap-4 text-sm"><div><p className="text-slate-500">Original Size</p><p className="font-bold">{formatBytes(result.originalBytes)}</p></div><div><p className="text-slate-500">Output Size</p><p className="font-bold text-emerald-700">{formatBytes(result.outputBytes)}</p></div><div><p className="text-slate-500">Size Change</p><p className="font-bold">{((1 - result.outputBytes / result.originalBytes) * 100).toFixed(1)}% {result.outputBytes <= result.originalBytes ? "smaller" : "larger"}</p></div><div><p className="text-slate-500">Dimensions</p><p className="font-bold">{result.width} × {result.height}</p></div></div><button type="button" onClick={download} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700"><Download size={18} /> Download Image</button></div>}
             <p className="text-xs leading-5 text-slate-500">Processing happens locally in your browser. Output can sometimes be larger than the original, especially with PNG or high quality settings. Animated images are not supported; metadata may be removed.</p>
           </section>

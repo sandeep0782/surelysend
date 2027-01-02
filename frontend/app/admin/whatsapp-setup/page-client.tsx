@@ -107,15 +107,22 @@ export default function WhatsAppSetupPage({
       .catch(() => { if (!cancelled) setError("Unable to load setup. Sign in as Super Admin and reload."); })
       .finally(() => { if (!cancelled) setBusy(""); });
     return () => { cancelled = true; };
-  }, []);
+  }, [fixedOrganizationId]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [org, appId];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    setScopeLoading(Boolean(org && appId));
+  }
   useEffect(() => {
     if (!org || !appId) {
-      setScopeLoading(false);
+
       return;
     }
     let cancelled = false;
-    setScopeLoading(true);
+
     const query = new URLSearchParams({ organizationId: org, metaAppConnectionId: appId });
     Promise.all([
       whatsAppAccountApi.list(org),
@@ -323,7 +330,7 @@ export default function WhatsAppSetupPage({
     </Section>
 
     {app && <Section title="3. Webhook Configuration">
-      <p className="mb-4 text-sm text-slate-600">Copy the callback URL and verify token into this Meta App's WhatsApp webhook settings, then subscribe to messages. Afterwards verify the subscription here.</p>
+      <p className="mb-4 text-sm text-slate-600">Copy the callback URL and verify token into this Meta App&apos;s WhatsApp webhook settings, then subscribe to messages. Afterwards verify the subscription here.</p>
       <Field label="Callback URL"><div className="flex gap-2">
         <input className={input} readOnly value={"https://surelysend.com" + app.callbackPath} />
         <button className={secondary} onClick={() => void navigator.clipboard.writeText("https://surelysend.com" + app.callbackPath).then(() => setNotice("Callback URL copied.")).catch(() => setError("Copy the URL manually."))}>Copy</button>

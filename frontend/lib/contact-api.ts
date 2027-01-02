@@ -83,6 +83,10 @@ export const contactApi = {
     gender?: string;
     city?: string;
     state?: string;
+    optedIn?: boolean;
+    optInSource?: string;
+    optedInAt?: string;
+    withdrawWhatsAppPermission?: true;
   }) {
     return request<{ success: boolean; contact: Contact }>(
       "/contacts",
@@ -105,6 +109,10 @@ export const contactApi = {
       gender?: string;
       city?: string;
       state?: string;
+    optedIn?: boolean;
+    optInSource?: string;
+    optedInAt?: string;
+    withdrawWhatsAppPermission?: true;
     },
   ) {
     return request<{ success: boolean; contact: Contact }>(

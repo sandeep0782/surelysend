@@ -143,11 +143,16 @@ export function EmailConfigurationPanel({
     }) | null
   >(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [organizationId, kind, page, version];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
     setLoading(true);
     setError("");
+  }
+  useEffect(() => {
+    const controller = new AbortController();
 
     emailRequest<PageData & {
       templates?: EmailTemplate[];
@@ -262,7 +267,6 @@ export function EmailConfigurationPanel({
       setBusy(false);
     }
   }
-
 
   async function sendTestEmail(sender: EmailSender) {
     if (busy || sender.provider !== "smtp") return;

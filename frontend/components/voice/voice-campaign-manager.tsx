@@ -1,4 +1,5 @@
 "use client";
+import { useClientClock } from "@/lib/use-client-clock";
 
 import { createPortal } from "react-dom";
 
@@ -22,13 +23,10 @@ import {
   Square as CancelCampaignIcon,
 } from "lucide-react";
 
-
-
 import { useEffect, useState } from "react";
 import { organizationApi, type Organization } from "@/lib/organization-api";
 import VoiceCampaignContacts from "./voice-campaign-contacts";
 import VoiceCampaignReports from "./voice-campaign-reports";
-import { BarChart3 } from "lucide-react";
 import {
   startVoiceCampaign,
   retriggerVoiceCampaign,
@@ -37,7 +35,6 @@ import {
 } from "@/lib/voice-campaign-api";
 
 import { CalendarClock, CalendarX } from "lucide-react";
-import { Play } from "lucide-react";
 import {
   PhoneCall,
   Plus,
@@ -47,8 +44,6 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
-  Users,
-  X,
 } from "lucide-react";
 
 import {
@@ -150,6 +145,9 @@ function CampaignWorkspace({
       (!globalAdmin || campaign.organizationStatus === "active");
   }
 
+  const [error, setError] = useState("");
+  const nowMs = useClientClock();
+
   useEffect(() => {
     if (!globalAdmin) return;
 
@@ -178,7 +176,6 @@ function CampaignWorkspace({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<VoiceCampaign | null>(null);
@@ -189,11 +186,16 @@ function CampaignWorkspace({
     ...defaultVoiceCampaignInput,
   });
 
-  useEffect(() => {
-    const controller = new AbortController();
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [page, organizationId, globalAdmin, refresh];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
     setLoading(true);
     setError("");
+  }
+  useEffect(() => {
+    const controller = new AbortController();
 
     (globalAdmin
       ? listAllAdminVoiceCampaigns(page, controller.signal)
@@ -225,17 +227,20 @@ function CampaignWorkspace({
     return () => controller.abort();
   }, [page, organizationId, globalAdmin, refresh]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [agentOrganizationId, globalAdmin, refresh];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    setAgents([]); setAgentsLoading(!(globalAdmin && !agentOrganizationId));
+  }
   useEffect(() => {
     const controller = new AbortController();
 
-    setAgents([]);
-
     if (globalAdmin && !agentOrganizationId) {
-      setAgentsLoading(false);
+
       return () => controller.abort();
     }
-
-    setAgentsLoading(true);
 
     async function loadAgents() {
       try {
@@ -334,7 +339,6 @@ function CampaignWorkspace({
       return;
     }
 
-
     if (saving || !canManage) return;
 
     setSaving(true);
@@ -386,8 +390,6 @@ function CampaignWorkspace({
       setSaving(false);
     }
   }
-
-
 
   async function retriggerCampaign(campaign: VoiceCampaign) {
     if ((campaign.totalRecipients ?? 0) === 0) {
@@ -449,7 +451,6 @@ function CampaignWorkspace({
       setSaving(false);
     }
   }
-
 
   async function scheduleCampaign(campaign: VoiceCampaign) {
     if ((campaign.totalRecipients ?? 0) === 0) {
@@ -597,7 +598,6 @@ function CampaignWorkspace({
         return;
       }
 
-
       const labels = {
         pause: "Campaign paused successfully.",
         resume: "Campaign resumed successfully.",
@@ -683,7 +683,6 @@ function CampaignWorkspace({
       setSaving(false);
     }
   }
-
 
   const hasRunningCampaign = campaigns.some(
     campaign => ["running", "scheduled", "paused"].includes(campaign.status)
@@ -1013,7 +1012,7 @@ function CampaignWorkspace({
                   <span>Planned schedule (IST)</span>
                   <input
                     type="datetime-local"
-                    min={localDate(new Date(Date.now() + 60000).toISOString())}
+                    min={nowMs === null ? undefined : localDate(new Date(nowMs + 61000).toISOString())}
                     onInvalid={event => {
                       if (event.currentTarget.validity.rangeUnderflow) {
                         setError("Scheduled time has already passed. Please select a future date and time (IST).");
@@ -1237,7 +1236,6 @@ function CampaignWorkspace({
                             <CampaignActionBarChart3 size={17} />
                           </button>
 
-
                         {campaignManageable(campaign) && campaign.status === "running" && (
                           <button
                             type="button"
@@ -1292,7 +1290,6 @@ function CampaignWorkspace({
                             <CampaignActionRefreshCw size={17} />
                           </button>
                         )}
-
 
                         {campaignManageable(campaign) && campaign.status === "draft" && (
                           <button

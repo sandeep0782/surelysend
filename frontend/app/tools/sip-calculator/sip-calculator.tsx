@@ -106,7 +106,7 @@ export default function SipCalculator() {
           {mode === "projection" ? <Field label="Monthly investment (₹)" value={fields.monthly} onChange={v => change("monthly", v)} min={0} max={1e8}/>
             : <>
               <Field label="Target amount (₹)" value={fields.target} onChange={v => change("target", v)} min={1} max={1e10}/>
-              <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-700" checked={today} onChange={e => setToday(e.target.checked)}/>Target is in today's money (adjust for inflation)</label>
+              <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-700" checked={today} onChange={e => setToday(e.target.checked)}/>Target is in today&apos;s money (adjust for inflation)</label>
             </>}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <Field label="Annual return assumption (%)" value={fields.annualReturn} onChange={v => change("annualReturn", v)} min={-99} max={100}/>
@@ -174,7 +174,7 @@ export default function SipCalculator() {
         <div className="mt-4 divide-y divide-slate-100">
           {model.scenarios.map((s, i) => <div key={i} className={`flex flex-wrap justify-between gap-2 px-2 py-3 text-sm ${i === 1 ? "rounded-lg bg-emerald-50 font-semibold" : ""}`}><span>{["Lower", "Selected", "Higher"][i]} assumption · {s.rate.toFixed(2)}%</span><strong className="tabular-nums">{money(s.value)}</strong></div>)}
         </div>
-        <p className="mt-3 text-xs leading-5 text-slate-500">Illustrative changes of −4 and +4 percentage points, limited to the calculator's rate range. These are not confidence intervals or worst/best outcomes.</p>
+        <p className="mt-3 text-xs leading-5 text-slate-500">Illustrative changes of −4 and +4 percentage points, limited to the calculator&apos;s rate range. These are not confidence intervals or worst/best outcomes.</p>
       </section>
       <section className={panel} aria-labelledby="stepup-comparison">
         <h2 id="stepup-comparison" className="text-lg font-semibold">Fixed SIP vs. annual step-up</h2>

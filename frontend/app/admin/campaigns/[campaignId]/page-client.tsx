@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import PreviewImage from "next/image";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -23,44 +24,45 @@ function CampaignReportContent({ organizationMode }: { organizationMode: boolean
   } | null>(null);
   const [error, setError] = useState("");
 
-  async function loadReport() {
+  const fetchReport = useCallback((active: () => boolean = () => true) => {
+    return (organizationMode
+      ? organizationCampaignApi.getReport(campaignId)
+      : campaignApi.getReport(campaignId))
+      .then(async (result: CampaignReportResponse) => {
+        if (!active()) return;
+        setReport(result);
+        const campaignResult = organizationMode
+          ? await organizationCampaignApi.getCampaign(campaignId)
+          : await campaignApi.getCampaign(campaignId);
+        if (!active()) return;
+        const campaign = campaignResult.campaign;
+        setQrPreview(campaign.senderType === "qr-session"
+          ? { name: campaign.name, messageText: campaign.messageText, headerImageUrl: campaign.headerImageUrl }
+          : null);
+      }).catch((err: unknown) => {
+        if (active()) setError(err instanceof Error ? err.message : "Unable to load campaign report");
+      }).finally(() => { if (active()) setLoading(false); });
+  }, [campaignId, organizationMode]);
+
+  function loadReport() {
     setLoading(true);
     setError("");
-
-    try {
-      const result = organizationMode
-        ? await organizationCampaignApi.getReport(campaignId)
-        : await campaignApi.getReport(campaignId);
-      setReport(result);
-
-      const campaignResult = organizationMode
-        ? await organizationCampaignApi.getCampaign(campaignId)
-        : await campaignApi.getCampaign(campaignId);
-      const campaign = campaignResult.campaign;
-
-      setQrPreview(
-        campaign.senderType === "qr-session"
-          ? {
-              name: campaign.name,
-              messageText: campaign.messageText,
-              headerImageUrl: campaign.headerImageUrl,
-            }
-          : null
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load campaign report"
-      );
-    } finally {
-      setLoading(false);
-    }
+    return fetchReport();
   }
-
+  const [reportScope, setReportScope] = useState("");
+  const scope = String(organizationMode) + ":" + campaignId;
+  if (reportScope !== scope) {
+    setReportScope(scope);
+    setReport(null);
+    setQrPreview(null);
+    setLoading(true);
+    setError("");
+  }
   useEffect(() => {
-    void loadReport();
-  }, [campaignId]);
+    let active = true;
+    void fetchReport(() => active);
+    return () => { active = false; };
+  }, [fetchReport]);
 
   return (
     <div className="space-y-5 ss-admin-page">
@@ -130,7 +132,7 @@ function CampaignReportContent({ organizationMode }: { organizationMode: boolean
           <p className="font-medium">{qrPreview.name}</p>
 
           {qrPreview.headerImageUrl && (
-            <img
+            <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }}
               src={qrPreview.headerImageUrl}
               alt="Campaign image preview"
               className="max-h-80 w-full rounded-md object-contain"

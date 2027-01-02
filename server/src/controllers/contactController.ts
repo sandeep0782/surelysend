@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
+import { suppressCommunicationAddress } from "../services/communicationPreferenceService.js";
 import Contact from "../models/Contact";
 import WhatsAppSuppression from "../models/WhatsAppSuppression";
 import {
@@ -158,6 +159,7 @@ export async function createContact(req: Request, res: Response) {
         city: z.string().trim().max(100).optional(),
         state: z.string().trim().max(100).optional(),
         optedIn: z.boolean().default(false),
+        withdrawWhatsAppPermission: z.literal(true).optional(),
         optInSource: z.string().trim().max(250).default(""),
         optedInAt: z.iso.datetime({ offset: true }).optional(),
       })
@@ -170,6 +172,16 @@ export async function createContact(req: Request, res: Response) {
         success: false,
         message: "Invalid contact data",
         errors: parsed.error.flatten(),
+      });
+    }
+
+    if (
+      parsed.data.withdrawWhatsAppPermission &&
+      (parsed.data.optedIn || parsed.data.optInSource || parsed.data.optedInAt)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot record and withdraw WhatsApp permission together",
       });
     }
 
@@ -231,10 +243,23 @@ export async function createContact(req: Request, res: Response) {
       createdBy: req.authUser?.id,
     });
 
+    // Explicit withdrawal is separate from ordinary pending contacts.
+    // Use the central service to persist suppression and cancel queued sends.
+    if (parsed.data.withdrawWhatsAppPermission) {
+      await suppressCommunicationAddress(
+        new Types.ObjectId(organizationId),
+        "whatsapp",
+        phoneNumber,
+        "manual",
+      );
+    }
+
     return res.status(201).json({
       success: true,
       message: "Contact created successfully",
-      contact,
+      contact: parsed.data.withdrawWhatsAppPermission
+        ? { ...contact.toObject(), subscriptionEnabled: false }
+        : contact,
     });
   } catch (error: unknown) {
     if (
@@ -280,6 +305,7 @@ export async function updateContact(req: Request, res: Response) {
           .regex(/^[1-9]\d{7,14}$/)
           .optional(),
         optedIn: z.boolean().optional(),
+        withdrawWhatsAppPermission: z.literal(true).optional(),
         optInSource: z.string().trim().max(250).optional(),
         optedInAt: z.iso.datetime({ offset: true }).optional(),
       })
@@ -291,6 +317,18 @@ export async function updateContact(req: Request, res: Response) {
       return res.status(400).json({
         success: false,
         message: "Invalid update data",
+      });
+    }
+
+    if (
+      parsed.data.withdrawWhatsAppPermission &&
+      (parsed.data.optedIn !== undefined ||
+        parsed.data.optInSource !== undefined ||
+        parsed.data.optedInAt !== undefined)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot combine WhatsApp withdrawal with permission changes",
       });
     }
 
@@ -350,6 +388,8 @@ export async function updateContact(req: Request, res: Response) {
     }
 
     const updateData = { ...parsed.data };
+    // This is an action, not a Contact model field.
+    delete updateData.withdrawWhatsAppPermission;
 
     if (updateData.email !== undefined) {
       updateData.email =
@@ -371,6 +411,13 @@ export async function updateContact(req: Request, res: Response) {
       });
     } else {
       delete updateData.email;
+    }
+
+    if (phoneChanged && parsed.data.withdrawWhatsAppPermission) {
+      return res.status(400).json({
+        success: false,
+        message: "Save the new phone number before withdrawing its permission",
+      });
     }
 
     if (phoneChanged && updateData.optedIn === true) {
@@ -439,6 +486,18 @@ export async function updateContact(req: Request, res: Response) {
       });
     }
 
+    // Apply the explicit channel-specific withdrawal first. If the
+    // profile update conflicts, the suppression remains in force for the
+    // authorized original organization and phone number.
+    if (parsed.data.withdrawWhatsAppPermission) {
+      await suppressCommunicationAddress(
+        existing.organization,
+        "whatsapp",
+        existing.phoneNumber,
+        "manual",
+      );
+    }
+
     const contact = await Contact.findOneAndUpdate(
       {
         ...contactFilter,
@@ -469,7 +528,9 @@ export async function updateContact(req: Request, res: Response) {
     return res.json({
       success: true,
       message: "Contact updated successfully",
-      contact,
+      contact: parsed.data.withdrawWhatsAppPermission
+        ? { ...contact.toObject(), subscriptionEnabled: false }
+        : contact,
     });
   } catch (error: unknown) {
     if (

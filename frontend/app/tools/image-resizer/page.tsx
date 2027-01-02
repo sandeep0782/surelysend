@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import LiveToolGuide from "@/components/tools/LiveToolGuide";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SurelySendHeader from "@/components/layout/SurelySendHeader";
@@ -204,8 +205,8 @@ export default function ImageResizerPage() {
           <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <h2 className="text-lg font-semibold">Preview & download</h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              <div><h3 className="mb-2 text-sm font-semibold text-slate-600">Original</h3><div className="flex min-h-52 items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2">{sourceUrl ? <img src={sourceUrl} alt="Original uploaded image" className="max-h-64 max-w-full object-contain" /> : <span className="text-sm text-slate-400">No image selected</span>}</div>{original && file && <p className="mt-2 text-xs text-slate-500">{original.width} × {original.height} px · {prettyBytes(file.size)}</p>}</div>
-              <div><h3 className="mb-2 text-sm font-semibold text-slate-600">Resized</h3><div className="flex min-h-52 items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2">{resultUrl ? <img src={resultUrl} alt="Resized image preview" className="max-h-64 max-w-full object-contain" /> : <span className="text-sm text-slate-400">Your result appears here</span>}</div>{resultSize !== null && <p className="mt-2 text-xs text-slate-500">{width} × {height} px · {prettyBytes(resultSize)}</p>}</div>
+              <div><h3 className="mb-2 text-sm font-semibold text-slate-600">Original</h3><div className="flex min-h-52 items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2">{sourceUrl ? <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }} src={sourceUrl} alt="Original uploaded image" className="max-h-64 max-w-full object-contain" /> : <span className="text-sm text-slate-400">No image selected</span>}</div>{original && file && <p className="mt-2 text-xs text-slate-500">{original.width} × {original.height} px · {prettyBytes(file.size)}</p>}</div>
+              <div><h3 className="mb-2 text-sm font-semibold text-slate-600">Resized</h3><div className="flex min-h-52 items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2">{resultUrl ? <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }} src={resultUrl} alt="Resized image preview" className="max-h-64 max-w-full object-contain" /> : <span className="text-sm text-slate-400">Your result appears here</span>}</div>{resultSize !== null && <p className="mt-2 text-xs text-slate-500">{width} × {height} px · {prettyBytes(resultSize)}</p>}</div>
             </div>
             {file && resultSize !== null && <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700"><span className="font-semibold">File size change: </span>{resultSize < file.size ? `${((1-resultSize/file.size)*100).toFixed(1)}% smaller` : resultSize > file.size ? `${((resultSize/file.size-1)*100).toFixed(1)}% larger` : "No change"}</div>}
             {resultUrl && file && <a href={resultUrl} download={`${file.name.replace(/\.[^.]+$/, "")}-resized.${formatExtension[format]}`} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700"><Download size={19} /> Download Resized Image</a>}

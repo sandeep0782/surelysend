@@ -128,11 +128,16 @@ export default function VoiceTelephoneHistory({
     };
   }, [embedded]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [organizationId, voiceAgentId, page, status, query, refresh, globalAdmin];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
     setLoading(true);
     setError("");
+  }
+  useEffect(() => {
+    const controller = new AbortController();
 
     (globalAdmin
       ? listAllTelephoneHistory(page, status, query, controller.signal)
@@ -156,14 +161,21 @@ export default function VoiceTelephoneHistory({
     return () => controller.abort();
   }, [organizationId, voiceAgentId, page, status, query, refresh, globalAdmin]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [organizationId, voiceAgentId, selected, refresh, globalAdmin];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    if (Boolean(selected)) {
+    setDetail(null);
+    setDetailLoading(true);
+    setDetailError("");
+    }
+  }
   useEffect(() => {
     if (!selected) return;
 
     const controller = new AbortController();
-
-    setDetail(null);
-    setDetailLoading(true);
-    setDetailError("");
 
     getTelephoneHistoryDetails(
       globalAdmin ? selected.organization || "" : organizationId,

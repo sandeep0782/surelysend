@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import { useEffect, useState } from "react";
 import {
   Monitor, Smartphone, ImagePlus, Palette,
@@ -62,6 +63,13 @@ export function EmailQuickCustomize({
     items: {},
   });
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [organizationId, collectionRequests];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    if (organizationId) setCatalogPreview({ key: organizationId + ":" + collectionRequests, items: {} });
+  }
   useEffect(() => {
     if (!organizationId) return;
 
@@ -74,8 +82,6 @@ export function EmailQuickCustomize({
     }>;
 
     const key = organizationId + ":" + collectionRequests;
-
-    setCatalogPreview({ key, items: {} });
 
     async function loadCollection(request: typeof requests[number]) {
       try {
@@ -139,7 +145,6 @@ export function EmailQuickCustomize({
   const currentCollectionPreviews =
     catalogPreview.key === previewKey
       ? catalogPreview.items : {};
-
 
   const brandBlock = blocks.find(
     block => block.type === "heading" &&
@@ -219,7 +224,7 @@ export function EmailQuickCustomize({
     return (
       <div className="space-y-2">
         {block.image ? (
-          <img
+          <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }}
             src={previewImageUrl(block.image)}
             alt={block.content || "Email image"}
             referrerPolicy="no-referrer"

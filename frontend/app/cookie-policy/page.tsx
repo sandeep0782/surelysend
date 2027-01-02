@@ -246,7 +246,7 @@ export default function CookiePolicyPage() {
                     rel="noopener noreferrer"
                     className="font-medium text-emerald-700 underline underline-offset-4 hover:text-emerald-900"
                   >
-                    Google's cookie information
+                    Google&apos;s cookie information
                   </a> and{" "}<a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-700 underline">My Ad Center</a>.
                 </p>
               </section>
@@ -258,7 +258,7 @@ export default function CookiePolicyPage() {
                 <SectionTitle number="05" title="Managing Your Choices" />
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">
-                  Most browsers let you view, block or delete cookies in their privacy settings. You can also change some ad choices in the relevant ad provider's settings.
+                  Most browsers let you view, block or delete cookies in their privacy settings. You can also change some ad choices in the relevant ad provider&apos;s settings.
                 </p>
 
                 <p className="mt-4 text-sm leading-8 text-slate-600">

@@ -1,4 +1,5 @@
 "use client";
+import { useClientDeadlineReached } from "@/lib/use-client-clock";
 
 import type { Contact } from "@/lib/contact-api";
 
@@ -27,23 +28,28 @@ export function isWhatsAppUnsubscribed(contact: Contact) {
 // A local display/selection check only. Server eligibility and suppression
 // checks remain authoritative.
 export function hasUsableWhatsAppPermission(contact: Contact) {
+  const timestamp = permissionTimestamp(contact);
+  return timestamp !== null && timestamp <= Date.now();
+}
+
+function permissionTimestamp(contact: Contact): number | null {
   if (
     !contact.isActive ||
     isWhatsAppUnsubscribed(contact) ||
     !/^[1-9]\d{7,14}$/.test(contact.phoneNumber) ||
     contact.optedIn !== true ||
     contact.consentStatus !== "opted_in"
-  ) return false;
+  ) return null;
   // A legacy administrative approval is not the original permission evidence.
   const source = contact.optInSource?.trim();
 
   if (!source || source === "admin_verified_existing_consent") {
-    return false;
+    return null;
   }
   const date = contact.optedInAt;
-  if (!date) return false;
+  if (!date) return null;
   const timestamp = new Date(date).getTime();
-  return Number.isFinite(timestamp) && timestamp <= Date.now();
+  return Number.isFinite(timestamp) ? timestamp : null;
 }
 
 export function WhatsAppSubscriptionStatus({
@@ -52,7 +58,7 @@ export function WhatsAppSubscriptionStatus({
   contact: SubscriptionContact;
 }) {
   const optedOut = isWhatsAppUnsubscribed(contact);
-  const recorded = hasUsableWhatsAppPermission(contact);
+  const recorded = useClientDeadlineReached(permissionTimestamp(contact));
 
   const label = optedOut
     ? "Unsubscribed"

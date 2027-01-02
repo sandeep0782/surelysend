@@ -3,7 +3,7 @@
 import {
   Fragment as SidebarFragment,
   useEffect as useSidebarEffect,
-  useState as useSidebarState,
+  useSyncExternalStore as useSidebarStore,
 } from "react";
 
 import { ChevronDown as SidebarChevronDown } from "lucide-react";
@@ -167,43 +167,53 @@ function matchesNavigationPath(pathname: string, href: string) {
   return false;
 }
 
+const sidebarStorageKey = "surelysend-admin-sidebar-groups";
+let sidebarFallback = "[]";
+let sidebarStorageFailed = false;
+const sidebarListeners = new Set<() => void>();
+
+function readSidebarStorage() {
+  if (sidebarStorageFailed) return sidebarFallback;
+  try { return localStorage.getItem(sidebarStorageKey) || "[]"; }
+  catch { return sidebarFallback; }
+}
+function subscribeSidebar(listener: () => void) {
+  sidebarListeners.add(listener);
+  function onStorage(event: StorageEvent) {
+    if (event.key === sidebarStorageKey || event.key === null) {
+      sidebarStorageFailed = false;
+      listener();
+    }
+  }
+  window.addEventListener("storage", onStorage);
+  return () => { sidebarListeners.delete(listener); window.removeEventListener("storage", onStorage); };
+}
+function persistCollapsedGroups(groups: string[]) {
+  const value = JSON.stringify(groups);
+  sidebarFallback = value;
+  try { localStorage.setItem(sidebarStorageKey, value); sidebarStorageFailed = false; }
+  catch { sidebarStorageFailed = true; }
+  sidebarListeners.forEach(listener => listener());
+}
+function parseCollapsedGroups(raw: string): string[] {
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) ? value.filter((id): id is string =>
+      typeof id === "string" && navigationGroups.some(group => group.id === id)) : [];
+  } catch { return []; }
+}
+
 export function AppSidebar() {
   const pathname = usePathname();
-
-  const [collapsedGroups, setCollapsedGroups] =
-    useSidebarState<string[]>([]);
-
-  const storageKey = "surelysend-admin-sidebar-groups";
-
+  const stored = useSidebarStore(subscribeSidebar, readSidebarStorage, () => "[]");
+  const collapsedGroups = parseCollapsedGroups(stored);
   useSidebarEffect(() => {
     const activeGroup = navigationGroups.find(group =>
-      group.items.some(item =>
-        matchesNavigationPath(pathname, item.href)
-      )
+      group.items.some(item => matchesNavigationPath(pathname, item.href))
     );
-
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(storageKey) || "[]"
-      );
-
-      const validIds = navigationGroups.map(group => group.id);
-
-      const next = Array.isArray(saved)
-        ? saved.filter(id =>
-            typeof id === "string" &&
-            validIds.includes(id) &&
-            id !== activeGroup?.id
-          )
-        : [];
-
-      setCollapsedGroups(next);
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      setCollapsedGroups(current =>
-        current.filter(id => id !== activeGroup?.id)
-      );
-    }
+    const current = parseCollapsedGroups(readSidebarStorage());
+    const next = current.filter(id => id !== activeGroup?.id);
+    persistCollapsedGroups(next);
   }, [pathname]);
 
   function toggleGroup(id: string) {
@@ -211,13 +221,7 @@ export function AppSidebar() {
       ? collapsedGroups.filter(item => item !== id)
       : [...collapsedGroups, id];
 
-    setCollapsedGroups(next);
-
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Sidebar remains functional if storage is unavailable.
-    }
+    persistCollapsedGroups(next);
   }
 
   function isActive(href: string) {

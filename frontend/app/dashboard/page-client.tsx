@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ResponsiveContainer, LineChart, Line,
@@ -49,38 +49,40 @@ export default function OrganizationDashboard() {
   const [error, setError] = useState("");
   const [days, setDays] = useState<7 | 30>(7);
 
-  async function loadDashboard() {
+  const fetchDashboard = useCallback((active: () => boolean = () => true) => {
+    void fetch("/api/proxy/organization-workspace/summary",{credentials:"same-origin",cache:"no-store"}).then(async r=>{
+      const result=await r.json(); if(!r.ok||!result.success)throw new Error("Unable to load workspace totals.");
+      if (active()) setSummary(result.data);
+    }).catch(e=>{ if (active()) setSummaryError(e.message); });
+
+    return fetch("/api/proxy/organization-dashboard?days=" + days, { credentials: "include", cache: "no-store" })
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || "Unable to load dashboard");
+        if (active()) setData(result);
+      }).catch(err => {
+        if (active()) setError(err instanceof Error ? err.message : "Dashboard unavailable");
+      }).finally(() => { if (active()) setLoading(false); });
+  }, [days]);
+
+  function loadDashboard() {
     setLoading(true);
     setError("");
     setSummaryError("");
-    void fetch("/api/proxy/organization-workspace/summary",{credentials:"same-origin",cache:"no-store"}).then(async r=>{
-      const result=await r.json(); if(!r.ok||!result.success)throw new Error("Unable to load workspace totals.");
-      setSummary(result.data);
-    }).catch(e=>setSummaryError(e.message));
-
-    try {
-      const response = await fetch(
-        `/api/proxy/organization-dashboard?days=${days}`,
-        { credentials: "include", cache: "no-store" }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Unable to load dashboard");
-      }
-
-      setData(result);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Dashboard unavailable");
-    } finally {
-      setLoading(false);
-    }
+    return fetchDashboard();
   }
-
+  const [previousDays, setPreviousDays] = useState(days);
+  if (previousDays !== days) {
+    setPreviousDays(days);
+    setLoading(true);
+    setError("");
+    setSummaryError("");
+  }
   useEffect(() => {
-    void loadDashboard();
-  }, [days]);
+    let active = true;
+    void fetchDashboard(() => active);
+    return () => { active = false; };
+  }, [fetchDashboard]);
 
   const stats = [
     { label: "Total Contacts", value: data?.stats.totalContacts, icon: Users },

@@ -1,11 +1,9 @@
 "use client";
 
-
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Pencil, Plus, RefreshCw, Users } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, RefreshCw } from "lucide-react";
 import { userApi, type User, type UserRole, type UserStatus } from "@/lib/user-api";
 import { organizationApi } from "@/lib/organization-api";
 import { Button } from "@/components/ui/button";
@@ -61,26 +59,42 @@ export default function OrganizationUsersPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [form, setForm] = useState<FormData>({ ...emptyForm });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [organization, response] = await Promise.all([
+  const fetchLoad = useCallback((active: () => boolean = () => true) => {
+    return (Promise.all([
         organizationApi.get(id),
         userApi.list(),
-      ]);
+      ])).then(async ([organization, response]) => {
+      if (!active()) return;
       setOrganizationName(organization.name);
       setUsers(response.users.filter((u) => belongsToOrganization(u, id)));
-    } catch (err) {
+    }).catch(err => {
+      if (!active()) return;
       setError(err instanceof Error ? err.message : "Unable to load users");
-    } finally {
+    }).finally(() => {
+      if (!active()) return;
       setLoading(false);
-    }
+    });
   }, [id]);
 
+  function load() {
+    setLoading(true);
+    setError("");
+    return fetchLoad();
+  }
+
+  const [previousLoadInputs, setPreviousLoadInputs] = useState<readonly unknown[] | null>(null);
+  const loadInputs = [id];
+  if (previousLoadInputs === null || loadInputs.some((value,index) => !Object.is(value, previousLoadInputs[index]))) {
+    setPreviousLoadInputs(loadInputs);
+    setLoading(true);
+    setError("");
+  }
+
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    void fetchLoad(() => active);
+    return () => { active = false; };
+  }, [fetchLoad]);
 
   const counts = useMemo(() => ({
     total: users.length,
@@ -111,7 +125,6 @@ export default function OrganizationUsersPage() {
     setNotice("");
     setShowForm(true);
   }
-
 
   async function submitPasswordReset(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

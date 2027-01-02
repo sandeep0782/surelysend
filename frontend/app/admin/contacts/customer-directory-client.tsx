@@ -4,7 +4,7 @@ import { useWorkspaceUser } from "@/components/organization/workspace-context";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  Users, Layers, Plus, Search, RefreshCw, Pencil,
+  Users, Plus, Search, RefreshCw, Pencil,
   Archive, RotateCcw, Trash2, ChevronLeft, ChevronRight,
   AlertTriangle,
 } from "lucide-react";
@@ -53,8 +53,7 @@ type Customer = {
     email: boolean;
     voice: boolean;
   };
-  permissions: {
-  };
+  permissions: Record<string, unknown>;
   groups: Array<{
     _id: string;
     name: string;
@@ -300,9 +299,15 @@ function Directory({ org, organizations }: {
     return () => syncController.current?.abort();
   }, []);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [org, revision];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    setGroupError("");
+  }
   useEffect(() => {
     const controller = new AbortController();
-    setGroupError("");
 
     async function loadGroups() {
       const all: Group[] = [];
@@ -523,7 +528,6 @@ function Directory({ org, organizations }: {
     organizationFor(selectedGroup) === selectedOrganization
   );
 
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200">
@@ -646,7 +650,7 @@ function Directory({ org, organizations }: {
               )}
               {selectedOrganization && destination && !canAssign && (
                 <span className="text-xs text-amber-700">
-                  Choose a group belonging to the selected customers' organization.
+                  Choose a group belonging to the selected customers&apos; organization.
                 </span>
               )}
             </div>
@@ -961,7 +965,6 @@ function Directory({ org, organizations }: {
     </div>
   );
 }
-
 
 type SuppressionRow = {
   organizationId?: string;
@@ -1293,7 +1296,6 @@ function PreferencePanel({ org, revision, organizations, onSaved }: {
   );
 }
 
-
 export default function CustomerDirectoryClient() {
   const tenant = useWorkspaceUser();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -1301,10 +1303,17 @@ export default function CustomerDirectoryClient() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs4 = [tenant];
+  const [previousResetInputs4, setPreviousResetInputs4] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs4 === null || resetInputs4.some((value, index) => !Object.is(value, previousResetInputs4[index]))) {
+    setPreviousResetInputs4(resetInputs4);
+    if (tenant) { setOrganizations([tenant.organization]); setOrg(tenant.organization._id); setLoading(false); }
+  }
   useEffect(() => {
     let cancelled = false;
 
-    if (tenant) { setOrganizations([tenant.organization]); setOrg(tenant.organization._id); setLoading(false); return; }
+    if (tenant) {    return; }
     organizationApi.list().then(data => {
       if (cancelled) return;
 
@@ -1373,7 +1382,6 @@ export default function CustomerDirectoryClient() {
     </div>
   );
 }
-
 
 function readRecordedPermission(
   value: unknown,

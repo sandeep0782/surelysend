@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import { useEffect, useState } from "react";
 import { Package, RefreshCw } from "lucide-react";
 import type { EmailDesignBlock } from "@/lib/email-campaign-api";
@@ -111,13 +112,20 @@ export function DynamicCollectionEditor({
   const base = "/product-collections/admin/" +
     encodeURIComponent(organizationId);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [organizationId, base, refresh];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    if (Boolean(organizationId)) {
+    setCollections([]);
+    setListError("");
+    }
+  }
   useEffect(() => {
     if (!organizationId) return;
 
     const controller = new AbortController();
-
-    setCollections([]);
-    setListError("");
 
     async function load() {
       try {
@@ -153,16 +161,24 @@ export function DynamicCollectionEditor({
     return () => controller.abort();
   }, [organizationId, base, refresh]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [
+    organizationId,
+    base,
+    config.collectionId,
+    config.productCount,
+    refresh,
+  ];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    setProducts([]); setError(""); setLoading(Boolean(organizationId && config.collectionId));
+  }
   useEffect(() => {
-    setProducts([]);
-    setError("");
-    setLoading(false);
 
     if (!organizationId || !config.collectionId) return;
 
     const controller = new AbortController();
-
-    setLoading(true);
 
     request<Page<Product>>(
       base + "/" +
@@ -383,7 +399,7 @@ export function DynamicCollectionEditor({
               className="min-w-0 space-y-2 rounded-lg border bg-white p-2 text-center"
             >
               {image && (
-                <img
+                <PreviewImage unoptimized width={600} height={800} style={{ width: "100%", height: "auto" }}
                   src={image}
                   alt={product.title}
                   loading="lazy"

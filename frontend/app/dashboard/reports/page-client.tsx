@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import Link from "next/link";
 
@@ -32,62 +32,34 @@ export default function CampaignPerformanceReport() {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
-  const loadReport = useCallback(async (signal: AbortSignal) => {
-    if (period === "custom" && (!from || !to)) {
-      setRows([]);
-      setError("");
-      return;
-    }
-
-    if (period === "custom" && from > to) {
-      setRows([]);
-      setError("From date must be before or equal to To date.");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-
-    const params = new URLSearchParams({ period });
-
-    if (period === "custom") {
-      params.set("from", from);
-      params.set("to", to);
-    }
-
-    try {
-      const response = await fetch(
-        `/api/proxy/organization-dashboard/campaign-reports?${params}`,
-        { credentials: "include", cache: "no-store", signal }
-      );
-
-      const result: ReportResponse = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Unable to load report");
-      }
-
-      if (!signal.aborted) {
-        setRows(result.report ?? []);
-      }
-    } catch (err) {
-      if (!signal.aborted) {
-        setRows([]);
-        setError(
-          err instanceof Error ? err.message : "Unable to load report"
-        );
-      }
-    } finally {
-      if (!signal.aborted) setLoading(false);
-    }
-  }, [period, from, to]);
+  const invalidRange = period === "custom" && (!from || !to || from > to);
+  const reportScope = [period, from, to, reload];
+  const [previousReportScope, setPreviousReportScope] = useState<readonly unknown[] | null>(null);
+  if (previousReportScope === null || reportScope.some((value,index) => !Object.is(value, previousReportScope[index]))) {
+    setPreviousReportScope(reportScope);
+    setLoading(!invalidRange);
+    setError(period === "custom" && from && to && from > to ? "From date must be before or equal to To date." : "");
+    if (invalidRange) setRows([]);
+  }
 
   useEffect(() => {
+    if (invalidRange) return;
     const controller = new AbortController();
-    void loadReport(controller.signal);
+    const params = new URLSearchParams({ period });
+    if (period === "custom") { params.set("from", from); params.set("to", to); }
+    fetch("/api/proxy/organization-dashboard/campaign-reports?" + params,
+      { credentials: "include", cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        const result: ReportResponse = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || "Unable to load report");
+        if (!controller.signal.aborted) setRows(result.report ?? []);
+      }).catch(err => {
+        if (controller.signal.aborted) return;
+        setRows([]);
+        setError(err instanceof Error ? err.message : "Unable to load report");
+      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [loadReport, reload]);
-
+  }, [period, from, to, reload, invalidRange]);
 
   function exportCSV() {
     const headers = [
@@ -142,7 +114,7 @@ export default function CampaignPerformanceReport() {
             Campaign Performance Report
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            Performance of your organization's live campaign runs
+            Performance of your organization&apos;s live campaign runs
           </p>
         </div>
 

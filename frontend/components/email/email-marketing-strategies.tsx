@@ -2,14 +2,26 @@
 import { useWorkspaceUser } from "@/components/organization/workspace-context";
 import CampaignPagination from "@/components/admin/campaign-pagination";
 
-
 import { useEffect, useState } from "react";
 import {
   Plus, RefreshCw, CalendarDays,
   Play, Pause, Archive, Pencil, History, X,
 } from "lucide-react";
 
-type Item = Record<string, any>;
+type Strategy = Omit<Form, "startAt" | "endAt"> & {
+  _id: string; status: string; startAt?: string; endAt?: string;
+  lastError?: string; executionCount?: number; nextExecutionAt?: string; lastExecutionAt?: string;
+};
+type NamedItem = { _id: string; name: string };
+type TemplateItem = NamedItem & { collectionIds?: string[] };
+type SenderItem = { _id: string; fromEmail: string; verificationStatus: string; enabled?: boolean };
+type AudienceContact = { _id: string; name?: string; email?: string };
+type ExecutionRow = { _id: string; scheduledFor?: string; errorMessage?: string; triggeredBy: string; executionMode: string; recipientCount: number; status: string };
+type Options = { senders?: SenderItem[]; templates?: TemplateItem[]; collections?: NamedItem[]; consentedCount?: number };
+type Page<T> = { items?: T[]; totalPages?: number; total?: number };
+type Organization = { _id: string; name: string; status?: string };
+type OrganizationResponse = Organization[] | { organizations?: Organization[]; items?: Organization[]; data?: Organization[] };
+type DatePreview = { dates?: string[] };
 
 const field = "w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900";
 const btn = "inline-flex items-center justify-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm font-medium disabled:opacity-50";
@@ -49,7 +61,7 @@ function emptyForm() {
 
 type Form = ReturnType<typeof emptyForm>;
 
-async function request<T = any>(
+async function request<T = unknown>(
   path: string,
   method = "GET",
   body?: unknown
@@ -118,10 +130,10 @@ function payload(form: Form) {
 export default function EmailMarketingStrategies() {
   const tenant = useWorkspaceUser();
   const canWrite = !tenant || tenant.role !== "viewer";
-  const [organizations, setOrganizations] = useState<Item[]>([]);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = useState("");
-  const [strategies, setStrategies] = useState<Item[]>([]);
-  const [options, setOptions] = useState<Item>({});
+  const [strategies, setStrategies] = useState<Strategy[]>([]);
+  const [options, setOptions] = useState<Options>({});
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState<number | undefined>(undefined);
@@ -138,7 +150,7 @@ export default function EmailMarketingStrategies() {
   const [form, setForm] = useState<Form>(emptyForm);
   const [dates, setDates] = useState<string[]>([]);
 
-  const senderOptions: Item[] = options.senders || [];
+  const senderOptions: SenderItem[] = options.senders || [];
 
   const verifiedSenders = senderOptions.filter(row =>
     row.verificationStatus === "verified" &&
@@ -154,25 +166,32 @@ export default function EmailMarketingStrategies() {
     verifiedSenders.length !== 1 ||
     chosenSender.verificationStatus !== "verified";
 
-  const [contacts, setContacts] = useState<Item[]>([]);
+  const [contacts, setContacts] = useState<AudienceContact[]>([]);
   const [contactPage, setContactPage] = useState(1);
   const [contactPages, setContactPages] = useState(1);
   const [search, setSearch] = useState("");
   const [contactLoading, setContactLoading] = useState(false);
 
-  const [history, setHistory] = useState<Item | null>(null);
-  const [historyRows, setHistoryRows] = useState<Item[]>([]);
+  const [history, setHistory] = useState<Strategy | null>(null);
+  const [historyRows, setHistoryRows] = useState<ExecutionRow[]>([]);
   const [historyPage, setHistoryPage] = useState(1);
   const [historyPages, setHistoryPages] = useState(1);
 
   const base = "/email-marketing-strategies/admin/" +
     encodeURIComponent(organizationId);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [tenant];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    if (tenant) { setOrganizations([tenant.organization]); setOrganizationId(tenant.organization._id); }
+  }
   useEffect(() => {
     let active = true;
 
-    if (tenant) { setOrganizations([tenant.organization]); setOrganizationId(tenant.organization._id); return; }
-    request("/organizations").then(result => {
+    if (tenant) {   return; }
+    request<OrganizationResponse>("/organizations").then(result => {
       if (!active) return;
 
       const rows = Array.isArray(result)
@@ -180,7 +199,7 @@ export default function EmailMarketingStrategies() {
         : result.organizations || result.items || result.data || [];
 
       const available = rows.filter(
-        (row: Item) => row.status === "active"
+        (row: Organization) => row.status === "active"
       );
 
       setOrganizations(available);
@@ -195,20 +214,27 @@ export default function EmailMarketingStrategies() {
     return () => {active = false;};
   }, [tenant]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [base, organizationId, page, includeArchived, revision];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    if (Boolean(organizationId)) {
+    setLoading(true);
+    setStrategies([]);
+    setTotalRecords(undefined);
+    setOptions({});
+    }
+  }
   useEffect(() => {
     if (!organizationId) return;
 
     let active = true;
 
-    setLoading(true);
-    setStrategies([]);
-    setTotalRecords(undefined);
-    setOptions({});
-
     Promise.all([
-      request(base + "?page=" + page +
+      request<Page<Strategy>>(base + "?page=" + page +
         "&limit=25&includeArchived=" + includeArchived),
-      request(base + "/options"),
+      request<Options>(base + "/options"),
     ]).then(([list, config]) => {
       if (!active) return;
 
@@ -225,6 +251,19 @@ export default function EmailMarketingStrategies() {
     return () => {active = false;};
   }, [base, organizationId, page, includeArchived, revision]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [
+    base, organizationId, editorOpen,
+    form.audienceType, contactPage, search,
+  ];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    if (Boolean(organizationId && editorOpen && form.audienceType === "selected")) {
+    setContactLoading(true);
+    setContacts([]);
+    }
+  }
   useEffect(() => {
     if (
       !organizationId ||
@@ -234,11 +273,8 @@ export default function EmailMarketingStrategies() {
 
     let active = true;
 
-    setContactLoading(true);
-    setContacts([]);
-
     const timer = setTimeout(() => {
-      request(
+      request<Page<AudienceContact>>(
         base + "/audience?page=" + contactPage +
         "&limit=25&search=" + encodeURIComponent(search)
       ).then(result => {
@@ -264,14 +300,21 @@ export default function EmailMarketingStrategies() {
 
   const historyId = history?._id;
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs4 = [base, organizationId, historyId, historyPage, revision];
+  const [previousResetInputs4, setPreviousResetInputs4] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs4 === null || resetInputs4.some((value, index) => !Object.is(value, previousResetInputs4[index]))) {
+    setPreviousResetInputs4(resetInputs4);
+    if (Boolean(historyId && organizationId)) {
+    setHistoryRows([]);
+    }
+  }
   useEffect(() => {
     if (!historyId || !organizationId) return;
 
     let active = true;
 
-    setHistoryRows([]);
-
-    request(
+    request<Page<ExecutionRow>>(
       base + "/" + historyId +
       "/executions?page=" + historyPage + "&limit=25"
     ).then(result => {
@@ -299,7 +342,6 @@ export default function EmailMarketingStrategies() {
     setDates([]);
   }
 
-
   useEffect(() => {
     if (
       !editorOpen ||
@@ -318,7 +360,7 @@ export default function EmailMarketingStrategies() {
 
     const timer = setTimeout(async () => {
       try {
-        const result = await request(
+        const result = await request<DatePreview>(
         base + "/preview-schedule",
         "POST",
         payload(form)
@@ -335,7 +377,7 @@ export default function EmailMarketingStrategies() {
     };
   }, [editorOpen, organizationId, base, form, busy]);
 
-  function openEditor(row?: Item) {
+  function openEditor(row?: Strategy) {
     if (!canWrite) return;
     setError("");
     setNotice("");
@@ -347,11 +389,12 @@ export default function EmailMarketingStrategies() {
     if (row) {
       const next = emptyForm();
 
-      for (const key of Object.keys(next)) {
-        if (row[key] !== undefined && row[key] !== null) {
-          (next as Item)[key] = row[key];
-        }
+      const saved: Partial<Form> = row;
+      function copyField<K extends keyof Form>(key: K) {
+        const value = saved[key];
+        if (value !== undefined && value !== null) next[key] = value;
       }
+      for (const key of Object.keys(next) as (keyof Form)[]) copyField(key);
 
       next.startAt = localDate(row.startAt);
       next.endAt = localDate(row.endAt);
@@ -407,7 +450,7 @@ export default function EmailMarketingStrategies() {
 
   function preview() {
     void perform(async () => {
-      const result = await request(
+      const result = await request<DatePreview>(
         base + "/preview-schedule",
         "POST",
         payload(form)
@@ -421,7 +464,7 @@ export default function EmailMarketingStrategies() {
     });
   }
 
-  function action(row: Item, operation: string) {
+  function action(row: Strategy, operation: string) {
     if (!canWrite) return;
     const live = row.executionMode === "live";
 
@@ -466,13 +509,13 @@ export default function EmailMarketingStrategies() {
   }
 
   const compatibleTemplates = (options.templates || [])
-    .filter((template: Item) =>
+    .filter((template: TemplateItem) =>
       template.collectionIds?.length === 1 &&
       template.collectionIds[0] === form.collection
     );
 
   function nameOf(
-    items: Item[] | undefined,
+    items: NamedItem[] | undefined,
     id: string
   ) {
     return items?.find(
@@ -542,7 +585,6 @@ export default function EmailMarketingStrategies() {
           />
           Include archived
         </label>
-
 
       </div>
 
@@ -756,7 +798,6 @@ export default function EmailMarketingStrategies() {
                 </p>
               )}
 
-
               {/* Campaign content */}
               <section className="space-y-4">
                 <h3 className="font-semibold">
@@ -780,7 +821,7 @@ export default function EmailMarketingStrategies() {
                     <select className={field} value={form.collection}
                       onChange={e => update("collection", e.target.value)}>
                       <option value="">Select collection</option>
-                      {(options.collections || []).map((row: Item) => (
+                      {(options.collections || []).map(row => (
                         <option key={row._id} value={row._id}>
                           {row.name}
                         </option>
@@ -795,7 +836,7 @@ export default function EmailMarketingStrategies() {
                       disabled={!form.collection}
                       onChange={e => update("template", e.target.value)}>
                       <option value="">Select template</option>
-                      {compatibleTemplates.map((row: Item) => (
+                      {compatibleTemplates.map(row => (
                         <option key={row._id} value={row._id}>
                           {row.name}
                         </option>

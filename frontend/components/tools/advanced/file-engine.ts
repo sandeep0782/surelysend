@@ -94,7 +94,7 @@ export async function runImage(slug:string,files:File[],v:Values):Promise<FileOu
   const hex="#"+Array.from(d.slice(0,3),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
   return {message:"Sampled pixel at "+x+", "+y,details:[["HEX",hex],["RGBA","rgba("+[d[0],d[1],d[2],(d[3]/255).toFixed(3)].join(", ")+")"]],text:hex};
  }
- let out=canvas(w,h),c=ctx(out),type="image/png",quality=.9,extension="png";
+ let out=canvas(w,h);const c=ctx(out);let type="image/png",quality=.9,extension="png";
  switch(slug){
  case "png-to-jpg-converter":case "webp-converter":{
   const format=slug==="png-to-jpg-converter"?"JPG":v.format;

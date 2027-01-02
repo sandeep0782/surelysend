@@ -1,10 +1,15 @@
 "use client";
 
 import {
+  ContactPermission,
+  emptyPermission,
+  permissionPayload,
+} from "@/components/contacts/contact-permission";
+
+import {
   WhatsAppSubscriptionStatus,
   hasUsableWhatsAppPermission,
 } from "@/components/contacts/whatsapp-subscription-status";
-
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -37,6 +42,8 @@ export default function ContactsClient() {
   const [refresh, setRefresh] = useState(0);
   const [role, setRole] = useState("");
   const [form, setForm] = useState<Form>(emptyForm);
+  const [permission, setPermission] =
+    useState(emptyPermission);
   const [editing, setEditing] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -56,10 +63,17 @@ export default function ContactsClient() {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [search, page, pageSize, refresh];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
     setLoading(true);
     setError("");
+  }
+  useEffect(() => {
+    let cancelled = false;
+
     contactApi.list({ search, page, limit: pageSize })
       .then(data => {
         if (!cancelled) {
@@ -73,8 +87,9 @@ export default function ContactsClient() {
   }, [search, page, pageSize, refresh]);
 
   const reload = () => setRefresh(v => v + 1);
-  const startAdd = () => { setError(""); setForm(emptyForm); setEditing(null); setShowForm(true); };
+  const startAdd = () => { setPermission(emptyPermission); setError(""); setForm(emptyForm); setEditing(null); setShowForm(true); };
   const startEdit = (contact: Contact) => {
+    setPermission(emptyPermission);
     setError("");
  setForm({ name: contact.name || "", phoneNumber: contact.phoneNumber, email: contact.email || "", gender: contact.gender || "", city: contact.city || "", state: contact.state || "" });
     setEditing(contact._id);
@@ -90,7 +105,8 @@ export default function ContactsClient() {
     setSaving(true);
     setError("");
     try {
-      const payload = { ...form, phoneNumber: form.phoneNumber.trim(), email: form.email.trim().toLowerCase() };
+      const payload = { ...form, phoneNumber: form.phoneNumber.trim(), email: form.email.trim().toLowerCase(),
+        ...permissionPayload(permission) };
       if (editing) await contactApi.update(editing, payload);
       else await contactApi.create(payload);
       setShowForm(false);
@@ -127,7 +143,14 @@ export default function ContactsClient() {
   const field = (key: keyof Form, label: string) => (
     <label className="block text-sm font-medium text-gray-700" key={key}>
       {label}
-      <input className={inputClass} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} />
+      <input className={inputClass} value={form[key]} onChange={event => {
+        if (key === "phoneNumber") {
+          setPermission(emptyPermission);
+        }
+        setForm(current => ({
+          ...current, [key]: event.target.value
+        }));
+      }} />
     </label>
   );
 
@@ -250,6 +273,15 @@ export default function ContactsClient() {
         <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
           <div className="mb-5 flex items-center justify-between"><div><h2 className="text-lg font-semibold text-gray-900">{editing ? "Edit contact" : "Add contact"}</h2><p className="mt-1 text-xs text-gray-500">Contacts belong to your organization.</p></div><button type="button" onClick={() => setShowForm(false)} aria-label="Close" className="rounded-lg p-2 hover:bg-gray-100"><X className="size-5" /></button></div>
  <div className="grid gap-4 sm:grid-cols-2">{field("name", "Name")}{field("phoneNumber", "Phone number (no +)")}{field("email", "Email")}{field("gender", "Gender")}{field("city", "City")}{field("state", "State")}</div>
+          <ContactPermission
+            value={permission}
+            onChange={setPermission}
+            contact={contacts.find(c => c._id === editing)}
+            disabled={saving || Boolean(editing &&
+              contacts.find(c => c._id === editing)?.phoneNumber
+                !== form.phoneNumber.trim())}
+          />
+          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           <div className="mt-6 flex justify-end gap-2"><button type="button" className={secondaryButton} onClick={() => setShowForm(false)}>Cancel</button><button type="button" className={primaryButton} disabled={saving} onClick={() => void saveContact()}>{saving ? "Saving..." : "Save contact"}</button></div>
         </div>
       </div>}
@@ -257,7 +289,7 @@ export default function ContactsClient() {
       {showImport && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Import contacts">
         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
           <div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-semibold">Import contacts</h2><button type="button" onClick={() => setShowImport(false)} aria-label="Close" className="rounded-lg p-2 hover:bg-gray-100"><X className="size-5" /></button></div>
-          <p className="mb-4 text-sm text-gray-600">Upload an Excel or CSV file to your organization's contact directory.</p>
+          <p className="mb-4 text-sm text-gray-600">Upload an Excel or CSV file to your organization&apos;s contact directory.</p>
           <a className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-[#008F67] underline" href={"data:text/csv;charset=utf-8," + encodeURIComponent("Phone Number,Name,Email,Gender,City,State\n")} download="surelysend_contacts_template.csv"><Download className="size-4" /> Download sample CSV</a>
           <label className="block text-sm font-medium text-gray-700">Excel or CSV file<input type="file" accept=".csv,.xlsx" aria-label="Excel or CSV file" onChange={event => setFile(event.target.files?.[0] || null)} className={inputClass} /></label>
           <div className="mt-3 flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-xs text-gray-600"><FileSpreadsheet className="mt-0.5 size-4 shrink-0" /><span>Use international phone numbers without +. New contacts must pass messaging eligibility checks before delivery.</span></div>

@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Loader2, QrCode, RefreshCw, Smartphone } from "lucide-react";
@@ -29,11 +30,9 @@ export default function QrConnectionPanel({
   const [imageCaption, setImageCaption] = useState("");
   const [sendingImage, setSendingImage] = useState(false);
 
-
-
-  const loadConnections = useCallback(async () => {
-    try {
-      const result = await whatsAppQrApi.list(organizationId);
+  const loadConnections = useCallback((active: () => boolean = () => true) => {
+    return whatsAppQrApi.list(organizationId).then((result: Awaited<ReturnType<typeof whatsAppQrApi.list>>) => {
+      if (!active()) return;
       setConnections(result.connections);
       setSelectedId(previous => {
         if (
@@ -53,18 +52,30 @@ export default function QrConnectionPanel({
 
         return preferred?._id ?? null;
       });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load connections");
-    }
+    }).catch((err: unknown) => {
+      if (active()) setError(err instanceof Error ? err.message : "Unable to load connections");
+    });
   }, [organizationId]);
 
+  const [qrScope, setQrScope] = useState<{ organizationId?: string } | null>(null);
+  if (qrScope === null || qrScope.organizationId !== organizationId) {
+    setQrScope({ organizationId });
+    setConnections([]);
+    setSelectedId(null);
+    setSession(null);
+    setQrImage(null);
+    setSendResult("");
+  }
+
   useEffect(() => {
-    void loadConnections();
+    let active = true;
+    void loadConnections(() => active);
+    return () => { active = false; };
   }, [loadConnections]);
 
-  const refreshStatus = useCallback(async (id: string) => {
-    try {
-      const result = await whatsAppQrApi.status(id, organizationId);
+  const refreshStatus = useCallback((id: string, active: () => boolean = () => true) => {
+    return whatsAppQrApi.status(id, organizationId).then(async (result: Awaited<ReturnType<typeof whatsAppQrApi.status>>) => {
+      if (!active()) return;
       setSession(result.session);
       setConnections(previous =>
         previous.map(item =>
@@ -91,25 +102,23 @@ export default function QrConnectionPanel({
           width: 300,
           margin: 2,
         });
-        setQrImage(image);
+        if (active()) setQrImage(image);
       } else {
         setQrImage(null);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to refresh status");
-    }
+    }).catch((err: unknown) => {
+      if (active()) setError(err instanceof Error ? err.message : "Unable to refresh status");
+    });
   }, [organizationId]);
 
   useEffect(() => {
     if (!selectedId) return;
-
-    void refreshStatus(selectedId);
-
+    let active = true;
+    void refreshStatus(selectedId, () => active);
     const interval = setInterval(() => {
-      void refreshStatus(selectedId);
+      void refreshStatus(selectedId, () => active);
     }, 5000);
-
-    return () => clearInterval(interval);
+    return () => { active = false; clearInterval(interval); };
   }, [selectedId, refreshStatus]);
 
   async function createConnection() {
@@ -182,7 +191,6 @@ export default function QrConnectionPanel({
       setSending(false);
     }
   }
-
 
   async function sendImageMessage() {
     if (!selectedId || session?.status !== "connected") {
@@ -325,7 +333,7 @@ export default function QrConnectionPanel({
             </div>
           ) : qrImage ? (
             <div className="space-y-4">
-              <img
+              <PreviewImage unoptimized width={300} height={300}
                 src={qrImage}
                 alt="WhatsApp linking QR code"
                 className="mx-auto h-[300px] w-[300px]"
@@ -378,7 +386,6 @@ export default function QrConnectionPanel({
               >
                 {sending ? "Sending..." : "Send Test Message"}
               </button>
-
 
               <div className="mt-5 space-y-3 border-t pt-5">
                 <h3 className="font-semibold">Send Image from URL</h3>

@@ -1,6 +1,5 @@
 "use client";
-
-
+import { useClientClock } from "@/lib/use-client-clock";
 
 import {
   useCallback,
@@ -103,61 +102,50 @@ export default function WhatsAppInboxPage() {
   }, []);
 
   const loadConversations = useCallback(
-    async (id: string, silent = false) => {
-      if (!id) return;
-
-      try {
-        if (!silent) setLoading(true);
-        const data = await inboxApi.conversations(id);
-
+    (id: string, silent = false) => {
+      if (!id) return Promise.resolve();
+      return inboxApi.conversations(id).then((data: Awaited<ReturnType<typeof inboxApi.conversations>>) => {
         if (accountRef.current !== id) return;
-
         setConversations(data.conversations || []);
         setError("");
-      } catch (err) {
+      }).catch((err: unknown) => {
         if (accountRef.current === id) setError(getError(err));
-      } finally {
-        if (!silent) setLoading(false);
-      }
-    },
-    [],
+      }).finally(() => {
+        if (!silent && accountRef.current === id) setLoading(false);
+      });
+    }, [],
   );
 
   const loadMessages = useCallback(
-    async (id: string, contact: string, silent = false) => {
-      if (!id || !contact) return;
-
-      try {
-        if (!silent) setLoadingMessages(true);
-
-        const data = await inboxApi.messages(id, contact);
-
-        if (
-          accountRef.current !== id ||
-          selectedRef.current !== contact
-        ) return;
-
+    (id: string, contact: string, silent = false) => {
+      if (!id || !contact) return Promise.resolve();
+      return inboxApi.messages(id, contact).then(async (data: Awaited<ReturnType<typeof inboxApi.messages>>) => {
+        if (accountRef.current !== id || selectedRef.current !== contact) return;
         setMessages(data.messages || []);
         if (!silent) setError("");
-      } catch (err) {
-        if (
-          accountRef.current === id &&
-          selectedRef.current === contact
-        ) setError(getError(err));
-      } finally {
-        if (!silent) setLoadingMessages(false);
-      }
-    },
-    [],
+
+      }).catch((err: unknown) => {
+        if (accountRef.current === id && selectedRef.current === contact) setError(getError(err));
+      }).finally(() => {
+        if (!silent && accountRef.current === id && selectedRef.current === contact) setLoadingMessages(false);
+      });
+    }, [],
   );
 
-  useEffect(() => {
-    accountRef.current = accountId;
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [accountId];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    if (accountId) setLoading(true);
     setConversations([]);
     setSelectedContact("");
     setMessages([]);
     setDraft("");
     setNotice("");
+  }
+  useEffect(() => {
+    accountRef.current = accountId;
 
     if (!accountId) return;
 
@@ -170,11 +158,18 @@ export default function WhatsAppInboxPage() {
     return () => clearInterval(interval);
   }, [accountId, loadConversations]);
 
-  useEffect(() => {
-    selectedRef.current = selectedContact;
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs4 = [accountId, selectedContact];
+  const [previousResetInputs4, setPreviousResetInputs4] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs4 === null || resetInputs4.some((value, index) => !Object.is(value, previousResetInputs4[index]))) {
+    setPreviousResetInputs4(resetInputs4);
+    setLoadingMessages(Boolean(accountId && selectedContact));
     setMessages([]);
     setDraft("");
     setNotice("");
+  }
+  useEffect(() => {
+    selectedRef.current = selectedContact;
 
     if (!accountId || !selectedContact) return;
 
@@ -226,10 +221,11 @@ export default function WhatsAppInboxPage() {
         : latest;
     }, 0);
 
+  const nowMs = useClientClock();
   const windowOpen =
-    lastInbound > 0 &&
-    lastInbound <= Date.now() &&
-    Date.now() - lastInbound < 23 * 60 * 60 * 1000 + 58 * 60 * 1000;
+    nowMs !== null && lastInbound > 0 &&
+    lastInbound <= nowMs &&
+    nowMs + 999 - lastInbound < 23 * 60 * 60 * 1000 + 58 * 60 * 1000;
 
   const canReply =
     !!selectedContact &&
@@ -241,7 +237,10 @@ export default function WhatsAppInboxPage() {
   async function sendReply() {
     const text = draft.trim();
 
-    if (!canReply || !text || text.length > 4096) return;
+    const sendTime = Date.now();
+    if (!canReply || !text || text.length > 4096 ||
+      lastInbound > sendTime ||
+      sendTime - lastInbound >= 23 * 60 * 60 * 1000 + 58 * 60 * 1000) return;
 
     setSending(true);
     setError("");
@@ -292,8 +291,10 @@ export default function WhatsAppInboxPage() {
             aria-label="Refresh conversations"
             title="Refresh"
             onClick={() => {
+              if (accountId) setLoading(true);
               void loadConversations(accountId);
               if (selectedContact) {
+                setLoadingMessages(true);
                 void loadMessages(accountId, selectedContact);
               }
             }}

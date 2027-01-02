@@ -119,8 +119,9 @@ export default function VoiceAgentTest({
   const [transcript, setTranscript] = useState<string[]>([]);
 
   useEffect(() => {
+    const activeGeneration = generation;
     return () => {
-      generation.current++;
+      activeGeneration.current++;
       connection.current?.disconnect();
 
       const session = conversationSession.current;

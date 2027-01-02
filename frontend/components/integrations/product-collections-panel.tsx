@@ -1,7 +1,6 @@
 "use client";
+import PreviewImage from "next/image";
 import { useWorkspaceUser } from "@/components/organization/workspace-context";
-
-
 
 import { useEffect, useState } from "react";
 import {
@@ -21,7 +20,7 @@ const groups = [
   ["occasions", "occasion", "Occasions"],
   ["seasons", "season", "Seasons"],
   ["tags", "tags", "Tags"],
-];
+] as const;
 
 const numericRules = [
   ["minPrice", "Minimum Price"],
@@ -30,9 +29,30 @@ const numericRules = [
   ["minInventory", "Minimum Available Inventory"],
   ["minSalesQuantity", "Minimum Sales Quantity"],
   ["newArrivalDays", "New Arrivals Within Days"],
-];
+] as const;
 
-function blankForm(): any {
+type Organization = { _id: string; name: string; status?: string };
+type Product = { _id: string; title: string; primaryImage?: string; sku?: string; brand?: string; currency: string; sellingPrice: number; marketingEligible?: boolean };
+type Rules = {
+  integrationIds: string[]; brands: string[]; categories: string[]; colors: string[];
+  fabrics: string[]; occasions: string[]; seasons: string[]; tags: string[];
+  minPrice: number | null; maxPrice: number | null; minDiscount: number | null;
+  minInventory: number | null; minSalesQuantity: number | null; newArrivalDays: number | null;
+  currency: string; featuredOnly: boolean; eligibleOnly: boolean; stockStatus: string;
+};
+type CollectionForm = {
+  name: string; description: string; collectionType: string; productIds: string[];
+  rules: Rules; sortBy: string; productLimit: number; coverImage: string; status: string;
+};
+type Collection = Omit<Partial<CollectionForm>, "rules" | "name"> & {
+  _id: string; name: string; rules?: Partial<Rules>;
+};
+type Options = Partial<Record<"brand" | "category" | "color" | "fabric" | "occasion" | "season" | "tags", string[]>> & {
+  integrations?: { _id: string; name: string }[];
+};
+type Page<T> = { items: T[]; page: number; totalPages: number; total: number; matchedCount?: number };
+
+function blankForm(): CollectionForm {
   return {
     name: "",
     description: "",
@@ -65,11 +85,11 @@ function blankForm(): any {
   };
 }
 
-async function api(
+async function api<T = unknown>(
   path: string,
   method = "GET",
   body?: unknown
-): Promise<any> {
+): Promise<T> {
   const response = await fetch("/api/proxy" + path, {
     method,
     credentials: "same-origin",
@@ -92,7 +112,7 @@ async function api(
   return data.data ?? data;
 }
 
-function ProductCard({ product, selected, toggle }: any) {
+function ProductCard({ product, selected, toggle }: { product: Product; selected?: boolean; toggle?: () => void }) {
   return (
     <div className={
       "overflow-hidden rounded-xl border bg-white " +
@@ -100,7 +120,7 @@ function ProductCard({ product, selected, toggle }: any) {
     }>
       <div className="relative aspect-[4/3] bg-gray-50">
         {product.primaryImage?.startsWith("https://") ? (
-          <img
+          <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "100%" }}
             src={product.primaryImage}
             alt={product.title}
             loading="lazy"
@@ -144,7 +164,7 @@ function ProductCard({ product, selected, toggle }: any) {
   );
 }
 
-function Pager({ page, pages, change, disabled }: any) {
+function Pager({ page, pages, change, disabled }: { page: number; pages: number; change: (page: number) => void; disabled: boolean }) {
   return (
     <div className="flex items-center justify-end gap-2">
       <button className={button}
@@ -167,11 +187,11 @@ function Pager({ page, pages, change, disabled }: any) {
 export default function ProductCollectionsPage() {
   const tenant = useWorkspaceUser();
   const canWrite = !tenant || tenant.role !== "viewer";
-  const [organizations, setOrganizations] = useState<any[]>([]);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [org, setOrg] = useState("");
-  const [collections, setCollections] = useState<any[]>([]);
-  const [options, setOptions] = useState<any>({});
-  const [form, setForm] = useState<any>(blankForm);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [options, setOptions] = useState<Options>({});
+  const [form, setForm] = useState<CollectionForm>(blankForm);
   const [editing, setEditing] = useState("");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -184,40 +204,59 @@ export default function ProductCollectionsPage() {
   const [total, setTotal] = useState(0);
   const [archived, setArchived] = useState(false);
 
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [productPage, setProductPage] = useState(1);
   const [productPages, setProductPages] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
 
-  const [preview, setPreview] = useState<any>(null);
+  const [preview, setPreview] = useState<Page<Product> | null>(null);
   const [previewId, setPreviewId] = useState("");
   const [previewName, setPreviewName] = useState("");
 
   const base = "/product-collections/admin/" + org;
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [tenant];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    if (tenant) { setOrganizations([tenant.organization]); setOrg(tenant.organization._id); }
+    else { setOrganizations([]); setOrg(""); }
+    setCollections([]); setOptions({}); setProducts([]); setPreview(null); setOpen(false); setEditing("");
+  }
   useEffect(() => {
-    if (tenant) { setOrganizations([tenant.organization]); setOrg(tenant.organization._id); return; }
-    api("/organizations").then(data => {
+    if (tenant) return;
+    let cancelled = false;
+    api<Organization[] | { organizations?: Organization[]; items?: Organization[]; data?: Organization[] }>("/organizations").then(data => {
+      if (cancelled) return;
       const rows = Array.isArray(data)
         ? data : data.organizations || data.items || data.data || [];
 
       const active = rows.filter(
-        (item: any) => !item.status || item.status === "active"
+        (item: Organization) => !item.status || item.status === "active"
       );
 
       setOrganizations(active);
       setOrg(active[0]?._id || "");
-    }).catch(e => setError(e.message));
+    }).catch(e => { if (!cancelled) setError(e.message); });
+    return () => { cancelled = true; };
   }, [tenant]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [org, base, listPage, archived, refresh];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    if (Boolean(org)) {
+    setCollections([]);
+    }
+  }
   useEffect(() => {
     if (!org) return;
     let cancelled = false;
 
-    setCollections([]);
-
-    api(base + "?page=" + listPage +
+    api<Page<Collection>>(base + "?page=" + listPage +
       "&limit=25&includeArchived=" + archived)
       .then(data => {
         if (!cancelled) {
@@ -232,13 +271,20 @@ export default function ProductCollectionsPage() {
     return () => { cancelled = true; };
   }, [org, base, listPage, archived, refresh]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [org, base, refresh];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    if (Boolean(org)) {
+    setOptions({});
+    }
+  }
   useEffect(() => {
     if (!org) return;
     let cancelled = false;
 
-    setOptions({});
-
-    api(base + "/options").then(data => {
+    api<Options>(base + "/options").then(data => {
       if (!cancelled) setOptions(data);
     }).catch(e => {
       if (!cancelled) setError(e.message);
@@ -247,11 +293,21 @@ export default function ProductCollectionsPage() {
     return () => { cancelled = true; };
   }, [org, base, refresh]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs4 = [
+    open, org, base, productPage, query,
+    form.collectionType, form.rules.eligibleOnly,
+  ];
+  const [previousResetInputs4, setPreviousResetInputs4] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs4 === null || resetInputs4.some((value, index) => !Object.is(value, previousResetInputs4[index]))) {
+    setPreviousResetInputs4(resetInputs4);
+    if (Boolean(open && org && form.collectionType === "manual")) {
+    setProducts([]);
+    }
+  }
   useEffect(() => {
     if (!open || !org || form.collectionType !== "manual") return;
     let cancelled = false;
-
-    setProducts([]);
 
     const params = new URLSearchParams({
       page: String(productPage),
@@ -260,7 +316,7 @@ export default function ProductCollectionsPage() {
       eligibleOnly: String(form.rules.eligibleOnly),
     });
 
-    api(base + "/products?" + params).then(data => {
+    api<Page<Product>>(base + "/products?" + params).then(data => {
       if (!cancelled) {
         setProducts(data.items || []);
         setProductPages(data.totalPages || 0);
@@ -275,32 +331,36 @@ export default function ProductCollectionsPage() {
     form.collectionType, form.rules.eligibleOnly,
   ]);
 
-  function update(key: string, value: any) {
-    setForm((v: any) => ({ ...v, [key]: value }));
+  function update<K extends keyof CollectionForm>(key: K, value: CollectionForm[K]) {
+    setForm(v => ({ ...v, [key]: value }));
   }
 
-  function rule(key: string, value: any) {
-    setForm((v: any) => ({
+  function rule<K extends keyof Rules>(key: K, value: Rules[K]) {
+    setForm(v => ({
       ...v,
       rules: { ...v.rules, [key]: value },
     }));
   }
 
-  function edit(item?: any) {
+  function edit(item?: Collection) {
     if (!canWrite) return;
     const defaults = blankForm();
 
     if (item) {
-      for (const key of Object.keys(defaults)) {
-        if (key !== "rules" && item[key] !== undefined) {
-          defaults[key] = item[key];
-        }
+      const saved: Partial<Omit<CollectionForm, "rules">> = item;
+      function copyField<K extends Exclude<keyof CollectionForm, "rules">>(key: K) {
+        const value = saved[key];
+        if (value !== undefined) defaults[key] = value;
       }
-
-      for (const key of Object.keys(defaults.rules)) {
-        if (item.rules?.[key] !== undefined) {
-          defaults.rules[key] = item.rules[key];
-        }
+      for (const key of Object.keys(defaults) as (keyof CollectionForm)[]) {
+        if (key !== "rules") copyField(key);
+      }
+      function copyRule<K extends keyof Rules>(key: K) {
+        const value = item?.rules?.[key];
+        if (value !== undefined) defaults.rules[key] = value;
+      }
+      for (const key of Object.keys(defaults.rules) as (keyof Rules)[]) {
+        copyRule(key);
       }
     }
 
@@ -316,7 +376,7 @@ export default function ProductCollectionsPage() {
   }
 
   function toggle(id: string) {
-    setForm((v: any) => ({
+    setForm(v => ({
       ...v,
       productIds: v.productIds.includes(id)
         ? v.productIds.filter((x: string) => x !== id)
@@ -345,8 +405,8 @@ export default function ProductCollectionsPage() {
       setNotice("Collection saved successfully.");
       setListPage(1);
       setRefresh(v => v + 1);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Request failed.");
     } finally {
       setBusy(false);
     }
@@ -360,8 +420,8 @@ export default function ProductCollectionsPage() {
       const suffix = "?page=" + page + "&limit=24";
 
       const result = id
-        ? await api(base + "/" + id + "/products" + suffix)
-        : await api(base + "/preview" + suffix, "POST", {
+        ? await api<Page<Product>>(base + "/" + id + "/products" + suffix)
+        : await api<Page<Product>>(base + "/preview" + suffix, "POST", {
             ...form,
             name: form.name || "Preview",
           });
@@ -369,14 +429,14 @@ export default function ProductCollectionsPage() {
       setPreview(result);
       setPreviewId(id);
       setPreviewName(name || form.name || "Collection Preview");
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Request failed.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function archive(item: any) {
+  async function archive(item: Collection) {
     if (!canWrite) return;
     if (!window.confirm("Archive " + item.name + "?")) return;
 
@@ -388,8 +448,8 @@ export default function ProductCollectionsPage() {
       setNotice("Collection archived.");
       setListPage(1);
       setRefresh(v => v + 1);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Request failed.");
     } finally {
       setBusy(false);
     }
@@ -565,7 +625,7 @@ export default function ProductCollectionsPage() {
                       value={form.collectionType}
                       onChange={e => {
                         const type = e.target.value;
-                        setForm((v: any) => ({
+                        setForm(v => ({
                           ...v,
                           collectionType: type,
                           sortBy: type === "manual" ? "manual" : "newest",
@@ -739,7 +799,7 @@ export default function ProductCollectionsPage() {
                           Website Integrations
                         </p>
                         <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border p-2">
-                          {(options.integrations || []).map((item: any) => (
+                          {(options.integrations || []).map(item => (
                             <label key={item._id}
                               className="flex items-center gap-2 text-xs">
                               <input type="checkbox"
@@ -849,7 +909,7 @@ export default function ProductCollectionsPage() {
               )}
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {(preview.items || []).map((product: any) => (
+                {(preview.items || []).map(product => (
                   <ProductCard key={product._id} product={product} />
                 ))}
               </div>

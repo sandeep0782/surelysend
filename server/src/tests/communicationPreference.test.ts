@@ -79,7 +79,7 @@ import CampaignRecipient from "../models/CampaignRecipient.js";
 import CampaignRunRecipient from "../models/CampaignRunRecipient.js";
 import WhatsAppAccount from "../models/WhatsAppAccount.js";
 import { triggerCampaign } from "../controllers/campaignTriggerController.js";
-import { updateContact } from "../controllers/contactController.js";
+import { updateContact, createContact as createContactController } from "../controllers/contactController.js";
 import type { Request, Response } from "express";
 import { importContacts } from "../controllers/contactImportController.js";
 import { checkContactEligibility } from "../services/contactEligibilityService.js";
@@ -1197,6 +1197,93 @@ async function main() {
       return { statusCode, response };
     }
 
+
+    await test("Explicit contact WhatsApp withdrawal persists without changing other channel permissions", async () => {
+      const contact = await createContact();
+      const result = await updateTestContact(
+        String(contact._id), String(org._id),
+        { name: "Updated after withdrawal", withdrawWhatsAppPermission: true },
+      );
+      assert.equal(result.statusCode, 200);
+      assert.equal(await suppressed(contact, "whatsapp"), true);
+      assert.equal(await suppressed(contact, "email"), false);
+      assert.equal(await suppressed(contact, "voice"), false);
+      const saved = await Contact.findById(contact._id);
+      assert.equal(saved?.name, "Updated after withdrawal");
+      assert.equal(saved?.optedIn, true);
+      assert.equal(saved?.emailOptedIn, true);
+      assert.equal(saved?.voiceConsentStatus, "opted_in");
+      const eligibility = await checkContactEligibility(String(org._id), contact.phoneNumber);
+      assert.equal(eligibility.eligible, false);
+      assert.equal(eligibility.reason, "RECIPIENT_OPTED_OUT");
+
+      const profileEdit = await updateTestContact(
+        String(contact._id), String(org._id), { city: "Surat" },
+      );
+      assert.equal(profileEdit.statusCode, 200);
+      assert.equal(await suppressed(contact, "whatsapp"), true);
+
+      const repeated = await updateTestContact(
+        String(contact._id), String(org._id), { withdrawWhatsAppPermission: true },
+      );
+      assert.equal(repeated.statusCode, 200);
+      assert.equal(await suppressed(contact, "whatsapp"), true);
+
+      // An ordinary permission edit must never remove the historical block.
+      const attemptedPermission = await updateTestContact(
+        String(contact._id), String(org._id),
+        { optedIn: true, optInSource: "synthetic_test_fixture",
+          optedInAt: new Date().toISOString() },
+      );
+      assert.ok([200, 400, 403, 409].includes(attemptedPermission.statusCode));
+      assert.equal(await suppressed(contact, "whatsapp"), true);
+      assert.equal((await checkContactEligibility(String(org._id), contact.phoneNumber)).eligible, false);
+    });
+
+    await test("Contact withdrawal rejects cross-organization and changed-phone requests", async () => {
+      const contact = await createContact();
+      const foreign = await updateTestContact(
+        String(contact._id), String(otherOrg._id), { withdrawWhatsAppPermission: true },
+      );
+      assert.equal(foreign.statusCode, 404);
+      const changed = await updateTestContact(
+        String(contact._id), String(org._id),
+        { phoneNumber: "919888887712", withdrawWhatsAppPermission: true },
+      );
+      assert.equal(changed.statusCode, 400);
+      assert.equal(await suppressed(contact, "whatsapp"), false);
+      assert.equal(await isCommunicationSuppressed(org._id, "whatsapp", "919888887712"), false);
+      const contradictory = await updateTestContact(
+        String(contact._id), String(org._id),
+        { optedIn: true, optInSource: "synthetic_test_fixture",
+          optedInAt: new Date().toISOString(), withdrawWhatsAppPermission: true },
+      );
+      assert.equal(contradictory.statusCode, 400);
+      assert.equal(await suppressed(contact, "whatsapp"), false);
+    });
+
+    await test("New contact distinguishes pending permission from explicit WhatsApp withdrawal", async () => {
+      for (const [phoneNumber, withdraw] of [
+        ["919888887713", false], ["919888887714", true],
+      ] as const) {
+        let statusCode = 200;
+        const req = {
+          authUser: { id: String(new mongoose.Types.ObjectId()),
+            role: "organization-admin", organizationId: String(org._id) },
+          body: { name: "Synthetic create", phoneNumber,
+            ...(withdraw ? { withdrawWhatsAppPermission: true } : {}) },
+        } as unknown as Request;
+        const res = {
+          status(code: number) { statusCode = code; return this; },
+          json() { return this; },
+        } as unknown as Response;
+        await createContactController(req, res);
+        assert.equal(statusCode, 201);
+        assert.equal(await isCommunicationSuppressed(org._id, "whatsapp", phoneNumber), withdraw);
+        assert.equal(await isCommunicationSuppressed(org._id, "voice", phoneNumber), false);
+      }
+    });
+
     await test("Unchanged contact addresses preserve permissions", async () => {
       const contact = await createContact();
 
@@ -1488,6 +1575,20 @@ async function main() {
       });
     }
 
+
+    await test("Contact withdrawal cancels a pending WhatsApp campaign recipient", async () => {
+      const contact = await createContact();
+      const campaign = await createTestCampaign();
+      const recipient = await addTestRecipient(campaign._id, contact.phoneNumber);
+      const result = await updateTestContact(
+        String(contact._id), String(org._id), { withdrawWhatsAppPermission: true },
+      );
+      assert.equal(result.statusCode, 200);
+      const saved = await CampaignRecipient.findById(recipient._id);
+      assert.equal(saved?.status, "skipped");
+      assert.equal(saved?.failureReason, "RECIPIENT_OPTED_OUT");
+    });
+
     async function triggerTestCampaign(
       campaignId: string,
       organizationId = String(org._id),
@@ -1544,6 +1645,51 @@ async function main() {
         0
       );
     }
+
+
+    await test("Existing contact permission status can be repaired through explicit update", async () => {
+      const contact = await createContact();
+
+      await Contact.collection.updateOne(
+        { _id: contact._id },
+        { $unset: { consentStatus: "" } }
+      );
+
+      const result = await updateTestContact(
+        String(contact._id),
+        String(org._id),
+        {
+          optedIn: true,
+          optInSource: contact.optInSource,
+          optedInAt: contact.optedInAt!.toISOString(),
+        }
+      );
+
+      assert.equal(result.statusCode, 200);
+
+      const saved = await Contact.findById(contact._id);
+
+      assert.equal(saved?.consentStatus, "opted_in");
+      assert.equal(saved?.optInSource, contact.optInSource);
+      assert.equal(
+        saved?.optedInAt?.getTime(),
+        contact.optedInAt?.getTime()
+      );
+
+      const campaign = await createTestCampaign();
+
+      await addTestRecipient(
+        campaign._id,
+        contact.phoneNumber
+      );
+
+      const triggered = await triggerTestCampaign(
+        String(campaign._id)
+      );
+
+      assert.equal(triggered.statusCode, 201);
+      assert.equal(triggered.response.totalRecipients, 1);
+    });
 
     await test("Campaign trigger creates dry-run execution", async () => {
       const campaign = await createTestCampaign();
@@ -3043,7 +3189,7 @@ async function main() {
     });
 
 
-    console.log(`\nRESULT: ${passed}/95 DATABASE TESTS PASSED`);
+    console.log(`\nRESULT: ${passed}/100 DATABASE TESTS PASSED`);
 
   } finally {
     await mongoose.disconnect();

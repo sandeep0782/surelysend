@@ -56,15 +56,22 @@ export default function NewCampaignPage({
       .catch((err) => setError(err.message));
   }, [organizationMode]);
 
-  useEffect(() => {
-    if (!organizationMode) return;
-
-    let active = true;
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [organizationMode];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    if (organizationMode) {
     setAccounts([]);
     setQrConnections([]);
     setWhatsAppAccount("");
     setWhatsAppQrConnection("");
+    }
+  }
+  useEffect(() => {
+    if (!organizationMode) return;
+
+    let active = true;
 
     fetch("/api/proxy/organization-inbox/accounts", {
       credentials: "include",
@@ -107,13 +114,21 @@ export default function NewCampaignPage({
     };
   }, [organizationMode]);
 
-  useEffect(() => {
-    if (organizationMode) return;
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [organization, organizationMode];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    if (!organizationMode) {
     setAccounts([]);
     setQrConnections([]);
     setWhatsAppAccount("");
     setWhatsAppQrConnection("");
+    }
+  }
+  useEffect(() => {
+    if (organizationMode) return;
+
     if (!organization) return;
 
     let active = true;
@@ -150,16 +165,18 @@ export default function NewCampaignPage({
     };
   }, [organization, organizationMode]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs4 = [whatsAppAccount];
+  const [previousResetInputs4, setPreviousResetInputs4] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs4 === null || resetInputs4.some((value, index) => !Object.is(value, previousResetInputs4[index]))) {
+    setPreviousResetInputs4(resetInputs4);
+    setTemplates([]); setTemplateName(""); setLanguageCode("en_US"); if (whatsAppAccount) { setTemplatesLoading(true); setError(""); }
+  }
   useEffect(() => {
-    setTemplates([]);
-    setTemplateName("");
-    setLanguageCode("en_US");
 
     if (!whatsAppAccount) return;
 
     let active = true;
-    setTemplatesLoading(true);
-    setError("");
 
     getApprovedWhatsAppTemplates(whatsAppAccount)
       .then((result) => {

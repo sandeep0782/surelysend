@@ -22,9 +22,16 @@ export default function OrganizationDashboardShell({ children }: { children: Rea
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null);
   const [retry, setRetry] = useState(0);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [id, pathname, retry];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    setFailure(null);
+  }
   useEffect(() => {
     let cancelled = false;
-    setFailure(null);
+
     organizationApi.get(id).then(organization => {
       if (!cancelled) setData({ id, organization });
     }).catch(() => {

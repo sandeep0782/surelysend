@@ -3,14 +3,11 @@ import EmailEngagementPanel from "@/components/email/email-engagement-panel";
 import { useWorkspaceUser } from "@/components/organization/workspace-context";
 import CampaignPagination from "@/components/admin/campaign-pagination";
 
-
 import {
   CampaignAudienceTabs,
   CampaignAudiencePicker,
   type CampaignAudienceMode,
 } from "@/components/contacts/campaign-audience-picker";
-
-
 
 import { buildLibraryPreview } from "@/components/email/email-library-preview";
 
@@ -19,7 +16,6 @@ import {
   editableEmailHtml,
   emailConfigInput,
 } from "@/components/email/email-configuration-panel";
-
 
 import { useRef as useEmailRunRef } from "react";
 import {
@@ -37,8 +33,7 @@ import type {
   EmailConfiguration,
 } from "@/lib/email-campaign-api";
 
-
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   Plus, Pencil, Users, RefreshCw, Trash2,
   Ellipsis, ChevronDown,
@@ -101,16 +96,27 @@ type ManagedEmailCampaign = EmailCampaign & {
   organizationName: string;
 };
 
+function subscribeTabQuery(listener: () => void) { window.addEventListener("popstate", listener); return () => window.removeEventListener("popstate", listener); }
+const readTabQuery = () => new URLSearchParams(window.location.search).get("tab");
+const serverTabQuery = () => null;
+
 export default function PageClient() {
   const tenant = useWorkspaceUser();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [tenant];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    if (tenant) { setOrganizations([tenant.organization]); setLoading(false); }
+  }
   useEffect(() => {
     let cancelled = false;
 
-    if (tenant) { setOrganizations([tenant.organization]); setLoading(false); return; }
+    if (tenant) {   return; }
     organizationApi.list()
       .then(items => {
         if (!cancelled) setOrganizations(items);
@@ -127,7 +133,6 @@ export default function PageClient() {
 
   return (
     <div className="space-y-6">
-
 
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
 
@@ -156,7 +161,13 @@ function Workspace({
   const assetScope = assetOrganizationId ||
     (organizations.length === 1 ? organizations[0]._id : "");
   const [tab, setTab] = useState<"campaigns" | "contacts" | "templates" | "suppression" | "inbox" | "engagement">("campaigns");
-  useEffect(() => { if (tenant && canWrite && new URLSearchParams(window.location.search).get("tab") === "contacts") setTab("contacts"); }, [tenant, canWrite]);
+  const requestedTab = useSyncExternalStore(subscribeTabQuery, readTabQuery, serverTabQuery);
+  const tabRequest = Boolean(tenant && canWrite && requestedTab === "contacts");
+  const [previousTabRequest, setPreviousTabRequest] = useState(false);
+  if (tabRequest !== previousTabRequest) {
+    setPreviousTabRequest(tabRequest);
+    if (tabRequest) setTab("contacts");
+  }
   const [data, setData] = useState<(PageData & { campaigns: ManagedEmailCampaign[] }) | null>(null);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
@@ -180,15 +191,21 @@ function Workspace({
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateError, setTemplateError] = useState("");
 
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [organizationId, formOpen];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    if (formOpen && Boolean(organizationId)) {
+    setConfiguration(null);
+    setConfigurationLoading(true);
+    setConfigurationError("");
+    }
+  }
   useEffect(() => {
     if (!formOpen || !organizationId) return;
 
     const controller = new AbortController();
-
-    setConfiguration(null);
-    setConfigurationLoading(true);
-    setConfigurationError("");
 
     emailRequest<EmailConfiguration>(
       organizationId,
@@ -207,21 +224,22 @@ function Workspace({
     return () => controller.abort();
   }, [organizationId, formOpen]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs4 = [formOpen, organizationId, form.template];
+  const [previousResetInputs4, setPreviousResetInputs4] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs4 === null || resetInputs4.some((value, index) => !Object.is(value, previousResetInputs4[index]))) {
+    setPreviousResetInputs4(resetInputs4);
+    setSelectedTemplate(null); setTemplateLoading(Boolean(formOpen && organizationId && form.template)); setTemplateError("");
+  }
   useEffect(() => {
     const templateId = form.template;
 
     if (!formOpen || !organizationId || !templateId) {
-      setSelectedTemplate(null);
-      setTemplateLoading(false);
-      setTemplateError("");
+
       return;
     }
 
     const controller = new AbortController();
-
-    setSelectedTemplate(null);
-    setTemplateLoading(true);
-    setTemplateError("");
 
     emailRequest<EmailTemplate>(
       organizationId,
@@ -359,7 +377,6 @@ function Workspace({
     }
   }
 
-
   const executionRequests =
     useEmailRunRef<Record<string, string>>({});
 
@@ -421,10 +438,15 @@ function Workspace({
     }
   }
 
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs5 = [page, version, tenant];
+  const [previousResetInputs5, setPreviousResetInputs5] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs5 === null || resetInputs5.some((value, index) => !Object.is(value, previousResetInputs5[index]))) {
+    setPreviousResetInputs5(resetInputs5);
+    setLoading(true);
+  }
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
 
     fetch("/api/proxy/email-campaigns/admin/" + (tenant ? tenant.organization._id + "/" : "") + "campaigns?page=" + page, {
       credentials: "same-origin",
@@ -985,7 +1007,6 @@ function Workspace({
           onClose={() => setReportCampaign(null)}
         />
       )}
-
 
       <Dialog open={formOpen} onOpenChange={open => {
         if (!saving) setFormOpen(open);
@@ -2013,7 +2034,6 @@ export function ContactPanel({ organizationId, campaign }: {
   );
 }
 
-
 function EmailExecutionReports({
   organizationId,
   campaign,
@@ -2041,11 +2061,16 @@ function EmailExecutionReports({
 
   const base = "/campaigns/" + campaign._id + "/runs";
 
-  useEffect(() => {
-    const controller = new AbortController();
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs9 = [organizationId, base, runPage];
+  const [previousResetInputs9, setPreviousResetInputs9] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs9 === null || resetInputs9.some((value, index) => !Object.is(value, previousResetInputs9[index]))) {
+    setPreviousResetInputs9(resetInputs9);
     setLoading(true);
     setReportError("");
+  }
+  useEffect(() => {
+    const controller = new AbortController();
 
     emailRequest<PageData & { runs: EmailCampaignRun[] }>(
       organizationId,
@@ -2073,14 +2098,21 @@ function EmailExecutionReports({
     return () => controller.abort();
   }, [organizationId, base, runPage]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs10 = [organizationId, base, selectedId, recipientPage];
+  const [previousResetInputs10, setPreviousResetInputs10] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs10 === null || resetInputs10.some((value, index) => !Object.is(value, previousResetInputs10[index]))) {
+    setPreviousResetInputs10(resetInputs10);
+    if (Boolean(selectedId)) {
+    setRecipientLoading(true);
+    setRecipientError("");
+    setRecipients(null);
+    }
+  }
   useEffect(() => {
     if (!selectedId) return;
 
     const controller = new AbortController();
-
-    setRecipientLoading(true);
-    setRecipientError("");
-    setRecipients(null);
 
     emailRequest<PageData & { recipients: EmailRunRecipient[] }>(
       organizationId,
@@ -2280,7 +2312,6 @@ function EmailExecutionReports({
   );
 }
 
-
 function nextEmailScheduleMinute() {
   const nextMinute = Math.floor(Date.now() / 60000) * 60000 + 60000;
 
@@ -2296,7 +2327,6 @@ function formatEmailSchedule(value: string) {
     timeStyle: "short",
   });
 }
-
 
 function EmailSuppressionPanel({
   organizationId,
@@ -2322,10 +2352,15 @@ function EmailSuppressionPanel({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs11 = [organizationId, page, version];
+  const [previousResetInputs11, setPreviousResetInputs11] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs11 === null || resetInputs11.some((value, index) => !Object.is(value, previousResetInputs11[index]))) {
+    setPreviousResetInputs11(resetInputs11);
+    setLoading(true);
+  }
   useEffect(() => {
     const controller = new AbortController();
-
-    setLoading(true);
 
     emailRequest<PageData & { rows: SuppressedEmail[] }>(
       organizationId,

@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import { useEffect, useState } from "react";
 import { Package, Plus, X, RefreshCw } from "lucide-react";
 import type { EmailDesignBlock } from "@/lib/email-campaign-api";
@@ -131,14 +132,18 @@ export function EmailProductCollectionPicker({
   const base = "/product-collections/admin/" +
     encodeURIComponent(organizationId);
 
-  useEffect(() => {
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [organizationId];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
     setCollectionId("");
     setCollections([]);
     setProducts([]);
     setSelected([]);
     setPage(1);
     setOpen(false);
-  }, [organizationId]);
+  }
 
   useEffect(() => {
     if (!open || !organizationId) return;
@@ -183,14 +188,21 @@ export function EmailProductCollectionPicker({
     return () => { cancelled = true; };
   }, [open, organizationId, base, refresh]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [open, organizationId, collectionId, base, page, refresh];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    if (Boolean(open && collectionId && organizationId)) {
+    setBusy(true);
+    setError("");
+    setProducts([]);
+    }
+  }
   useEffect(() => {
     if (!open || !collectionId || !organizationId) return;
 
     let cancelled = false;
-
-    setBusy(true);
-    setError("");
-    setProducts([]);
 
     request<Page<Product>>(
       base + "/" + encodeURIComponent(collectionId) +
@@ -477,7 +489,7 @@ export function EmailProductCollectionPicker({
                       }>
                       <div className="relative aspect-[3/4] bg-gray-50">
                         {safeUrl(product.primaryImage) && (
-                          <img
+                          <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "100%" }}
                             src={safeUrl(product.primaryImage)}
                             alt={product.title}
                             loading="lazy"

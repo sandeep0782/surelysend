@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   getApprovedWhatsAppTemplates,
   type ApprovedWhatsAppTemplate,
@@ -32,15 +32,18 @@ export default function TemplateComposer({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [accountId];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    setTemplates([]); setSelectedId(""); setError(""); if (accountId) setLoading(true);
+  }
   useEffect(() => {
     let active = true;
 
-    setTemplates([]);
-    setSelectedId("");
-    setError("");
     if (!accountId) return;
 
-    setLoading(true);
     getApprovedWhatsAppTemplates(accountId)
       .then((data) => {
         if (active) setTemplates(data.templates || []);
@@ -68,19 +71,23 @@ export default function TemplateComposer({
     ? countVariables(header?.text)
     : 0;
 
-  useEffect(() => {
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [selectedId, bodyCount, headerCount];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
     setBodyValues(Array(bodyCount).fill(""));
     setHeaderValues(Array(headerCount).fill(""));
     setHeaderImageUrl("");
-  }, [selectedId, bodyCount, headerCount]);
+  }
 
-  const preview = useMemo(() => {
+  const preview = (() => {
     let result = body?.text || "";
     bodyValues.forEach((value, index) => {
       result = result.replaceAll(`{{${index + 1}}}`, value || `{{${index + 1}}}`);
     });
     return result;
-  }, [body?.text, bodyValues]);
+  })();
 
   async function handleSend() {
     if (!selected || !accountId || !contact || sending) return;

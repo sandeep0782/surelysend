@@ -56,22 +56,17 @@ function CampaignLimits() {
 
   const base = `/api/proxy/organizations/${encodeURIComponent(id)}`;
 
-  const load = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const [orgResponse, settingsResponse] = await Promise.all([
+  const fetchLoad = useCallback((active: () => boolean = () => true) => {
+    return (Promise.all([
         fetch(base, { credentials: "include", cache: "no-store" }),
         fetch(`${base}/qr-settings`, {
           credentials: "include",
           cache: "no-store",
         }),
-      ]);
-
+      ])).then(async ([orgResponse, settingsResponse]) => {
+      if (!active()) return;
       const orgResult = await orgResponse.json();
       const settingsResult = await settingsResponse.json();
-
       if (!orgResponse.ok || !settingsResponse.ok) {
         throw new Error(
           settingsResult.message ||
@@ -79,11 +74,9 @@ function CampaignLimits() {
           "Unable to load settings"
         );
       }
-
+      if (!active()) return;
       setOrganizationName(orgResult.organization?.name || "Organization");
-
       const current = settingsResult.settings;
-
       setSettings({
         planCode: current.planCode || "custom",
         maxRecipientsPerCampaign: current.maxRecipientsPerCampaign,
@@ -94,16 +87,28 @@ function CampaignLimits() {
             ? "product-preview"
             : "image-with-caption",
       });
-    } catch (err) {
+    }).catch(err => {
+      if (!active()) return;
       setError(err instanceof Error ? err.message : "Unable to load settings");
-    } finally {
+    }).finally(() => {
+      if (!active()) return;
       setLoading(false);
-    }
+    });
   }, [base]);
 
+  const [previousLoadInputs, setPreviousLoadInputs] = useState<readonly unknown[] | null>(null);
+  const loadInputs = [base];
+  if (previousLoadInputs === null || loadInputs.some((value,index) => !Object.is(value, previousLoadInputs[index]))) {
+    setPreviousLoadInputs(loadInputs);
+    setLoading(true);
+    setError("");
+  }
+
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    void fetchLoad(() => active);
+    return () => { active = false; };
+  }, [fetchLoad]);
 
   function updateNumber(
     key: keyof typeof limits,
@@ -265,7 +270,7 @@ function CampaignLimits() {
               WhatsApp Message Type
             </h3>
             <p className="mt-2 text-sm text-slate-500">
-              Select the default format for this organization's
+              Select the default format for this organization&apos;s
               future QR WhatsApp campaigns.
             </p>
 
@@ -346,7 +351,6 @@ function CampaignLimits() {
     </div>
   );
 }
-
 
 export default function CampaignSettingsClient() {
   const organization = useOrganizationDashboard();

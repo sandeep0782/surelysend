@@ -1,4 +1,5 @@
 "use client";
+import PreviewImage from "next/image";
 import { useWorkspaceUser } from "@/components/organization/workspace-context";
 
 import { useEffect, useState } from "react";
@@ -300,11 +301,18 @@ export default function ProductIntegrationPanel({
 
   const base = "/product-integrations/admin/" + organizationId;
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [tenant];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
+    if (tenant) setOrganizationId(tenant.organization._id);
+  }
   useEffect(() => {
     let cancelled = false;
 
-    if (tenant) { setOrganizationId(tenant.organization._id); return; }
-    request<any>("/organizations")
+    if (tenant) {  return; }
+    request<Organization[] | { organizations?: Organization[]; items?: Organization[]; data?: Organization[] }>("/organizations")
       .then(result => {
         const items = Array.isArray(result)
           ? result
@@ -348,9 +356,11 @@ export default function ProductIntegrationPanel({
     );
   }
 
-  useEffect(() => {
-    let cancelled = false;
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [organizationId, base];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
     setIntegrations([]);
     setSelectedIntegration("");
     setProducts([]);
@@ -361,6 +371,9 @@ export default function ProductIntegrationPanel({
     setPage(1);
     setError("");
     setNotice("");
+  }
+  useEffect(() => {
+    let cancelled = false;
 
     if (!organizationId) return;
 
@@ -378,6 +391,20 @@ export default function ProductIntegrationPanel({
     return () => { cancelled = true; };
   }, [organizationId, base]);
 
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [
+    mode, organizationId, selectedIntegration,
+    appliedFilters, catalogRefresh,
+    base, page, query, status,
+  ];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    if (mode === "catalog" && Boolean(organizationId && selectedIntegration)) {
+    setLoading(true);
+    setProducts([]);
+    }
+  }
   useEffect(() => {
     if (
       mode !== "catalog" ||
@@ -386,8 +413,6 @@ export default function ProductIntegrationPanel({
     ) return;
 
     let cancelled = false;
-    setLoading(true);
-    setProducts([]);
 
     const params = new URLSearchParams({
       page: String(page),
@@ -607,7 +632,7 @@ export default function ProductIntegrationPanel({
       }
 
       if (action === "sync") {
-        const result = await request<any>(
+        const result = await request<Pick<SyncLog, "status" | "createdCount" | "updatedCount" | "failedCount" | "errorMessage">>(
           path + "/sync", "POST", {}
         );
 
@@ -1024,7 +1049,7 @@ export default function ProductIntegrationPanel({
                         <div className="flex items-center gap-3">
                           {item.primaryImage &&
                            item.primaryImage.startsWith("https://") ? (
-                            <img
+                            <PreviewImage unoptimized width={48} height={48}
                               src={item.primaryImage}
                               alt=""
                               loading="lazy"

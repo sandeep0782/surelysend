@@ -1,6 +1,13 @@
 "use client";
 
 import {
+  ContactPermission,
+  emptyPermission,
+  permissionPayload,
+} from "@/components/contacts/contact-permission";
+
+
+import {
   WhatsAppSubscriptionStatus,
 } from "@/components/contacts/whatsapp-subscription-status";
 
@@ -25,6 +32,10 @@ export default function ContactsPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
+  const [addPermission, setAddPermission] =
+    useState(emptyPermission);
+  const [editPermission, setEditPermission] =
+    useState(emptyPermission);
   const [addName, setAddName] = useState("");
   const [addPhone, setAddPhone] = useState("");
   const [addEmail, setAddEmail] = useState("");
@@ -163,6 +174,7 @@ export default function ContactsPage() {
         gender: addGender.trim(),
         city: addCity.trim(),
         state: addState.trim(),
+        ...permissionPayload(addPermission),
       });
 
       setAdding(false);
@@ -191,6 +203,7 @@ export default function ContactsPage() {
         gender: editGender.trim(),
         city: editCity.trim(),
         state: editState.trim(),
+        ...permissionPayload(editPermission),
       });
       setEditing(null);
       setRefresh(v => v + 1);
@@ -347,7 +360,8 @@ export default function ContactsPage() {
                 organizations.find(org => org._id === organizationId)?.name || ""
               );
               setShowOrganizationOptions(false);
-              setAdding(true);
+              setAddPermission(emptyPermission);
+                setAdding(true);
             }}
             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white"
           >
@@ -482,7 +496,8 @@ export default function ContactsPage() {
                     <div className="flex gap-2">
                       <button
                         onClick={() => {
-                          setEditing(contact);
+                          setEditPermission(emptyPermission);
+                            setEditing(contact);
                           setEditName(contact.name || "");
                           setEditPhone(contact.phoneNumber);
                           setEditEmail(contact.email || "");
@@ -668,7 +683,8 @@ export default function ContactsPage() {
                 onFocus={() => setShowOrganizationOptions(true)}
                 onChange={e => {
                   setOrganizationSearch(e.target.value);
-                  setAddOrganization("");
+                  setAddPermission(emptyPermission);
+                    setAddOrganization("");
                   setShowOrganizationOptions(true);
                 }}
                 placeholder="Search organization name..."
@@ -681,6 +697,7 @@ export default function ContactsPage() {
                       type="button"
                       key={org._id}
                       onClick={() => {
+                        setAddPermission(emptyPermission);
                         setAddOrganization(org._id);
                         setOrganizationSearch(org.name);
                         setShowOrganizationOptions(false);
@@ -718,7 +735,10 @@ export default function ContactsPage() {
             <input
               className="mb-2 w-full rounded border p-2"
               value={addPhone}
-              onChange={e => setAddPhone(e.target.value)}
+              onChange={e => {
+                setAddPhone(e.target.value);
+                setAddPermission(emptyPermission);
+              }}
               placeholder="919876543210"
             />
 
@@ -761,9 +781,11 @@ export default function ContactsPage() {
             />
 
 
-            <p className="mb-5 text-xs text-gray-500">
-              New contacts must pass messaging eligibility checks before delivery.
-            </p>
+            <ContactPermission
+              value={addPermission}
+              onChange={setAddPermission}
+              disabled={saving}
+            />
 
             <div className="flex justify-end gap-2">
               <button
@@ -799,7 +821,10 @@ export default function ContactsPage() {
             <input
               className="mb-5 w-full rounded border p-2"
               value={editPhone}
-              onChange={e => setEditPhone(e.target.value)}
+              onChange={e => {
+                setEditPhone(e.target.value);
+                setEditPermission(emptyPermission);
+              }}
             />
             <label className="mb-1 block text-sm">Email (Optional)</label>
             <input
@@ -839,6 +864,13 @@ export default function ContactsPage() {
               placeholder="State"
             />
 
+            <ContactPermission
+              value={editPermission}
+              onChange={setEditPermission}
+              contact={editing}
+              disabled={saving ||
+                editPhone.trim() !== editing.phoneNumber}
+            />
             <div className="flex justify-end gap-2">
               <button onClick={() => setEditing(null)} disabled={saving}
                 className="rounded border px-4 py-2">Cancel</button>

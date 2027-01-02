@@ -60,11 +60,16 @@ export default function VoiceCampaignContacts({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    const controller = new AbortController();
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs1 = [campaign._id, organizationId, tab, page, query, refresh];
+  const [previousResetInputs1, setPreviousResetInputs1] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs1 === null || resetInputs1.some((value, index) => !Object.is(value, previousResetInputs1[index]))) {
+    setPreviousResetInputs1(resetInputs1);
     setLoading(true);
     setError("");
+  }
+  useEffect(() => {
+    const controller = new AbortController();
 
     async function load() {
       try {

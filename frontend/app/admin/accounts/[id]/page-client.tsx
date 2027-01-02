@@ -10,7 +10,6 @@ import {
   Clock3,
   Loader2,
   Pencil,
-  Phone,
   RefreshCw,
   Shield,
   Smartphone,
@@ -106,25 +105,40 @@ function AccountDetailsContent({ params }: PageProps) {
   const [syncingWebhook, setSyncingWebhook] = useState(false);
   const [webhookMessage, setWebhookMessage] = useState("");
 
-  const loadAccount = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const result = await whatsAppAccountApi.get(id);
+  const fetchLoadAccount = useCallback((active: () => boolean = () => true) => {
+    return (whatsAppAccountApi.get(id)).then(async (result: Awaited<ReturnType<typeof whatsAppAccountApi.get>>) => {
+      if (!active()) return;
       setAccount(result.account);
-    } catch (err) {
+    }).catch((err: unknown) => {
+      if (!active()) return;
       setError(
         err instanceof Error ? err.message : "Unable to load WhatsApp account.",
       );
-    } finally {
+    }).finally(() => {
+      if (!active()) return;
       setLoading(false);
-    }
+    });
   }, [id]);
 
+  function loadAccount() {
+    setLoading(true);
+    setError("");
+    return fetchLoadAccount();
+  }
+
+  const [previousLoadAccountInputs, setPreviousLoadAccountInputs] = useState<readonly unknown[] | null>(null);
+  const loadAccountInputs = [id];
+  if (previousLoadAccountInputs === null || loadAccountInputs.some((value,index) => !Object.is(value, previousLoadAccountInputs[index]))) {
+    setPreviousLoadAccountInputs(loadAccountInputs);
+    setLoading(true);
+    setError("");
+  }
+
   useEffect(() => {
-    void loadAccount();
-  }, [loadAccount]);
+    let active = true;
+    void fetchLoadAccount(() => active);
+    return () => { active = false; };
+  }, [fetchLoadAccount]);
 
   async function disconnectAccount() {
     if (!account || actionLoading) return;

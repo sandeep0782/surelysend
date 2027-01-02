@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, Copy, RotateCcw, Sparkles, FileCheck, ChevronUp, ChevronDown } from "lucide-react";
 import type { Tool, Values, Result } from "@/lib/advanced-tool-types";
@@ -62,21 +63,31 @@ export default function ToolWorkbench({tool}:{tool:Tool}){
  const generation=useRef(0);
  const fileMode=tool.mode==="image"||tool.mode==="pdf"||tool.mode==="images-to-pdf";
  const multiple=tool.mode==="images-to-pdf";
- useEffect(()=>{
-  if(!fileResult)return;
-  const urls=[fileResult.blob,fileResult.preview,fileResult.secondary?.blob].map(b=>b?URL.createObjectURL(b):"");
+ useEffect(() => () => { if (outUrl) URL.revokeObjectURL(outUrl); }, [outUrl]);
+ useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+ useEffect(() => () => { if (secondaryUrl) URL.revokeObjectURL(secondaryUrl); }, [secondaryUrl]);
+ function showFileResult(value: FileOutput) {
+  const urls=[value.blob,value.preview,value.secondary?.blob].map(b=>b?URL.createObjectURL(b):"");
+  setFileResult(value);
   setOutUrl(urls[0]);setPreviewUrl(urls[1]);setSecondaryUrl(urls[2]);
-  return()=>urls.forEach(u=>u&&URL.revokeObjectURL(u));
- },[fileResult]);
+ }
+ const countdownActive = Boolean(result);
  useEffect(()=>{
-  if(tool.slug!=="countdown-calculator"||!result)return;
+  if(tool.slug!=="countdown-calculator"||!countdownActive)return;
   const t=setInterval(()=>{try{setResult(runTool(tool.slug,values));}catch{}},1000);
   return()=>clearInterval(t);
  // Running timer uses the currently calculated values; field changes clear the result.
- },[tool.slug,values,Boolean(result)]);
- useEffect(()=>{
+ },[tool.slug,values,countdownActive]);
+ // Reset view state before committing a render for changed request inputs.
+  const resetInputs3 = [files,tool.mode,tool.slug,multiple];
+  const [previousResetInputs3, setPreviousResetInputs3] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs3 === null || resetInputs3.some((value, index) => !Object.is(value, previousResetInputs3[index]))) {
+    setPreviousResetInputs3(resetInputs3);
+    setSource(null);
+  }
+  useEffect(()=>{
   let active=true;let current="";
-  setSource(null);
+
   if(!files.length||multiple||tool.mode==="pdf"&&tool.slug!=="snapdeal-label-cropper")return;
   if(tool.mode==="image"&&tool.slug==="image-to-base64")return;
   const fn=tool.mode==="pdf"?pdfPreview:imagePreview;
@@ -99,9 +110,9 @@ export default function ToolWorkbench({tool}:{tool:Tool}){
  async function run(){
   if(busy)return;const id=++generation.current;clearResult();setBusy(true);
   try{
-   if(tool.mode==="qr"){const fr=await generateQr(tool.slug,values);if(id===generation.current)setFileResult(fr)}
+   if(tool.mode==="qr"){const fr=await generateQr(tool.slug,values);if(id===generation.current)showFileResult(fr)}
    else if(tool.mode==="preview"){const r=await renderPreview(tool.slug,values.text);if(id===generation.current)setResult(r)}
-   else if(fileMode){const fr=await (tool.mode==="pdf"?runPdf(tool.slug,files,values):tool.mode==="image"?runImage(tool.slug,files,values):runImagesToPdf(files,values));if(id===generation.current)setFileResult(fr)}
+   else if(fileMode){const fr=await (tool.mode==="pdf"?runPdf(tool.slug,files,values):tool.mode==="image"?runImage(tool.slug,files,values):runImagesToPdf(files,values));if(id===generation.current)showFileResult(fr)}
    else {const r=tool.slug==="regex-tester"?await regexTest(values):runTool(tool.slug,values);if(id===generation.current)setResult(r)}
   }catch(e){if(id===generation.current)setError(e instanceof Error?e.message:"Unable to process input.")}
   finally{if(id===generation.current)setBusy(false)}
@@ -130,8 +141,7 @@ export default function ToolWorkbench({tool}:{tool:Tool}){
          <p className="mb-2 text-xs text-slate-600">{tool.mode==="pdf"?"First-page preview (points)":"Original preview (pixels)"} · {source.width} × {source.height}{source.pages?" · "+source.pages+" pages":""}</p>
          <div className="relative inline-block max-w-full overflow-hidden rounded-lg border bg-slate-100 align-top">
           {/* Local Blob URLs only; no external image fetch. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={source.url} alt="Selected file preview" className="block max-h-80 max-w-full object-contain" onClick={tool.slug==="image-color-picker"?e=>{const r=e.currentTarget.getBoundingClientRect();const x=Math.min(source.width-1,Math.max(0,Math.floor((e.clientX-r.left)*source.width/r.width))),y=Math.min(source.height-1,Math.max(0,Math.floor((e.clientY-r.top)*source.height/r.height)));setValues(v=>({...v,x:String(x),y:String(y)}));clearResult()}:undefined} style={tool.slug==="image-color-picker"?{cursor:"crosshair"}:undefined}/>
+          <PreviewImage unoptimized width={source.width} height={source.height} src={source.url} alt="Selected file preview" className="block max-h-80 max-w-full object-contain" onClick={tool.slug==="image-color-picker"?e=>{const r=e.currentTarget.getBoundingClientRect();const x=Math.min(source.width-1,Math.max(0,Math.floor((e.clientX-r.left)*source.width/r.width))),y=Math.min(source.height-1,Math.max(0,Math.floor((e.clientY-r.top)*source.height/r.height)));setValues(v=>({...v,x:String(x),y:String(y)}));clearResult()}:undefined} style={{width:"auto",height:"auto",...(tool.slug==="image-color-picker"?{cursor:"crosshair"}:{})}}/>
           {cropOverlay&&<div aria-hidden="true" className="pointer-events-none absolute border-2 border-emerald-500 bg-emerald-400/15" style={{left:values.left+"%",top:values.top+"%",width:values.width+"%",height:values.height+"%"}}/>}
          </div>
          {tool.slug==="image-color-picker"&&<p className="mt-1 text-xs text-slate-500">Click an image point to set x/y, then process. Coordinates can also be entered below.</p>}
@@ -158,7 +168,7 @@ export default function ToolWorkbench({tool}:{tool:Tool}){
      {result?.css&&<div className="mt-4 flex h-36 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-7">{result.css.boxShadow?<div className="h-16 w-36 rounded-xl bg-white" style={result.css}/>:<div className="h-full w-full rounded-lg" style={result.css}/>}</div>}
      {result?.table&&<div className="mt-4 max-h-96 overflow-auto rounded-lg border border-slate-200" tabIndex={0} aria-label="Result table"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-slate-100"><tr>{result.table[0].map((s,i)=><th scope="col" className="whitespace-nowrap px-3 py-3" key={i}>{s}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{result.table.slice(1).map((r,i)=><tr key={i}>{r.map((s,j)=><td className="whitespace-pre-wrap break-all px-3 py-2 align-top" key={j}>{s}</td>)}</tr>)}</tbody></table></div>}
      {result?.preview!==undefined&&<div className="mt-4"><iframe title="Safe rendered preview" sandbox="" className="h-80 w-full rounded-lg border border-slate-200 bg-white" srcDoc={pageHtml(result.preview)}/>{tool.slug==="html-to-pdf"&&<button type="button" className={primary+" mt-3"} onClick={printPreview}><ArrowDownToLine size={16}/> Print / Save as PDF</button>}</div>}
-     {fileResult?.preview&&previewUrl&&<div className="mt-4 flex justify-center rounded-xl border border-slate-200 bg-slate-50 p-3">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={previewUrl} alt="Generated output preview" className="max-h-96 max-w-full object-contain"/></div>}
+     {fileResult?.preview&&previewUrl&&<div className="mt-4 flex justify-center rounded-xl border border-slate-200 bg-slate-50 p-3">{ }<PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }} src={previewUrl} alt="Generated output preview" className="max-h-96 max-w-full object-contain"/></div>}
      {output!==undefined&&<div className="mt-4">
       <label className="block text-sm font-medium text-slate-700">Output<textarea className={field+" mt-1.5 min-h-28 resize-y font-mono text-xs"} rows={Math.min(12,Math.max(4,output.split("\n").length))} value={output} readOnly spellCheck={false}/></label>
       <div className="mt-3 flex flex-wrap gap-2"><button type="button" className={secondary} onClick={()=>void copy(output)}><Copy size={15}/> Copy output</button><button type="button" className={secondary} onClick={()=>downloadText(output,result?.ext??"txt",tool.slug)}><ArrowDownToLine size={15}/> Download {result?.ext?.toUpperCase()??"TXT"}</button></div>

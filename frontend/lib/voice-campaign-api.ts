@@ -233,7 +233,8 @@ export function updateVoiceCampaign(
   changes: Partial<VoiceCampaignInput>,
   organizationId?: string,
 ) {
-  const { executionMode, ...editableChanges } = changes;
+  const editableChanges = { ...changes };
+  delete editableChanges.executionMode;
 
   return request<VoiceCampaign>(
     campaignPath(campaignId, organizationId),

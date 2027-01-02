@@ -81,20 +81,14 @@ function EditWhatsAppAccountContent({ params }: PageProps) {
   const [showToken, setShowToken] = useState(false);
   const [error, setError] = useState("");
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const [accountResult, organizationResult] = await Promise.all([
+  const fetchLoadData = useCallback((active: () => boolean = () => true) => {
+    return (Promise.all([
         whatsAppAccountApi.get(id),
         organizationApi.list(),
-      ]);
-
+      ])).then(async ([accountResult, organizationResult]) => {
+      if (!active()) return;
       const loadedAccount = accountResult.account;
-
       setAccount(loadedAccount);
-
       setForm({
         organization: getOrganizationId(loadedAccount),
         name: loadedAccount.name,
@@ -104,20 +98,31 @@ function EditWhatsAppAccountContent({ params }: PageProps) {
         verifiedName: loadedAccount.verifiedName || "",
         accessToken: "",
       });
-
       setOrganizations(organizationResult);
-    } catch (err) {
+    }).catch(err => {
+      if (!active()) return;
       setError(
         err instanceof Error ? err.message : "Unable to load WhatsApp account.",
       );
-    } finally {
+    }).finally(() => {
+      if (!active()) return;
       setLoading(false);
-    }
+    });
   }, [id]);
 
+  const [previousLoadDataInputs, setPreviousLoadDataInputs] = useState<readonly unknown[] | null>(null);
+  const loadDataInputs = [id];
+  if (previousLoadDataInputs === null || loadDataInputs.some((value,index) => !Object.is(value, previousLoadDataInputs[index]))) {
+    setPreviousLoadDataInputs(loadDataInputs);
+    setLoading(true);
+    setError("");
+  }
+
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    let active = true;
+    void fetchLoadData(() => active);
+    return () => { active = false; };
+  }, [fetchLoadData]);
 
   function updateField<K extends keyof FormState>(
     field: K,

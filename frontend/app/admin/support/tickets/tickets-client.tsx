@@ -68,42 +68,64 @@ export default function TicketsClient() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const loadTickets = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const data = await getSupportTickets();
+  const fetchLoadTickets = useCallback((active: () => boolean = () => true) => {
+    return (getSupportTickets()).then(async (data: Awaited<ReturnType<typeof getSupportTickets>>) => {
+      if (!active()) return;
       setTickets(data.tickets);
-    } catch (err) {
+    }).catch((err: unknown) => {
+      if (!active()) return;
       setError(err instanceof Error ? err.message : "Unable to load tickets");
-    } finally {
+    }).finally(() => {
+      if (!active()) return;
       setLoading(false);
-    }
+    });
   }, []);
 
-  const loadDetail = useCallback(async (id: string) => {
-    try {
-      setDetailLoading(true);
-      setError("");
-      const data = await getSupportTicket(id);
+  function loadTickets() {
+    setLoading(true);
+    setError("");
+    return fetchLoadTickets();
+  }
+
+  const fetchLoadDetail = useCallback((id: string, active: () => boolean = () => true) => {
+    return (getSupportTicket(id)).then(async (data: Awaited<ReturnType<typeof getSupportTicket>>) => {
+      if (!active()) return;
       setSelected(data.ticket);
       setMessages(data.messages);
-    } catch (err) {
+    }).catch((err: unknown) => {
+      if (!active()) return;
       setError(err instanceof Error ? err.message : "Unable to load ticket");
-    } finally {
+    }).finally(() => {
+      if (!active()) return;
       setDetailLoading(false);
-    }
+    });
   }, []);
 
-  useEffect(() => {
-    void loadTickets();
-  }, [loadTickets]);
+  function loadDetail(id: string) {
+    setDetailLoading(true);
+    setError("");
+    return fetchLoadDetail(id);
+  }
 
   useEffect(() => {
-    if (selectedId) {
-      void loadDetail(selectedId);
-    }
-  }, [selectedId, loadDetail]);
+    let active = true;
+    void fetchLoadTickets(() => active);
+    return () => { active = false; };
+  }, [fetchLoadTickets]);
+
+  const [previousLoadDetailInputs, setPreviousLoadDetailInputs] = useState<readonly unknown[] | null>(null);
+  const loadDetailInputs = [selectedId];
+  if (previousLoadDetailInputs === null || loadDetailInputs.some((value,index) => !Object.is(value, previousLoadDetailInputs[index]))) {
+    setPreviousLoadDetailInputs(loadDetailInputs);
+    if (selectedId) { setDetailLoading(true); setError(""); }
+  }
+
+  useEffect(() => {
+    if (!selectedId) return;
+    let active = true;
+    void fetchLoadDetail(selectedId, () => active);
+    return () => { active = false; };
+  }, [fetchLoadDetail, selectedId]);
 
   const filtered = useMemo(() => {
     return tickets.filter(ticket => {

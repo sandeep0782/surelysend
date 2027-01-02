@@ -1,12 +1,13 @@
 "use client";
 
+import PreviewImage from "next/image";
 import {
   isMasterSampleImage,
   MASTER_SAMPLE_IMAGES,
   previewImageUrl,
 } from "@/components/email/email-library-preview";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Plus, Eye, Pencil, Copy, Search, RefreshCw,
   CheckCircle, CircleOff, Trash2, ArrowUp, ArrowDown,
@@ -90,7 +91,7 @@ export default function EmailTemplateLibraryPanel() {
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
 
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -104,27 +105,33 @@ export default function EmailTemplateLibraryPanel() {
   const [form, setForm] =
     useState<MasterForm>(initialForm);
 
-  async function load() {
-    setBusy(true);
-    setError("");
-
-    try {
-      const data = await request<{
+  const fetchLoad = useCallback((active: () => boolean = () => true) => {
+    return (request<{
         templates: LibraryTemplate[];
-      }>();
-
+      }>()).then(async (data) => {
+      if (!active()) return;
       setTemplates(data.templates || []);
-    } catch (err) {
+    }).catch(err => {
+      if (!active()) return;
       setError(err instanceof Error
         ? err.message : "Unable to load library.");
-    } finally {
+    }).finally(() => {
+      if (!active()) return;
       setBusy(false);
-    }
+    });
+  }, []);
+
+  function load() {
+    setBusy(true);
+    setError("");
+    return fetchLoad();
   }
 
   useEffect(() => {
-    void load();
-  }, []);
+    let active = true;
+    void fetchLoad(() => active);
+    return () => { active = false; };
+  }, [fetchLoad]);
 
   function edit(template?: LibraryTemplate) {
     setError("");
@@ -605,7 +612,7 @@ export default function EmailTemplateLibraryPanel() {
                   {["image", "product", "advanced_card"].includes(block.type) && (
                     <div className="space-y-2">
                       {block.image && (
-                        <img
+                        <PreviewImage unoptimized width={0} height={0} style={{ width: "100%", height: "auto" }}
                           src={previewImageUrl(block.image)}
                           alt={block.content || "Sample photograph"}
                           className="max-h-44 w-full rounded-lg border bg-gray-50 object-contain"

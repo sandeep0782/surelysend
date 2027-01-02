@@ -165,16 +165,18 @@ function CampaignRecipientsContent({
   const [permissionConfirmed, setPermissionConfirmed] = useState(false);
   const [addingManual, setAddingManual] = useState(false);
 
-
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs2 = [requestedCampaignId, organizationMode];
+  const [previousResetInputs2, setPreviousResetInputs2] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs2 === null || resetInputs2.some((value, index) => !Object.is(value, previousResetInputs2[index]))) {
+    setPreviousResetInputs2(resetInputs2);
+    setCampaignId(""); setCampaigns([]); setError(requestedCampaignId ? "" : "Open a campaign from the Campaigns table.");
+  }
   useEffect(() => {
     let cancelled = false;
 
-    setCampaignId("");
-    setCampaigns([]);
-    setError("");
-
     if (!requestedCampaignId) {
-      setError("Open a campaign from the Campaigns table.");
+
       return;
     }
 
@@ -192,7 +194,6 @@ function CampaignRecipientsContent({
       let campaign = result.campaigns.find(
         item => item._id === requestedCampaignId
       );
-
 
       if (!campaign && !organizationMode) {
         const detail = await campaignApi.getCampaign(requestedCampaignId);
@@ -246,16 +247,31 @@ function CampaignRecipientsContent({
       setLoading(false);
     }
   }
-
-  useEffect(() => {
-    if (!campaignId) return;
+  const [recipientScope, setRecipientScope] = useState("");
+  const currentRecipientScope = String(organizationMode) + ":" + campaignId;
+  if (recipientScope !== currentRecipientScope) {
+    setRecipientScope(currentRecipientScope);
     setRecipients([]);
     setEditingId("");
     setTotal(0);
     setPage(1);
     setTotalPages(0);
-    loadRecipients(campaignId, 1).catch((err) => setError(err.message));
-  }, [campaignId]);
+    setLoading(Boolean(campaignId));
+  }
+  useEffect(() => {
+    if (!campaignId) return;
+    let active = true;
+    recipientApi.list(campaignId, 1).then((result: Awaited<ReturnType<typeof recipientApi.list>>) => {
+      if (!active) return;
+      setRecipients(result.recipients);
+      setTotal(result.pagination.total);
+      setTotalPages(result.pagination.totalPages);
+      setPage(result.pagination.page);
+    }).catch((err: unknown) => {
+      if (active) setError(err instanceof Error ? err.message : "Unable to load recipients");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [campaignId, recipientApi]);
 
   const selectedCampaign = campaigns.find(
     c => c._id === campaignId &&
@@ -264,16 +280,20 @@ function CampaignRecipientsContent({
   const canManageRecipients = !organizationMode ||
     (organizationCanWrite && selectedCampaign?.status === "draft");
 
-  useEffect(() => {
-    const organizationId = selectedCampaign?.organization?._id;
-    if (!organizationMode && !organizationId) {
-      setMasterContacts([]);
-      return;
-    }
-
-    let cancelled = false;
-    setLoadingContacts(true);
+  const contactsOrganizationId = selectedCampaign?.organization?._id;
+  const contactsScope = [contactsOrganizationId, contactPage, contactSearch, organizationMode];
+  const [previousContactsScope, setPreviousContactsScope] = useState<readonly unknown[] | null>(null);
+  if (previousContactsScope === null || contactsScope.some((value,index) => !Object.is(value, previousContactsScope[index]))) {
+    setPreviousContactsScope(contactsScope);
+    setMasterContacts([]);
+    setLoadingContacts(Boolean(organizationMode || contactsOrganizationId));
     setContactError("");
+  }
+
+  useEffect(() => {
+    const organizationId = contactsOrganizationId;
+    if (!organizationMode && !organizationId) return;
+    let cancelled = false;
 
     contactApi.list({
       ...(organizationMode ? {} : { organizationId }),
@@ -292,13 +312,17 @@ function CampaignRecipientsContent({
     });
 
     return () => { cancelled = true; };
-  }, [selectedCampaign?.organization, contactPage, contactSearch]);
+  }, [contactsOrganizationId, contactPage, contactSearch, organizationMode]);
 
-  useEffect(() => {
+  // Reset view state before committing a render for changed request inputs.
+  const resetInputs5 = [campaignId];
+  const [previousResetInputs5, setPreviousResetInputs5] = useState<readonly unknown[] | null>(null);
+  if (previousResetInputs5 === null || resetInputs5.some((value, index) => !Object.is(value, previousResetInputs5[index]))) {
+    setPreviousResetInputs5(resetInputs5);
     setSelectedContacts([]);
     setContactPage(1);
     setContactMessage("");
-  }, [campaignId]);
+  }
 
   const eligibleContacts = masterContacts.filter(hasUsableWhatsAppPermission);
 
@@ -1067,7 +1091,6 @@ function CampaignRecipientsContent({
     </div>
   );
 }
-
 
 export default function CampaignRecipientsPage({
   organizationMode = false,
