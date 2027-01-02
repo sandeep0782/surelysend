@@ -119,6 +119,11 @@ export async function importContacts(req: Request, res: Response) {
       row.gender = normalized.gender ?? row.gender;
       row.city = normalized.city ?? row.city;
       row.state = normalized.state ?? row.state;
+      row.optedIn = normalized.optedin ?? row.optedIn;
+      row.optInSource = normalized.optinsource
+        ?? normalized.consentsource ?? row.optInSource;
+      row.optedInAt = normalized.optedinat
+        ?? normalized.consentdate ?? row.optedInAt;
 
       const rawPhone = String(row.phoneNumber ?? "").trim();
       let phoneNumber = rawPhone.replace(/[\s()-]/g, "");
@@ -157,6 +162,7 @@ export async function importContacts(req: Request, res: Response) {
       const optedIn =
         String(row.optedIn ?? "").toLowerCase() === "true" &&
         source.length >= 2 &&
+        source !== "admin_verified_existing_consent" &&
         !Number.isNaN(consentDate.getTime()) &&
         consentDate <= now;
 
@@ -222,6 +228,13 @@ export async function importContacts(req: Request, res: Response) {
           $setOnInsert: {
             organization: new Types.ObjectId(organizationId),
             ...contact,
+            consentStatus: suppressionMap.has(contact.phoneNumber)
+              ? "opted_out" as const
+              : contact.optedIn
+                ? "opted_in" as const
+                : "pending" as const,
+            optedIn: contact.optedIn &&
+              !suppressionMap.has(contact.phoneNumber),
             // INITIAL CONTACT SUBSCRIPTION
             subscriptionEnabled:
               !suppressionMap.has(contact.phoneNumber),

@@ -220,8 +220,13 @@ export async function createContact(req: Request, res: Response) {
       gender: gender ?? "",
       city: city ?? "",
       state: state ?? "",
-      optedIn,
-      optInSource: optedIn ? optInSource : "",
+      consentStatus: suppression
+        ? "opted_out"
+        : optedIn && optInSource !== "admin_verified_existing_consent"
+          ? "opted_in"
+          : "pending",
+      optedIn: optedIn && !suppression,
+      optInSource: optedIn && !suppression ? optInSource : "",
       optedInAt: optedIn ? consentDate : null,
       createdBy: req.authUser?.id,
     });
@@ -394,6 +399,32 @@ export async function updateContact(req: Request, res: Response) {
       });
     } else {
       delete updateData.phoneNumber;
+    }
+
+    if (updateData.optedIn === true) {
+      const suppressed = await WhatsAppSuppression.exists({
+        organization: existing.organization,
+        phoneNumber: existing.phoneNumber,
+      });
+
+      if (
+        suppressed ||
+        existing.subscriptionEnabled === false ||
+        existing.consentStatus === "opted_out" ||
+        existing.optedOutAt ||
+        updateData.optInSource?.trim() ===
+          "admin_verified_existing_consent"
+      ) {
+        return res.status(409).json({
+          success: false,
+          message: "Permission cannot be recorded for this contact through this operation",
+        });
+      }
+
+      Object.assign(updateData, {
+        consentStatus: "opted_in",
+        optedInAt: new Date(updateData.optedInAt!),
+      });
     }
 
     if (updateData.optedIn === false) {
