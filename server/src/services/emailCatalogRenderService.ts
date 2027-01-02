@@ -199,7 +199,7 @@ async function expandDynamicCollections(
           : "",
         columns: config.columns,
         color: block.color,
-        hideProductButton: !config.showButton,
+        hideProductButton: !config.showButton || !safeUrl(product.productUrl),
         appearance: block.appearance,
         catalogProductId: productId,
         catalogCollectionId: config.collectionId,
@@ -355,6 +355,7 @@ export async function renderCatalogEmail(
 
     return {
       ...block,
+      hideProductButton: block.hideProductButton || !safeUrl(product.productUrl),
       content: title +
         (display.showDiscount && discount > 0
           ? " · " + discount + "% OFF"

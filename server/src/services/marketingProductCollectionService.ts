@@ -176,11 +176,14 @@ export async function resolveCollectionProducts(
   // Preview can include draft products when explicitly allowed.
   if (purpose === "marketing" || rules.eligibleOnly !== false) {
     conditions.push({
-      status: "active",
-      marketingEligible: true,
+      ...(process.env.EMAIL_CATALOG_ALLOW_DRAFT_PRODUCTS === "true"
+        ? { status: { $in: ["active", "inactive"] } }
+        : { status: "active", marketingEligible: true }),
       availableInventory: { $gt: 0 },
       sellingPrice: { $gt: 0 },
-      productUrl: { $regex: "^https://" },
+      ...(process.env.EMAIL_CATALOG_ALLOW_DRAFT_PRODUCTS === "true"
+        ? {}
+        : { productUrl: { $regex: "^https://" } }),
       primaryImage: { $regex: "^https://" },
     });
   }

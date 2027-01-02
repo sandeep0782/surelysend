@@ -149,12 +149,19 @@ export async function validateEmailCatalogProducts(
     }
 
     if (
-      product.status !== "active" ||
-      product.marketingEligible !== true ||
+      (
+        process.env.EMAIL_CATALOG_ALLOW_DRAFT_PRODUCTS !== "true"
+          ? (product.status !== "active" ||
+             product.marketingEligible !== true)
+          : !["active", "inactive"].includes(product.status)
+      ) ||
       !(product.availableInventory > 0) ||
       !(product.sellingPrice > 0) ||
       !validUrl(product.primaryImage) ||
-      !validUrl(product.productUrl)
+      (
+        process.env.EMAIL_CATALOG_ALLOW_DRAFT_PRODUCTS !== "true" &&
+        !validUrl(product.productUrl)
+      )
     ) {
       throw new Error("Product is not marketing eligible: " + label);
     }
