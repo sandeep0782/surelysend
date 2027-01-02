@@ -194,6 +194,7 @@ export async function importCampaignRecipients(req: Request, res: Response) {
               $setOnInsert: {
                 organization: campaign.organization,
                 ...contact,
+                consentStatus: contact.optedIn ? "opted_in" : "pending",
                 isActive: true,
               },
             },

@@ -158,6 +158,12 @@ function CampaignRecipientsContent({
   const [importResult, setImportResult] =
     useState<CampaignImportResult | null>(null);
   const [importing, setImporting] = useState(false);
+  const [manualPhone, setManualPhone] = useState("");
+  const [manualName, setManualName] = useState("");
+  const [permissionSource, setPermissionSource] = useState("");
+  const [permissionDate, setPermissionDate] = useState("");
+  const [permissionConfirmed, setPermissionConfirmed] = useState(false);
+  const [addingManual, setAddingManual] = useState(false);
 
 
   useEffect(() => {
@@ -458,10 +464,67 @@ function CampaignRecipientsContent({
     }
   }
 
+  async function addManualRecipient(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (!campaignId || !canManageRecipients || addingManual ||
+        !["draft", "completed", "failed"].includes(selectedCampaign?.status || "")) return;
+
+    const phoneNumber = manualPhone.trim().replace(/[+\\s()-]/g, "");
+
+    setError("");
+    setMessage("");
+
+    if (!/^[1-9][0-9]{7,14}$/.test(phoneNumber)) {
+      setError("Enter a valid phone number including country code.");
+      return;
+    }
+
+    const recordedAt = new Date(permissionDate);
+
+    if (!permissionConfirmed || !permissionSource.trim() ||
+        !Number.isFinite(recordedAt.getTime()) ||
+        recordedAt.getTime() > Date.now()) {
+      setError("Enter valid existing WhatsApp permission details.");
+      return;
+    }
+
+    setAddingManual(true);
+
+    try {
+      const result = await recipientApi.add(campaignId, [{
+        phoneNumber,
+        name: manualName.trim(),
+        optedIn: true,
+        optInSource: permissionSource.trim(),
+        optedInAt: recordedAt.toISOString(),
+      }]);
+
+      if (!result.success) {
+        throw new Error(result.message || "Unable to add recipient.");
+      }
+
+      await loadRecipients(campaignId, 1);
+      setMessage(result.message || "Recipient request processed.");
+      setManualPhone("");
+      setManualName("");
+      setPermissionSource("");
+      setPermissionDate("");
+      setPermissionConfirmed(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to add recipient.");
+    } finally {
+      setAddingManual(false);
+    }
+  }
+
   function downloadTemplate() {
     const headers = [
       "phoneNumber",
       "name",
+      "optedIn",
+      "optInSource",
+      "optedInAt",
     ];
 
     const csv = headers.join(",") + "\n";
@@ -591,6 +654,80 @@ function CampaignRecipientsContent({
             </>
           )}
         </div>
+      )}
+
+      {canManageRecipients &&
+        ["draft", "completed", "failed"].includes(selectedCampaign.status) && (
+        <form
+          onSubmit={addManualRecipient}
+          className="space-y-4 rounded-lg border p-5"
+        >
+          <h2 className="text-lg font-semibold">Add Phone Number</h2>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="space-y-1 text-sm">
+              <span>Phone number with country code</span>
+              <input
+                type="tel"
+                required
+                value={manualPhone}
+                onChange={e => setManualPhone(e.target.value)}
+                placeholder="+91XXXXXXXXXX"
+                className="w-full rounded-md border bg-background p-3"
+              />
+            </label>
+
+            <label className="space-y-1 text-sm">
+              <span>Contact name (optional)</span>
+              <input
+                value={manualName}
+                maxLength={150}
+                onChange={e => setManualName(e.target.value)}
+                placeholder="Contact name"
+                className="w-full rounded-md border bg-background p-3"
+              />
+            </label>
+
+            <label className="space-y-1 text-sm">
+              <span>Recorded permission source</span>
+              <input
+                required
+                value={permissionSource}
+                onChange={e => setPermissionSource(e.target.value)}
+                placeholder="Actual permission source"
+                className="w-full rounded-md border bg-background p-3"
+              />
+            </label>
+
+            <label className="space-y-1 text-sm">
+              <span>Permission date and time</span>
+              <input
+                type="datetime-local"
+                required
+                value={permissionDate}
+                onChange={e => setPermissionDate(e.target.value)}
+                className="w-full rounded-md border bg-background p-3"
+              />
+            </label>
+          </div>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={permissionConfirmed}
+              onChange={e => setPermissionConfirmed(e.target.checked)}
+              required
+            />
+            I confirm this recipient has granted WhatsApp messaging permission.
+          </label>
+
+          <Button
+            type="submit"
+            disabled={addingManual || !permissionConfirmed}
+          >
+            {addingManual ? "Adding..." : "Add Recipient"}
+          </Button>
+        </form>
       )}
 
       {/* Master Contacts Selection */}

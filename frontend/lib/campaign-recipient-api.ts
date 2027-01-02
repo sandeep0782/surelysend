@@ -15,6 +15,9 @@ export interface CampaignRecipient {
 export interface NewCampaignRecipient {
   phoneNumber: string;
   name?: string;
+  optedIn: boolean;
+  optInSource: string;
+  optedInAt: string;
 }
 
 async function request<T>(

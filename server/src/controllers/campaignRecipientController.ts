@@ -117,6 +117,7 @@ export async function addCampaignRecipients(req: Request, res: Response) {
               phoneNumber: recipient.phoneNumber,
               name: recipient.name ?? "",
               optedIn: true,
+              consentStatus: "opted_in",
               optInSource: recipient.optInSource,
               optedInAt: recipient.optedInAt,
               isActive: true,
